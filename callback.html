@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Authorization Code — Babuy AI</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:640px;margin:0 auto;padding:32px 20px;color:#222;line-height:1.6;text-align:center}
+h1{font-size:24px}
+#code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:20px;word-break:break-all;background:#f4f4f4;border:1px solid #ddd;border-radius:8px;padding:16px;margin:20px 0}
+button{font-size:16px;padding:12px 24px;border-radius:8px;border:0;background:#fe2c55;color:#fff;cursor:pointer}
+button:active{background:#d61f45}
+#msg{margin-top:12px;color:#2a7a2a;min-height:20px}
+#error{color:#c00;font-weight:bold}
+footer{margin-top:40px;font-size:13px;color:#666}
+</style>
+</head>
+<body>
+<h1>Babuy AI — TikTok Authorization</h1>
+<p id="intro">Salin kode ini dan kirim ke Babuy AI / Copy this code and send it to Babuy AI:</p>
+<div id="code">—</div>
+<button id="copyBtn" type="button">Salin Kode / Copy Code</button>
+<p id="msg"></p>
+<p id="error"></p>
+<footer>This page only displays the code from the URL. It does not store or send anything anywhere.<br>Halaman ini hanya menampilkan kode dari URL. Tidak menyimpan atau mengirim apa pun ke mana pun.</footer>
+<script>
+(function () {
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get("code");
+  var err = params.get("error");
+  var codeEl = document.getElementById("code");
+  var errEl = document.getElementById("error");
+  var btn = document.getElementById("copyBtn");
+  var msg = document.getElementById("msg");
+  if (err) {
+    codeEl.textContent = "—";
+    errEl.textContent = "Authorization failed: " + err + (params.get("error_description") ? " — " + params.get("error_description") : "");
+    btn.style.display = "none";
+    return;
+  }
+  if (!code) {
+    codeEl.textContent = "No code in URL / Tidak ada kode di URL";
+    btn.style.display = "none";
+    return;
+  }
+  codeEl.textContent = code;
+  btn.addEventListener("click", function () {
+    function done() { msg.textContent = "Disalin! / Copied!"; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(done, function () { msg.textContent = "Gagal menyalin — salin manual. / Copy failed — copy manually."; });
+    } else {
+      var ta = document.createElement("textarea");
+      ta.value = code;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { msg.textContent = "Gagal menyalin — salin manual. / Copy failed — copy manually."; }
+      document.body.removeChild(ta);
+    }
+  });
+})();
+</script>
+</body>
+</html>
