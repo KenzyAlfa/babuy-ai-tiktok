@@ -512,9 +512,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
    Anon key di bawah memang dirancang untuk disematkan di aplikasi
    klien (bukan service_role key). PIN selalu di-hash SHA-256 hex di
    browser SEBELUM dikirim — PIN plaintext tidak pernah dikirim.
-   Hash PIN user yang sedang login disimpan di sessionStorage selama
-   sesi saja (dibutuhkan untuk memanggil function berikutnya) dan
-   dihapus saat Keluar. TIDAK ada fallback login lokal.
+   Hash PIN user yang sedang login disimpan di localStorage selama
+   24 jam sejak login (dibutuhkan untuk memanggil function berikutnya) dan
+   dihapus saat Keluar atau setelah 24 jam. TIDAK ada fallback login lokal.
    ================================================================ */
 var SB_URL="https://kotkyryivelxeeamnmff.supabase.co";
 var SB_ANON="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtvdGt5cnlpdmVseGVlYW1ubWZmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY4MzEyNjUsImV4cCI6MjExMjQwNzI2NX0.bziEimDTRLF5jBG47cLHTiMLPOtTPxknSosCVWz9kPI";
@@ -644,8 +644,8 @@ function sbRpc(name,args){
 function sbOfflineMsg(){ return "Tidak bisa terhubung ke server — periksa koneksi internet Anda, lalu coba lagi."; }
 
 /* ===== Login, sesi, pembatasan data per pengguna, Pengaturan, Panel Admin =====
-   Sesi (id, nama, role, photo_url, hash PIN) disimpan di sessionStorage
-   selama sesi saja dan dihapus saat Keluar. */
+   Sesi (id, nama, role, photo_url, hash PIN, loginAt) disimpan di localStorage
+   selama 24 jam sejak login dan dihapus saat Keluar atau setelah 24 jam. */
 var LOCK_SPG=null;      /* nama Representative yang dikunci untuk tampilan ini (null = tidak dikunci) */
 var SESSION_USER=null;  /* user yang benar-benar login: {id, name, role, photo_url, hash} */
 var VIEW_USER=null;     /* user yang datanya sedang dilihat (beda dari SESSION_USER saat admin "melihat sebagai") */
@@ -655,8 +655,8 @@ var ADMIN_USERS=[];     /* daftar user terakhir dari server (Panel Admin & "Liha
 function roleLabel(u){ return u.role==="admin"?"Super Admin":"SPG"; }
 function saveSession(){
   try{
-    if(SESSION_USER) sessionStorage.setItem(SESSION_KEY,JSON.stringify(SESSION_USER));
-    else sessionStorage.removeItem(SESSION_KEY);
+    if(SESSION_USER) localStorage.setItem(SESSION_KEY,JSON.stringify(SESSION_USER));
+    else localStorage.removeItem(SESSION_KEY);
   }catch(e){}
 }
 function findAdminUser(id){
@@ -766,17 +766,22 @@ function unlockDashboard(){
   if(typeof render==="function") render();
 }
 function doLogout(){
-  try{ sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+  try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
   SESSION_USER=null; VIEW_USER=null;
   location.reload();
 }
+var SESSION_MAX_AGE_MS=24*60*60*1000; /* sesi berlaku 24 jam sejak login */
 function tryRestoreSession(){
   var raw=null;
-  try{ raw=sessionStorage.getItem(SESSION_KEY); }catch(e){}
+  try{ raw=localStorage.getItem(SESSION_KEY); }catch(e){}
   if(!raw) return;
   var u=null;
   try{ u=JSON.parse(raw); }catch(e){}
   if(!u||!u.id||!u.hash) return;
+  if(!u.loginAt||(Date.now()-u.loginAt)>SESSION_MAX_AGE_MS){
+    try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
+    return;
+  }
   SESSION_USER=u; VIEW_USER=u;
   unlockDashboard();
 }
@@ -881,7 +886,7 @@ function initAuth(){
       return sbRpc("login_user",{p_id:id,p_pin_hash:h}).then(function(res){
         var row=Array.isArray(res)?res[0]:res;
         if(!row||!row.id){ fail("ID User atau PIN salah. Periksa lagi — kalau lupa PIN, minta Rizki (super admin) untuk me-reset dari Panel Admin."); return; }
-        SESSION_USER={id:row.id,name:row.name,role:row.role,photo_url:row.photo_url||null,hash:h};
+        SESSION_USER={id:row.id,name:row.name,role:row.role,photo_url:row.photo_url||null,hash:h,loginAt:Date.now()};
         VIEW_USER=SESSION_USER;
         saveSession();
         document.getElementById("loginPin").value="";
@@ -1014,7 +1019,7 @@ function initAuth(){
           if(okRes!==true){ fail("PIN lama salah — PIN tidak diubah."); return; }
           SESSION_USER.hash=nh; saveSession();
           if(btn){ btn.disabled=false; btn.textContent="Simpan PIN baru"; }
-          ok.textContent="PIN berhasil diganti dan tersimpan di server — PIN baru ini berlaku di semua perangkat.";
+          ok.textContent="PIN Berhasil Diganti.";
           ok.hidden=false;
           pinForm.reset();
         });
