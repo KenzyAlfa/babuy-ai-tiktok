@@ -185,6 +185,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .imp-banner .btn{min-height:34px;padding:6px 14px;font-size:13.5px}
 .modal-gate{position:fixed;inset:0;z-index:2100;background:rgba(34,37,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
 .modal-gate[hidden]{display:none}
+.photo-viewer{position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.photo-viewer[hidden]{display:none}
+.photo-viewer img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;object-fit:contain}
+.photo-viewer-close{position:fixed;top:14px;right:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);color:#fff;border-radius:999px;width:40px;height:40px;min-height:40px;font-size:16px;cursor:pointer;flex:none}
 .modal-card{background:var(--panel);border-radius:16px;box-shadow:0 16px 44px rgba(34,37,29,.35);padding:22px;max-width:520px;width:100%;margin:auto 0}
 .modal-card h2{font-family:"Barlow Condensed",sans-serif;font-size:26px;text-transform:uppercase;margin:0;line-height:1.05}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
@@ -284,6 +288,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <h3 style="margin:0 0 8px;font-size:16px">Pengguna terdaftar</h3>
     <div id="adminUserList"></div>
   </div>
+</div>
+
+<div class="photo-viewer" id="photoViewer" hidden>
+  <button type="button" class="photo-viewer-close" id="photoViewerClose" aria-label="Tutup foto">✕</button>
+  <img id="photoViewerImg" alt="Foto profil">
 </div>
 
 <div class="wrap" id="dashWrap" hidden>
@@ -722,8 +731,8 @@ function initials(name){
 function paintAvatar(el,user){
   if(!el||!user) return;
   var photo=user.photo_url;
-  if(photo){ el.innerHTML=""; var img=document.createElement("img"); img.src=photo; img.alt="Foto profil "+user.name; el.appendChild(img); }
-  else { el.textContent=initials(user.name); }
+  if(photo){ el.innerHTML=""; var img=document.createElement("img"); img.src=photo; img.alt="Foto profil "+user.name; el.appendChild(img); el.style.cursor="pointer"; }
+  else { el.textContent=initials(user.name); el.style.cursor=""; }
 }
 /* Terapkan lingkup data sesuai VIEW_USER: SPG dikunci ke namanya sendiri,
    admin melihat semua. Dipanggil setiap login / ganti tampilan / kembali ke admin. */
@@ -898,6 +907,32 @@ function initAuth(){
     document.body.style.overflow=anyOpen?"hidden":"";
     document.documentElement.style.overflow=anyOpen?"hidden":"";
   }
+  /* Lihat foto profil besar (ala foto profil WhatsApp): klik avatar di
+     Pengaturan / header membuka foto layar penuh; tutup lewat tombol X
+     atau ketuk latar gelap. Tanpa foto (hanya inisial), klik tidak membuka
+     apa-apa. */
+  function openPhotoViewer(){
+    var v=document.getElementById("photoViewer"), im=document.getElementById("photoViewerImg");
+    if(!v||!im) return;
+    var src="";
+    var pv=document.getElementById("photoPreview");
+    if(pv){ var ig=pv.querySelector("img"); if(ig) src=ig.src; }
+    if(!src) return;
+    im.src=src; v.hidden=false;
+  }
+  function closePhotoViewer(){
+    var v=document.getElementById("photoViewer"), im=document.getElementById("photoViewerImg");
+    if(v) v.hidden=true;
+    if(im) im.removeAttribute("src");
+  }
+  ["photoPreview","avatarBox"].forEach(function(id){
+    var av=document.getElementById(id);
+    if(av) av.addEventListener("click",openPhotoViewer);
+  });
+  var pvClose=document.getElementById("photoViewerClose");
+  if(pvClose) pvClose.addEventListener("click",closePhotoViewer);
+  var pvWrap=document.getElementById("photoViewer");
+  if(pvWrap) pvWrap.addEventListener("click",function(e){ if(e.target===pvWrap) closePhotoViewer(); });
   var setBtn=document.getElementById("btnSettings");
   if(setBtn) setBtn.addEventListener("click",function(){
     var m=document.getElementById("settingsModal"); if(m){m.hidden=false;setModalScrollLock();}
@@ -1026,7 +1061,7 @@ function initAuth(){
             if(VIEW_USER&&VIEW_USER.id===SESSION_USER.id) VIEW_USER.photo_url=pub;
             paintAvatar(document.getElementById("avatarBox"),SESSION_USER);
             paintAvatar(document.getElementById("photoPreview"),SESSION_USER);
-            pmsg("Foto profil tersimpan di server — tampil sama di semua perangkat.");
+            pmsg("Foto Berhasil Diganti.");
           });
         }).catch(function(){
           pmsg("Foto gagal diunggah — periksa koneksi internet Anda, lalu coba lagi.");
