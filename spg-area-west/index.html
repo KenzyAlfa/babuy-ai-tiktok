@@ -318,7 +318,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     <div class="top-actions">
       <button type="button" class="btn secondary filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filterPanel"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 3H2l8 9.46V19l4 2v-8.54L22 3z"/></svg><span>Filter</span></button>
-      <button type="button" class="btn refresh-btn" id="btnRefresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg><span>Refresh</span></button>
     </div>
     <div class="filters" id="filterPanel" aria-label="Filter laporan">
       <div class="ms">
@@ -808,7 +807,7 @@ function buildAdminList(){
         var u=findAdminUser(b.getAttribute("data-impersonate"));
         if(!u) return;
         VIEW_USER=u;
-        document.getElementById("adminModal").hidden=true;
+        document.getElementById("adminModal").hidden=true; setModalScrollLock();
         applyScope();
         if(typeof render==="function") render();
         window.scrollTo(0,0);
@@ -888,14 +887,26 @@ function initAuth(){
   });
   var out=document.getElementById("btnLogout");
   if(out) out.addEventListener("click",doLogout);
+  /* Kunci scroll halaman belakang saat modal Pengaturan / Panel Admin terbuka,
+     supaya scroll hanya menggerakkan isi modal (modal sendiri tetap bisa
+     di-scroll lewat overflow-y:auto pada .modal-gate). */
+  function setModalScrollLock(){
+    var anyOpen=false;
+    ["settingsModal","adminModal"].forEach(function(mid){
+      var mm=document.getElementById(mid);
+      if(mm&&!mm.hidden)anyOpen=true;
+    });
+    document.body.style.overflow=anyOpen?"hidden":"";
+    document.documentElement.style.overflow=anyOpen?"hidden":"";
+  }
   var setBtn=document.getElementById("btnSettings");
   if(setBtn) setBtn.addEventListener("click",function(){
-    var m=document.getElementById("settingsModal"); if(m) m.hidden=false;
+    var m=document.getElementById("settingsModal"); if(m){m.hidden=false;setModalScrollLock();}
   });
   var admBtn=document.getElementById("btnAdmin");
   if(admBtn) admBtn.addEventListener("click",function(){
     buildAdminList();
-    var m=document.getElementById("adminModal"); if(m) m.hidden=false;
+    var m=document.getElementById("adminModal"); if(m){m.hidden=false;setModalScrollLock();}
   });
   /* Panel Admin — Daftarkan SPG baru: akun dibuat di server lewat
      admin_create_user (role selalu "spg") dan langsung bisa dipakai
@@ -938,12 +949,12 @@ function initAuth(){
   });
   document.querySelectorAll("[data-close]").forEach(function(b){
     b.addEventListener("click",function(){
-      var m=document.getElementById(b.getAttribute("data-close")); if(m) m.hidden=true;
+      var m=document.getElementById(b.getAttribute("data-close")); if(m){m.hidden=true;setModalScrollLock();}
     });
   });
   ["settingsModal","adminModal"].forEach(function(mid){
     var m=document.getElementById(mid);
-    if(m) m.addEventListener("click",function(e){ if(e.target===m) m.hidden=true; });
+    if(m) m.addEventListener("click",function(e){ if(e.target===m){m.hidden=true;setModalScrollLock();} });
   });
   /* Pengaturan — Ganti PIN: PIN lama diverifikasi, lalu perubahan
      disimpan di server lewat change_pin. PIN baru langsung berlaku
@@ -1773,7 +1784,7 @@ render();
 </script>
 <script>
 /* Data live dari GitHub: dashboard membaca file JSON di repo KenzyAlfa/babuy-ai-tiktok
-   (folder spg-area-west) setiap halaman dibuka / tombol Refresh ditekan, jadi tautan
+   (folder spg-area-west) setiap halaman dibuka / ditarik ke bawah (pull-to-refresh), jadi tautan
    dashboard tidak berubah saat data diperbarui. Bila GitHub tidak terjangkau, data
    bawaan halaman (Sep-Nov 2026) tetap tampil. */
 (function(){
@@ -1791,7 +1802,7 @@ render();
     return Math.floor(mins/60)+" jam lalu";
   }
   function renderStatus(){
-    if(statusOk&&!statusLoading)setStatus("diperbarui "+relLabel()+" • tekan Refresh untuk memuat ulang");
+    if(statusOk&&!statusLoading)setStatus("diperbarui "+relLabel()+" • tarik ke bawah untuk memuat ulang");
   }
   function periodLabel(months,full){
     var names=full?MN_FULL:MN_SHORT;
@@ -1839,7 +1850,7 @@ render();
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
       statusOk=false; statusLoading=false;
-      setStatus(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman tampil — tekan Refresh untuk mencoba lagi.");
+      setStatus(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman tampil — tarik ke bawah untuk mencoba lagi.");
     }).then(function(){
       if(btnR)btnR.disabled=false;
     });
