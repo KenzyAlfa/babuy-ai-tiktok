@@ -285,7 +285,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="pjp-cal" id="pjpCal"></div>
     <div class="pjp-savebar">
       <button type="button" class="btn" id="pjpSave">Save PJP</button>
-      <p class="pjp-status" id="pjpStatus" role="status">Isi SHIFT dan STORE tiap tanggal, lalu tekan Save PJP.</p>
+      <p class="pjp-status" id="pjpStatus" role="status">Isi PJP, jika sudah sesuai lalu Save PJP</p>
     </div>
   </div>
 </div>
@@ -2125,7 +2125,7 @@ render();
     var rep=currentRep(),m=monthEl.value;
     if(isLocked(rep,m)){try{localStorage.removeItem(draftKey(rep,m))}catch(e){} render();return}
     if(!Object.keys(readDraft(rep,m)).length) render();
-    setStatus(ok?'Data server termuat. Isi PJP lengkap, lalu tekan Save PJP — hanya bisa 1 kali dalam bulan yang sama, setelah Save tidak bisa revisi.':'Coveran tampil dari data dashboard. Isi PJP lalu tekan Save PJP — hanya bisa 1 kali dalam bulan yang sama, setelah Save tidak bisa revisi. Draft aman di perangkat ini bila server belum terjangkau.');
+    setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
   }
 
   function open(){
