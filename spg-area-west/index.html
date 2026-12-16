@@ -265,6 +265,16 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-review-val.pjp-red{color:var(--red);font-weight:800}
 .pjp-day select.pjp-red{color:var(--red);font-weight:800}
 .pjp-review-head{margin:20px 0 0;font-size:20px}
+.pjp-rep-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
+.pjp-rep-check{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:46px}
+.pjp-rep-check input{width:20px;height:20px;flex:0 0 auto;accent-color:#7a3b2e}
+.pjp-rep-actions{display:flex;gap:8px;margin-top:8px}
+.pjp-rep-actions button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.pjp-rep-locked{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;font-weight:800;margin-top:8px}
+.pjp-summary-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.pjp-summary-scroll .pjp-summary-table{border:0;min-width:560px}
+.pjp-summary-table td.pjp-summary-name{text-align:left;font-size:14px;white-space:nowrap}
+.pjp-review-rep-head{margin:18px 0 0;font-size:17px}
 @media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px}}
 
 </style>
@@ -311,15 +321,15 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 <div class="modal-gate" id="pjpReviewModal" hidden>
   <div class="modal-card">
     <div class="modal-head"><h2>Review PJP</h2><button type="button" class="modal-close" id="pjpReviewClose" aria-label="Tutup Review PJP">✕</button></div>
-    <p class="sub" style="margin:8px 0 0">Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.</p>
+    <p class="sub" id="pjpReviewSub" style="margin:8px 0 0">Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.</p>
     <div class="pjp-controls">
-      <label class="field">Representative Name<select id="pjpReviewRep"></select></label>
+      <div class="field">Representative Name<div id="pjpReviewReps"></div></div>
       <label class="field">Month<input id="pjpReviewMonth" type="month"></label>
     </div>
     <p class="pjp-status" id="pjpReviewStatus" role="status">Memuat PJP dari server…</p>
     <div class="pjp-summary" id="pjpReviewSummary"></div>
     <h3 class="pjp-review-head">Review PJP</h3>
-    <div class="pjp-review-list" id="pjpReviewList"></div>
+    <div id="pjpReviewList"></div>
   </div>
 </div>
 
@@ -2220,31 +2230,50 @@ render();
   });
 
 
-  /* Review PJP per ID User: non-admin terkunci ke namanya sendiri
+  /* Review PJP per ID User: karyawan terkunci ke namanya sendiri
      (server pjp_list juga hanya mengembalikan data sendiri);
-     admin dapat memilih Representative. */
+     super admin memilih banyak Representative lewat checkbox,
+     ringkasan tampil per nama terpilih. */
   var reviewModal=document.getElementById('pjpReviewModal');
-  var reviewRepSel=document.getElementById('pjpReviewRep');
+  var reviewRepsEl=document.getElementById('pjpReviewReps');
   var reviewMonthEl=document.getElementById('pjpReviewMonth');
   var reviewSummaryEl=document.getElementById('pjpReviewSummary');
   var reviewListEl=document.getElementById('pjpReviewList');
   var reviewStatusEl=document.getElementById('pjpReviewStatus');
-  function reviewRep(){return (reviewRepSel&&reviewRepSel.value)||ownRep()||Object.keys(coverage)[0]||''}
-  function renderReview(){
-    if(!reviewModal||!window.SESSION_USER)return;
-    if(!reviewMonthEl.value){
-      var now=new Date();
-      reviewMonthEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  var reviewSubEl=document.getElementById('pjpReviewSub');
+  var reviewSelected=null; /* null = belum diubah, super admin default semua tercentang */
+  function reviewReps(){
+    if(!isAdmin()){var mine=ownRep();return mine?[mine]:[]}
+    var all=Object.keys(coverage);
+    if(reviewSelected===null)return all.slice();
+    return all.filter(function(n){return reviewSelected[n]});
+  }
+  function renderReviewChecks(){
+    if(!reviewRepsEl)return;
+    if(!isAdmin()){
+      reviewRepsEl.innerHTML='<div class="pjp-rep-locked">'+escHtml(ownRep()||'-')+'</div>';
+      return;
     }
-    var mine=ownRep();
-    var reps=isAdmin()?Object.keys(coverage):[mine];
-    var cur=reviewRepSel.value;
-    reviewRepSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>'}).join('');
-    reviewRepSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:reps[0]);
-    reviewRepSel.disabled=!isAdmin();
-    var rep=reviewRep(),m=reviewMonthEl.value;
+    var sel=reviewReps();
+    var html='<div class="pjp-rep-checks">'+Object.keys(coverage).map(function(n){
+      return '<label class="pjp-rep-check"><input type="checkbox" data-review-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'>'+escHtml(n)+'</label>';
+    }).join('')+'</div>'
+      +'<div class="pjp-rep-actions"><button type="button" id="pjpReviewAll">Pilih semua</button><button type="button" id="pjpReviewNone">Hapus semua</button></div>';
+    reviewRepsEl.innerHTML=html;
+  }
+  function summaryMultiHtml(reps,m){
+    if(!reps.length)return '<h3>Ringkasan PJP</h3><p class="pjp-summary-note">Centang minimal satu Representative Name untuk melihat ringkasan dan review PJP.</p>';
+    var rows=reps.map(function(rep){
+      var c=summaryCounts((serverData[m]&&serverData[m][rep])||{});
+      return '<tr><td class="pjp-summary-name">'+escHtml(rep)+'</td><td class="pjp-red">'+c.EO+' kali</td><td class="pjp-red">'+c.OFF+' kali</td><td class="pjp-red">'+c.CUTI+' kali</td><td>'+c.kerja+' kali</td><td>'+c.SKD+' kali</td></tr>';
+    }).join('');
+    return '<h3>Ringkasan PJP</h3>'
+      +'<div class="pjp-summary-scroll"><table class="pjp-summary-table"><thead><tr><th style="text-align:left">NAMA</th><th>EO</th><th>OFF</th><th>CUTI</th><th>HARI KERJA</th><th>SKD</th></tr></thead>'
+      +'<tbody>'+rows+'</tbody></table></div>'
+      +'<p class="pjp-summary-note">Hari Kerja = Pagi + Middle + Siang + SO.</p>';
+  }
+  function reviewCardsHtml(rep,m){
     var data=(serverData[m]&&serverData[m][rep])||{};
-    reviewSummaryEl.innerHTML=summaryHtml(data);
     var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
     var days=new Date(y,mo,0).getDate(),html='';
     for(var d=1;d<=days;d++){
@@ -2260,11 +2289,41 @@ render();
         +'<label>STORE</label><div class="pjp-review-val">'+escHtml(v.store||'-')+'</div>'
         +'</div>';
     }
-    reviewListEl.innerHTML=html;
-    var filled=Object.keys(data).length;
-    if(isLocked(rep,m))reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+filled+' tanggal terisi, sudah terkunci.';
-    else if(filled)reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+filled+' tanggal terisi.';
-    else reviewStatusEl.textContent='PJP '+rep+' bulan '+m+' belum ada di server. Isi lewat tombol Input PJP.';
+    return html;
+  }
+  function renderReview(){
+    if(!reviewModal||!window.SESSION_USER)return;
+    if(!reviewMonthEl.value){
+      var now=new Date();
+      reviewMonthEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    }
+    if(reviewSubEl)reviewSubEl.textContent=isAdmin()
+      ?'Super admin: centang satu atau banyak Representative Name. Ringkasan dan review tampil per nama terpilih.'
+      :'Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.';
+    renderReviewChecks();
+    var reps=reviewReps(),m=reviewMonthEl.value;
+    reviewSummaryEl.innerHTML=summaryMultiHtml(reps,m);
+    if(!reps.length){
+      reviewListEl.innerHTML='';
+      reviewStatusEl.textContent='Belum ada Representative Name yang dicentang.';
+      return;
+    }
+    reviewListEl.innerHTML=reps.map(function(rep){
+      return '<h4 class="pjp-review-rep-head">'+escHtml(rep)+'</h4><div class="pjp-review-list">'+reviewCardsHtml(rep,m)+'</div>';
+    }).join('');
+    var totalFilled=0,lockedCount=0;
+    reps.forEach(function(rep){
+      totalFilled+=Object.keys((serverData[m]&&serverData[m][rep])||{}).length;
+      if(isLocked(rep,m))lockedCount++;
+    });
+    if(reps.length===1){
+      var rep=reps[0];
+      if(isLocked(rep,m))reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+totalFilled+' tanggal terisi, sudah terkunci.';
+      else if(totalFilled)reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+totalFilled+' tanggal terisi.';
+      else reviewStatusEl.textContent='PJP '+rep+' bulan '+m+' belum ada di server. Isi lewat tombol Input PJP.';
+    }else{
+      reviewStatusEl.textContent='PJP bulan '+m+': '+reps.length+' nama terpilih, total '+totalFilled+' tanggal terisi, '+lockedCount+' sudah terkunci.';
+    }
   }
   function loadReview(){
     renderReview();
@@ -2284,7 +2343,20 @@ render();
   if(btnReviewClose)btnReviewClose.addEventListener('click',closeReview);
   if(reviewModal)reviewModal.addEventListener('click',function(e){if(e.target===reviewModal)closeReview()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&reviewModal&&!reviewModal.hidden)closeReview()});
-  if(reviewRepSel)reviewRepSel.addEventListener('change',loadReview);
+  if(reviewRepsEl)reviewRepsEl.addEventListener('change',function(e){
+    var cb=e.target;
+    if(!cb||!cb.getAttribute||!cb.getAttribute('data-review-rep'))return;
+    if(reviewSelected===null){reviewSelected={};reviewReps().forEach(function(n){reviewSelected[n]=true})}
+    reviewSelected[cb.getAttribute('data-review-rep')]=!!cb.checked;
+    renderReview();
+  });
+  if(reviewRepsEl)reviewRepsEl.addEventListener('click',function(e){
+    var id=e.target&&e.target.id;
+    if(id!=='pjpReviewAll'&&id!=='pjpReviewNone')return;
+    reviewSelected={};
+    if(id==='pjpReviewAll')Object.keys(coverage).forEach(function(n){reviewSelected[n]=true});
+    renderReview();
+  });
   if(reviewMonthEl)reviewMonthEl.addEventListener('change',loadReview);
 
   saveBtn.addEventListener('click',function(){
