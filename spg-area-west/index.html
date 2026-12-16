@@ -619,7 +619,7 @@ function sbTryKinds(kinds,name,args,timeoutMs){
   var chain=Promise.reject(null);
   kinds.forEach(function(kind){
     chain=chain.then(null,function(prev){
-      if(prev&&prev.httpStatus) throw prev; /* server sudah menjawab — berhenti */
+      if(prev&&prev.httpStatus&&prev.httpStatus!==405) throw prev; /* server menjawab — berhenti, kecuali 405 (metode ditolak, jalur lain masih bisa) */
       return sbAttempt(kind,name,args,timeoutMs).then(function(res){
         SB_PREFER=(kind==="get"||kind==="xget")?"get":"post";
         return res;
@@ -639,18 +639,20 @@ function sbTryKinds(kinds,name,args,timeoutMs){
    percobaan diulang sekali lagi setelah jeda singkat dengan koneksi
    baru sebelum menyerah. */
 function sbRpc(name,args){
-  /* Login didahulukan lewat GET sederhana: tanpa preflight CORS, jadi
-     di HP/koneksi lambat hanya satu perjalanan jaringan. Timeout login
+  /* Login HANYA lewat POST: login_user menulis login_attempts
+     (lockout), jadi function-nya volatile — lewat GET PostgREST
+     menjalankannya read-only dan menjawab 405 "cannot execute INSERT
+     in a read-only transaction" (terbukti 16 Des 2026). Timeout login
      45 detik per jalur dan ada ronde ulang, supaya DNS/TLS yang lambat
      tetap tembus. Jawaban HTTP apa pun menghentikan retry (sbTryKinds),
      jadi PIN salah tidak dicoba berulang ke server. */
   var isLogin=name==="login_user";
-  var kinds=isLogin?["get","xget","post","xpost"]:(SB_PREFER==="get"?["get","post","xget","xpost"]:["post","get","xpost","xget"]);
+  var kinds=isLogin?["post","xpost"]:(SB_PREFER==="get"?["get","post","xget","xpost"]:["post","get","xpost","xget"]);
   var timeoutMs=isLogin?SB_LOGIN_TIMEOUT_MS:SB_TIMEOUT_MS;
   return sbTryKinds(kinds,name,args,timeoutMs).then(null,function(e){
     if(e&&e.httpStatus) throw e;
     return new Promise(function(res){ setTimeout(res,3000); }).then(function(){
-      return sbTryKinds(isLogin?["get","xget"]:["post","get"],name,args,timeoutMs);
+      return sbTryKinds(isLogin?["post","xpost"]:["post","get"],name,args,timeoutMs);
     });
   });
 }
