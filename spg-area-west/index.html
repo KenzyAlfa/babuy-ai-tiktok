@@ -249,6 +249,20 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-savebar{position:sticky;bottom:-22px;background:var(--panel);border-top:1px solid var(--line);padding:14px 0 4px;margin-top:16px}
 .pjp-savebar .btn{width:100%;min-height:48px;font-size:16px}
 .pjp-status{font-weight:700;color:var(--muted);margin:10px 0 0;line-height:1.45}
+.pjp-summary{margin:18px 0 4px}
+.pjp-summary h3{margin:0 0 10px;font-size:20px}
+.pjp-summary-table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.pjp-summary-table th,.pjp-summary-table td{padding:10px 6px;text-align:center;border-bottom:1px solid var(--line);font-size:14px}
+.pjp-summary-table th{color:var(--muted);font-size:12px;letter-spacing:.04em}
+.pjp-summary-table td{font-size:16px;font-weight:700}
+.pjp-summary-note{color:var(--muted);font-size:13px;line-height:1.45;margin:8px 0 0}
+.pjp-review-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:10px;margin-top:12px}
+.pjp-review-day{background:#fff;border:1px solid var(--line);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:5px}
+.pjp-review-day b{font-size:15px;line-height:1.15}
+.pjp-review-day .pjp-date{font-size:17px}
+.pjp-review-day label{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-top:3px}
+.pjp-review-val{border:1px solid var(--line);background:#f7f9f7;border-radius:9px;padding:9px 8px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:flex;align-items:center;word-break:break-word}
+.pjp-review-head{margin:20px 0 0;font-size:20px}
 @media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px}}
 
 </style>
@@ -283,10 +297,27 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="pjp-cover" id="pjpCover"></div>
     <div class="pjp-cal" id="pjpCal"></div>
+    <div class="pjp-summary" id="pjpInputSummary"></div>
     <div class="pjp-savebar">
       <button type="button" class="btn" id="pjpSave">Save PJP</button>
       <p class="pjp-status" id="pjpStatus" role="status">Isi PJP, jika sudah sesuai lalu Save PJP</p>
     </div>
+  </div>
+</div>
+
+
+<div class="modal-gate" id="pjpReviewModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2>Review PJP</h2><button type="button" class="modal-close" id="pjpReviewClose" aria-label="Tutup Review PJP">✕</button></div>
+    <p class="sub" style="margin:8px 0 0">Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.</p>
+    <div class="pjp-controls">
+      <label class="field">Representative Name<select id="pjpReviewRep"></select></label>
+      <label class="field">Month<input id="pjpReviewMonth" type="month"></label>
+    </div>
+    <p class="pjp-status" id="pjpReviewStatus" role="status">Memuat PJP dari server…</p>
+    <div class="pjp-summary" id="pjpReviewSummary"></div>
+    <h3 class="pjp-review-head">Review PJP</h3>
+    <div class="pjp-review-list" id="pjpReviewList"></div>
   </div>
 </div>
 
@@ -348,6 +379,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     </div>
     <div class="user-actions">
       <button type="button" class="btn" id="btnInputPjp">Input PJP</button>
+      <button type="button" class="btn secondary" id="btnReviewPjp">Review PJP</button>
       <button type="button" class="btn secondary" id="btnSettings">Pengaturan</button>
       <button type="button" class="btn secondary" id="btnAdmin" hidden>Panel Admin</button>
       <button type="button" class="btn" id="btnLogout">Keluar</button>
@@ -2027,6 +2059,33 @@ render();
   function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+m+' sudah terkunci — hanya bisa input 1 kali dalam bulan yang sama, tidak bisa revisi.'}
   function holiday(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')]||''}
 
+
+  function summaryCounts(data){
+    var c={EO:0,OFF:0,CUTI:0,kerja:0,SKD:0};
+    Object.keys(data||{}).forEach(function(k){
+      var sh=(data[k]||{}).shift;
+      if(sh==='EO')c.EO++;else if(sh==='OFF')c.OFF++;else if(sh==='CUTI')c.CUTI++;
+      else if(sh==='SKD')c.SKD++;
+      else if(sh==='Pagi'||sh==='Middle'||sh==='Siang'||sh==='SO')c.kerja++;
+    });
+    return c;
+  }
+  function summaryHtml(data){
+    var c=summaryCounts(data);
+    return '<h3>Ringkasan PJP</h3>'
+      +'<table class="pjp-summary-table"><thead><tr><th>EO</th><th>OFF</th><th>CUTI</th><th>HARI KERJA</th><th>SKD</th></tr></thead>'
+      +'<tbody><tr><td class="pjp-red">'+c.EO+' kali</td><td class="pjp-red">'+c.OFF+' kali</td><td class="pjp-red">'+c.CUTI+' kali</td><td>'+c.kerja+' kali</td><td>'+c.SKD+' kali</td></tr></tbody></table>'
+      +'<p class="pjp-summary-note">Hari Kerja = Pagi + Middle + Siang + SO.</p>';
+  }
+  function updateInputSummary(){
+    var el=document.getElementById('pjpInputSummary');if(!el)return;
+    var data={};
+    calEl.querySelectorAll('select[data-kind="shift"]').forEach(function(sel){
+      if(sel.value&&sel.value!=='-')data[sel.getAttribute('data-day')]={shift:sel.value};
+    });
+    el.innerHTML=summaryHtml(data);
+  }
+
   function render(){
     if(!window.SESSION_USER){setStatus('Silakan login dulu memakai ID User masing-masing.');return}
     if(!monthEl.value){
@@ -2064,6 +2123,7 @@ render();
         +'</div>';
     }
     calEl.innerHTML=html;
+    updateInputSummary();
     saveBtn.disabled=locked;
     saveBtn.textContent=locked?'Sudah Terkunci':'Save PJP';
     if(locked) setStatus(lockedMsg(rep,m));
@@ -2152,8 +2212,77 @@ render();
       if(storeSel){storeSel.disabled=WORK.indexOf(sel.value)<0;if(storeSel.disabled)storeSel.value='-'}
     }
     collectDraft();
+    updateInputSummary();
     setStatus('Draft tersimpan di perangkat ini. Tekan Save PJP supaya masuk server dan website PJP Karyawan — Save hanya bisa 1 kali dalam bulan yang sama, sesudah itu terkunci dan tidak bisa revisi.');
   });
+
+
+  /* Review PJP per ID User: non-admin terkunci ke namanya sendiri
+     (server pjp_list juga hanya mengembalikan data sendiri);
+     admin dapat memilih Representative. */
+  var reviewModal=document.getElementById('pjpReviewModal');
+  var reviewRepSel=document.getElementById('pjpReviewRep');
+  var reviewMonthEl=document.getElementById('pjpReviewMonth');
+  var reviewSummaryEl=document.getElementById('pjpReviewSummary');
+  var reviewListEl=document.getElementById('pjpReviewList');
+  var reviewStatusEl=document.getElementById('pjpReviewStatus');
+  function reviewRep(){return (reviewRepSel&&reviewRepSel.value)||ownRep()||Object.keys(coverage)[0]||''}
+  function renderReview(){
+    if(!reviewModal||!window.SESSION_USER)return;
+    if(!reviewMonthEl.value){
+      var now=new Date();
+      reviewMonthEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+    }
+    var mine=ownRep();
+    var reps=isAdmin()?Object.keys(coverage):[mine];
+    var cur=reviewRepSel.value;
+    reviewRepSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>'}).join('');
+    reviewRepSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:reps[0]);
+    reviewRepSel.disabled=!isAdmin();
+    var rep=reviewRep(),m=reviewMonthEl.value;
+    var data=(serverData[m]&&serverData[m][rep])||{};
+    reviewSummaryEl.innerHTML=summaryHtml(data);
+    var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
+    var days=new Date(y,mo,0).getDate(),html='';
+    for(var d=1;d<=days;d++){
+      var v=data[d]||{},date=new Date(y,mo-1,d),hol=holiday(y,mo,d);
+      var red=date.getDay()===0||hol.indexOf('Libur Nasional')===0;
+      var holText=hol?hol.replace('Libur Nasional — ','').replace('Cuti Bersama — ','Cuti Bersama: '):'';
+      var shiftRed=(v.shift==='EO'||v.shift==='OFF'||v.shift==='CUTI');
+      html+='<div class="pjp-review-day">'
+        +'<b class="pjp-date'+(red?' pjp-red':'')+'">Tanggal '+d+'</b>'
+        +'<b class="'+(red?'pjp-red':'')+'">'+escHtml(date.toLocaleDateString('id-ID',{weekday:'long'}))+'</b>'
+        +'<span class="pjp-holiday">'+escHtml(holText)+'</span>'
+        +'<label>SHIFT</label><div class="pjp-review-val'+(shiftRed?' pjp-red':'')+'">'+escHtml(v.shift||'-')+'</div>'
+        +'<label>STORE</label><div class="pjp-review-val">'+escHtml(v.store||'-')+'</div>'
+        +'</div>';
+    }
+    reviewListEl.innerHTML=html;
+    var filled=Object.keys(data).length;
+    if(isLocked(rep,m))reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+filled+' tanggal terisi, sudah terkunci.';
+    else if(filled)reviewStatusEl.textContent='PJP '+rep+' bulan '+m+': '+filled+' tanggal terisi.';
+    else reviewStatusEl.textContent='PJP '+rep+' bulan '+m+' belum ada di server. Isi lewat tombol Input PJP.';
+  }
+  function loadReview(){
+    renderReview();
+    reviewStatusEl.textContent='Memuat PJP dari server…';
+    refreshCoverage().then(function(){renderReview();return loadAll(reviewMonthEl.value)}).then(function(){renderReview()});
+  }
+  function openReview(){
+    if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
+    reviewModal.hidden=false;
+    document.body.style.overflow='hidden';
+    loadReview();
+  }
+  function closeReview(){reviewModal.hidden=true;document.body.style.overflow=''}
+  var btnReview=document.getElementById('btnReviewPjp');
+  if(btnReview)btnReview.addEventListener('click',openReview);
+  var btnReviewClose=document.getElementById('pjpReviewClose');
+  if(btnReviewClose)btnReviewClose.addEventListener('click',closeReview);
+  if(reviewModal)reviewModal.addEventListener('click',function(e){if(e.target===reviewModal)closeReview()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&reviewModal&&!reviewModal.hidden)closeReview()});
+  if(reviewRepSel)reviewRepSel.addEventListener('change',loadReview);
+  if(reviewMonthEl)reviewMonthEl.addEventListener('change',loadReview);
 
   saveBtn.addEventListener('click',function(){
     if(!window.SESSION_USER){setStatus('Sesi login tidak ada. Keluar lalu masuk lagi memakai ID User masing-masing.');return}
