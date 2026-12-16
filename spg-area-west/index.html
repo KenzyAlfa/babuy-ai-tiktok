@@ -262,6 +262,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-review-day .pjp-date{font-size:17px}
 .pjp-review-day label{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-top:3px}
 .pjp-review-val{border:1px solid var(--line);background:#f7f9f7;border-radius:9px;padding:9px 8px;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;display:flex;align-items:center;word-break:break-word}
+.pjp-review-val.pjp-red{color:var(--red);font-weight:800}
+.pjp-day select.pjp-red{color:var(--red);font-weight:800}
 .pjp-review-head{margin:20px 0 0;font-size:20px}
 @media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px}}
 
@@ -2118,7 +2120,7 @@ render();
         +'<b class="pjp-date'+(red?' pjp-red':'')+'">Tanggal '+d+'</b>'
         +'<b class="'+(red?'pjp-red':'')+'">'+escHtml(date.toLocaleDateString('id-ID',{weekday:'long'}))+'</b>'
         +'<span class="pjp-holiday">'+escHtml(holText)+'</span>'
-        +'<label>SHIFT</label><select data-day="'+d+'" data-kind="shift"'+(locked?' disabled':'')+'>'+shiftOpts+'</select>'
+        +'<label>SHIFT</label><select data-day="'+d+'" data-kind="shift" class="'+((v.shift==='EO'||v.shift==='OFF'||v.shift==='CUTI')?'pjp-red':'')+'"'+(locked?' disabled':'')+'>'+shiftOpts+'</select>'
         +'<label>STORE</label><select data-day="'+d+'" data-kind="store"'+((WORK.indexOf(v.shift)>=0&&!locked)?'':' disabled')+'>'+storeOpts+'</select>'
         +'</div>';
     }
@@ -2210,6 +2212,7 @@ render();
     if(sel.getAttribute&&sel.getAttribute('data-kind')==='shift'){
       var storeSel=calEl.querySelector('select[data-kind="store"][data-day="'+sel.getAttribute('data-day')+'"]');
       if(storeSel){storeSel.disabled=WORK.indexOf(sel.value)<0;if(storeSel.disabled)storeSel.value='-'}
+      sel.classList.toggle('pjp-red',sel.value==='EO'||sel.value==='OFF'||sel.value==='CUTI');
     }
     collectDraft();
     updateInputSummary();
