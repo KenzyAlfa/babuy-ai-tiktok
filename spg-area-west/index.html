@@ -173,6 +173,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .login-card h2{font-family:"Barlow Condensed",sans-serif;font-size:24px;text-transform:uppercase;margin:0 0 10px;line-height:1;white-space:nowrap}
 .field{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:12px}
 .field input{border:1px solid var(--line);background:#fff;border-radius:10px;padding:0 12px;font:inherit;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);min-height:44px;width:100%}
+.pin-wrap{position:relative;display:block}.pin-wrap input{padding-right:52px}.pin-toggle{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;min-height:40px;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;border-radius:8px;padding:0}.pin-toggle svg{width:24px;height:24px;display:block}.pin-toggle:focus-visible{outline:2px solid var(--brown);outline-offset:-2px}
 .login-error{background:#fbeae8;border:1px solid #eec5c0;color:#8f2318;border-radius:10px;padding:9px 12px;font-size:13.5px;font-weight:600;margin:0 0 12px}
 .login-card .btn{width:100%;min-height:44px;font-size:15px}
 .login-note{font-size:12.5px;color:var(--muted);line-height:1.55;margin:14px 0 0}
@@ -240,7 +241,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
         <input id="loginId" type="text" autocomplete="username" placeholder="ID User Anda" required>
       </label>
       <label class="field">PIN
-        <input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN Anda" required>
+        <span class="pin-wrap"><input id="loginPin" type="password" inputmode="numeric" autocomplete="current-password" placeholder="PIN Anda" required><button type="button" class="pin-toggle" id="loginPinToggle" aria-label="Lihat PIN" aria-pressed="false" title="Lihat PIN"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.9C3.8 8.7 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></span>
       </label>
       <p class="login-error" id="loginError" role="alert" hidden></p>
       <button type="submit" class="btn" id="loginBtn">Masuk</button>
@@ -530,7 +531,8 @@ function sbHeaders(extra){
 /* ===== Transport ke Supabase: multi-jalur =====
    Batas waktu satu percobaan jaringan. Tanpa ini, koneksi yang macet
    membuat tombol berhenti di "Memeriksa…" selamanya. */
-var SB_TIMEOUT_MS=15000;
+var SB_TIMEOUT_MS=30000;
+var SB_LOGIN_TIMEOUT_MS=45000;
 function sbOfflineErr(){
   var e=new Error("Tidak bisa terhubung ke server"); e.offline=true; return e;
 }
@@ -546,14 +548,14 @@ function sbParse(res){
   try{ return JSON.parse(res.text); }catch(e){ return null; }
 }
 /* Satu percobaan lewat fetch, dibatasi waktu lewat AbortController. */
-function sbFetchRaw(url,opts){
+function sbFetchRaw(url,opts,timeoutMs){
   opts=opts||{};
   var ctrl=null, timer=null;
   if(window.AbortController){
     try{
       ctrl=new AbortController();
       opts.signal=ctrl.signal;
-      timer=setTimeout(function(){ try{ctrl.abort();}catch(e){} },SB_TIMEOUT_MS);
+      timer=setTimeout(function(){ try{ctrl.abort();}catch(e){} },timeoutMs||SB_TIMEOUT_MS);
     }catch(e){ ctrl=null; timer=null; }
   }
   function done(){ if(timer) clearTimeout(timer); }
@@ -565,7 +567,7 @@ function sbFetchRaw(url,opts){
 /* Satu percobaan lewat XMLHttpRequest — mesin jaringan yang terpisah
    dari fetch, untuk WebView yang implementasi fetch-nya gagal walau
    jaringannya sehat. */
-function sbXhrRaw(method,url,headers,body){
+function sbXhrRaw(method,url,headers,body,timeoutMs){
   return new Promise(function(resolve,reject){
     var x=null, settled=false;
     function ok(v){ if(!settled){ settled=true; resolve(v); } }
@@ -573,7 +575,7 @@ function sbXhrRaw(method,url,headers,body){
     try{ x=new XMLHttpRequest(); }catch(e){ bad(); return; }
     try{
       x.open(method,url,true);
-      try{ x.timeout=SB_TIMEOUT_MS; }catch(e){}
+      try{ x.timeout=timeoutMs||SB_TIMEOUT_MS; }catch(e){}
       if(headers) for(var k in headers){ try{ x.setRequestHeader(k,headers[k]); }catch(e){} }
       x.onreadystatechange=function(){
         if(x.readyState!==4) return;
@@ -604,21 +606,21 @@ function sbRpcQuery(args){
    normal lewat semua jalur. Function yang menulis data hanya berjalan
    lewat POST — lewat GET server menjawab HTTP 405 tanpa menjalankannya,
    jadi jalur GET aman dicoba untuk semua function. */
-function sbAttempt(kind,name,args){
-  if(kind==="post") return sbFetchRaw(sbRpcUrl(name),{method:"POST",headers:sbHeaders({"Content-Type":"application/json"}),body:JSON.stringify(args||{})}).then(sbParse);
-  if(kind==="get") return sbFetchRaw(sbRpcUrl(name)+"?"+sbRpcQuery(args),{method:"GET"}).then(sbParse);
-  if(kind==="xpost") return sbXhrRaw("POST",sbRpcUrl(name),sbHeaders({"Content-Type":"application/json"}),JSON.stringify(args||{})).then(sbParse);
-  return sbXhrRaw("GET",sbRpcUrl(name)+"?"+sbRpcQuery(args),null,null).then(sbParse);
+function sbAttempt(kind,name,args,timeoutMs){
+  if(kind==="post") return sbFetchRaw(sbRpcUrl(name),{method:"POST",headers:sbHeaders({"Content-Type":"application/json"}),body:JSON.stringify(args||{})},timeoutMs).then(sbParse);
+  if(kind==="get") return sbFetchRaw(sbRpcUrl(name)+"?"+sbRpcQuery(args),{method:"GET"},timeoutMs).then(sbParse);
+  if(kind==="xpost") return sbXhrRaw("POST",sbRpcUrl(name),sbHeaders({"Content-Type":"application/json"}),JSON.stringify(args||{}),timeoutMs).then(sbParse);
+  return sbXhrRaw("GET",sbRpcUrl(name)+"?"+sbRpcQuery(args),null,null,timeoutMs).then(sbParse);
 }
 /* Jalur yang terakhir berhasil dipakai lebih dulu pada panggilan
    berikutnya, supaya login tidak mengulang jalur yang sudah gagal. */
 var SB_PREFER="post";
-function sbTryKinds(kinds,name,args){
+function sbTryKinds(kinds,name,args,timeoutMs){
   var chain=Promise.reject(null);
   kinds.forEach(function(kind){
     chain=chain.then(null,function(prev){
       if(prev&&prev.httpStatus) throw prev; /* server sudah menjawab — berhenti */
-      return sbAttempt(kind,name,args).then(function(res){
+      return sbAttempt(kind,name,args,timeoutMs).then(function(res){
         SB_PREFER=(kind==="get"||kind==="xget")?"get":"post";
         return res;
       });
@@ -637,11 +639,18 @@ function sbTryKinds(kinds,name,args){
    percobaan diulang sekali lagi setelah jeda singkat dengan koneksi
    baru sebelum menyerah. */
 function sbRpc(name,args){
-  var kinds=SB_PREFER==="get"?["get","post","xget","xpost"]:["post","get","xpost","xget"];
-  return sbTryKinds(kinds,name,args).then(null,function(e){
+  /* Login didahulukan lewat GET sederhana: tanpa preflight CORS, jadi
+     di HP/koneksi lambat hanya satu perjalanan jaringan. Timeout login
+     45 detik per jalur dan ada ronde ulang, supaya DNS/TLS yang lambat
+     tetap tembus. Jawaban HTTP apa pun menghentikan retry (sbTryKinds),
+     jadi PIN salah tidak dicoba berulang ke server. */
+  var isLogin=name==="login_user";
+  var kinds=isLogin?["get","xget","post","xpost"]:(SB_PREFER==="get"?["get","post","xget","xpost"]:["post","get","xpost","xget"]);
+  var timeoutMs=isLogin?SB_LOGIN_TIMEOUT_MS:SB_TIMEOUT_MS;
+  return sbTryKinds(kinds,name,args,timeoutMs).then(null,function(e){
     if(e&&e.httpStatus) throw e;
-    return new Promise(function(res){ setTimeout(res,1500); }).then(function(){
-      return sbTryKinds(["post","get"],name,args);
+    return new Promise(function(res){ setTimeout(res,3000); }).then(function(){
+      return sbTryKinds(isLogin?["get","xget"]:["post","get"],name,args,timeoutMs);
     });
   });
 }
@@ -874,6 +883,17 @@ function buildAdminList(){
   });
 }
 function initAuth(){
+  var pinToggle=document.getElementById("loginPinToggle");
+  if(pinToggle) pinToggle.addEventListener("click",function(){
+    var pinInput=document.getElementById("loginPin");
+    var show=pinInput.type==="password";
+    pinInput.type=show?"text":"password";
+    pinToggle.innerHTML=show?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 3.9M6.6 6.9C3.8 8.7 2 12 2 12s3.5 7 10 7c1.5 0 2.9-.4 4.1-1"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
+    pinToggle.setAttribute("aria-label",show?"Sembunyikan PIN":"Lihat PIN");
+    pinToggle.setAttribute("aria-pressed",show?"true":"false");
+    pinToggle.title=show?"Sembunyikan PIN":"Lihat PIN";
+    pinInput.focus();
+  });
   var form=document.getElementById("loginForm");
   if(form) form.addEventListener("submit",function(ev){
     ev.preventDefault();
@@ -881,8 +901,10 @@ function initAuth(){
     var pin=document.getElementById("loginPin").value;
     var err=document.getElementById("loginError");
     var btn=document.getElementById("loginBtn");
-    function fail(msg){ err.textContent=msg; err.hidden=false; btn.disabled=false; btn.textContent="Masuk"; }
-    err.hidden=true; btn.disabled=true; btn.textContent="Memeriksa…";
+    var slowTimer=null;
+    function fail(msg){ if(slowTimer) clearTimeout(slowTimer); err.textContent=msg; err.hidden=false; btn.disabled=false; btn.textContent="Masuk"; }
+    err.hidden=true; btn.disabled=true; btn.textContent="Menghubungkan ke server…";
+    slowTimer=setTimeout(function(){ if(btn.disabled) btn.textContent="Koneksi lambat — masih mencoba, tunggu ya…"; },20000);
     if(!id||!pin){ fail("Isi ID User dan PIN dulu."); return; }
     /* PIN di-hash dulu, lalu diverifikasi server lewat login_user.
        Tidak ada fallback login lokal bila server tidak terjangkau. */
@@ -894,6 +916,7 @@ function initAuth(){
         VIEW_USER=SESSION_USER;
         saveSession();
         document.getElementById("loginPin").value="";
+        if(slowTimer) clearTimeout(slowTimer);
         btn.disabled=false; btn.textContent="Masuk";
         unlockDashboard();
       });
