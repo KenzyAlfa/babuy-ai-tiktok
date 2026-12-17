@@ -336,11 +336,19 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
 .chat-cam{flex:0 0 auto;min-width:52px;font-size:20px;line-height:1}
 .chat-photo{display:block;max-width:240px;width:100%;border-radius:10px;cursor:pointer;margin-bottom:4px}
+.chat-photo-wrap{position:relative;display:block;max-width:240px}
+.chat-photo-wrap .chat-photo{margin-bottom:0}
+.chat-photo-dl{position:absolute;right:8px;bottom:8px;width:40px;height:40px;border-radius:999px;border:0;background:rgba(0,0,0,.58);color:#fff;font-size:19px;line-height:1;cursor:pointer;display:grid;place-items:center;box-shadow:0 2px 8px rgba(0,0,0,.35);padding:0}
+.chat-photo-dl:active{background:#2f7fb8}
+.chat-photo-dl[disabled]{opacity:.55}
 .chat-bubble.has-photo{padding:6px}
-#chatPhotoViewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:grid;place-items:center;padding:16px}
+#chatPhotoViewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:grid;place-items:center;padding:16px 16px 88px}
 #chatPhotoViewer[hidden]{display:none}
-#chatPhotoViewer img{max-width:100%;max-height:92vh;border-radius:10px}
+#chatPhotoViewer img{max-width:100%;max-height:calc(100vh - 120px);border-radius:10px}
 #chatPhotoViewer button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:0;background:#fff;font-size:20px;cursor:pointer}
+#chatPhotoViewer #chatPhotoDownload{top:auto;right:auto;bottom:20px;left:50%;transform:translateX(-50%);width:auto;height:48px;padding:0 22px;border-radius:999px;background:#2f7fb8;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.45);white-space:nowrap}
+#chatPhotoViewer #chatPhotoDownload:active{background:#1c5d8a}
+#chatPhotoViewer #chatPhotoDownload[disabled]{opacity:.6}
 .chat-mention{color:#168acd;font-weight:800}
 .chat-row.me .chat-mention{color:#fff;text-decoration:underline}
 .chat-badge.mention{background:#e67e22}
@@ -565,7 +573,7 @@ table .num,table td.num{text-align:right}
 </div>
 
 <div id="chatToast" hidden role="alert"></div>
-<div id="chatPhotoViewer" hidden><button type="button" id="chatPhotoClose" aria-label="Tutup foto">✕</button><img id="chatPhotoBig" alt="Foto chat"></div>
+<div id="chatPhotoViewer" hidden><button type="button" id="chatPhotoClose" aria-label="Tutup foto">✕</button><img id="chatPhotoBig" alt="Foto chat"><button type="button" id="chatPhotoDownload" aria-label="Download foto ke galeri">⬇ Download foto</button></div>
 
 <div class="wrap" id="dashWrap" hidden>
   <div class="userbar">
@@ -3544,13 +3552,19 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       return '<div class="chat-row '+(mine?'me':'them')+'">'
         +'<div class="chat-bubble'+(hasPhoto?' has-photo':'')+'">'
         +nameHtml
-        +(hasPhoto?'<img class="chat-photo" data-photo-id="'+esc(m.photo_id)+'" src="'+m.thumb+'" alt="Foto dari '+esc(m.sender_name)+'">':'')
+        +(hasPhoto?'<span class="chat-photo-wrap"><img class="chat-photo" data-photo-id="'+esc(m.photo_id)+'" data-sender="'+esc(m.sender_name)+'" data-created="'+esc(m.created_at)+'" src="'+m.thumb+'" alt="Foto dari '+esc(m.sender_name)+'"><button type="button" class="chat-photo-dl" data-photo-id="'+esc(m.photo_id)+'" data-sender="'+esc(m.sender_name)+'" data-created="'+esc(m.created_at)+'" aria-label="Download foto ke galeri" title="Download foto">⬇</button></span>':'')
         +cap
         +'<span class="chat-time">'+(day===today?'':day+' ')+fmtTime(m.created_at)+'</span>'
         +'</div></div>';
     }).join('');
     Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-photo'),function(img){
-      img.addEventListener('click',function(){openPhoto(img.getAttribute('data-photo-id'))});
+      img.addEventListener('click',function(){openPhoto(img.getAttribute('data-photo-id'),img.getAttribute('data-sender'),img.getAttribute('data-created'))});
+    });
+    Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-photo-dl'),function(b){
+      b.addEventListener('click',function(e){
+        e.stopPropagation();
+        downloadPhoto(b.getAttribute('data-photo-id'),b.getAttribute('data-sender'),b.getAttribute('data-created'),b);
+      });
     });
     Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-name'),function(el){
       el.addEventListener('click',function(){
@@ -3623,16 +3637,74 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   input.addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
   });
-  function openPhoto(photoId){
+  var photoCache={},currentPhoto=null;
+  function fetchPhoto(photoId){
+    if(photoCache[photoId])return Promise.resolve(photoCache[photoId]);
+    var a=creds();a.p_photo_id=photoId;
+    return rpc('chat_photo',a).then(function(data){
+      if(typeof data==='string'&&data.indexOf('data:image/jpeg;base64,')===0){
+        photoCache[photoId]=data;return data;
+      }
+      throw new Error('foto kosong');
+    });
+  }
+  function photoFileName(sender,createdIso){
+    var d=createdIso?new Date(createdIso):new Date(),parts={};
+    try{
+      new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
+        .formatToParts(d).forEach(function(x){parts[x.type]=x.value});
+    }catch(e){}
+    var stamp=(parts.year||d.getFullYear())+(parts.month||'01')+(parts.day||'01')+'-'+(parts.hour||'00')+(parts.minute||'00')+(parts.second||'00');
+    var who=String(sender||'').replace(/[^A-Za-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+    return 'Foto-Chat'+(who?'-'+who:'')+'-'+stamp+'.jpg';
+  }
+  function savePhotoData(data,filename){
+    var blob=null;
+    try{
+      var b64=data.split(',')[1]||'',bin=atob(b64),bytes=new Uint8Array(bin.length);
+      for(var i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+      blob=new Blob([bytes],{type:'image/jpeg'});
+    }catch(e){}
+    if(blob&&window.URL&&URL.createObjectURL){
+      var url=URL.createObjectURL(blob),a=document.createElement('a');
+      a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(url)},4000);
+      return true;
+    }
+    var a2=document.createElement('a');
+    a2.href=data;a2.download=filename;document.body.appendChild(a2);a2.click();a2.remove();
+    return true;
+  }
+  function downloadPhoto(photoId,sender,createdIso,btn){
+    if(!me()||!photoId)return;
+    if(btn)btn.disabled=true;
+    statusEl.textContent='Mengunduh foto…';
+    fetchPhoto(photoId).then(function(data){
+      savePhotoData(data,photoFileName(sender,createdIso));
+      statusEl.textContent='Foto diunduh. Cek galeri / folder Download. Bila tidak muncul, buka foto lalu tekan lama dan pilih Simpan gambar.';
+    }).catch(function(){
+      statusEl.textContent='Foto gagal diunduh. Periksa koneksi, lalu coba lagi.';
+    }).then(function(){if(btn)btn.disabled=false});
+  }
+  function openPhoto(photoId,sender,createdIso){
     if(!me()||!photoId)return;
     statusEl.textContent='Memuat foto…';
-    var a=creds();a.p_photo_id=photoId;
-    rpc('chat_photo',a).then(function(data){
-      if(typeof data==='string'&&data.indexOf('data:image/jpeg;base64,')===0){
-        bigImg.src=data;viewer.hidden=false;statusEl.textContent='';
-      }else statusEl.textContent='Foto tidak bisa dibuka.';
+    fetchPhoto(photoId).then(function(data){
+      currentPhoto={id:photoId,sender:sender,created:createdIso,data:data};
+      bigImg.src=data;viewer.hidden=false;statusEl.textContent='';
     }).catch(function(){statusEl.textContent='Foto tidak bisa dibuka. Periksa koneksi.'});
   }
+  document.getElementById('chatPhotoDownload').addEventListener('click',function(){
+    var b=this;
+    if(currentPhoto&&currentPhoto.data){
+      b.disabled=true;
+      try{savePhotoData(currentPhoto.data,photoFileName(currentPhoto.sender,currentPhoto.created))}catch(e){}
+      statusEl.textContent='Foto diunduh. Cek galeri / folder Download.';
+      setTimeout(function(){b.disabled=false},800);
+    }else if(currentPhoto){
+      downloadPhoto(currentPhoto.id,currentPhoto.sender,currentPhoto.created,b);
+    }
+  });
   document.getElementById('chatPhotoClose').addEventListener('click',function(){
     viewer.hidden=true;bigImg.removeAttribute('src');
   });
