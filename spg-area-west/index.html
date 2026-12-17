@@ -2944,7 +2944,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   /* ===== Pantau hari ini (ringkas) ===== */
   function loadList(){
     var u=user(); if(!u||u.role!=='admin'||typeof sbRpc!=='function')return;
-    listTitle.textContent='Pantau GPS SPG Hari Ini';
+    listTitle.textContent='Geotag Hari Ini';
     var today=todayWib(),month=today.slice(0,7),day=Number(today.slice(8,10));
     Promise.all([
       sbRpc('gps_list',{p_id:u.id,p_pin_hash:u.hash,p_limit:200}),
