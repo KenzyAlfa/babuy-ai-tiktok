@@ -1794,12 +1794,12 @@ function render(){
     ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
     ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
     ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", kpiTrend(seriesFor("best"),false,pairFor("best"))],
-    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=90?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achP"),true,pairFor("achP"))],
-    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=90?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
+    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achP"),true,pairFor("achP"))],
+    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
     ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", kpiTrend(seriesFor("share"),true,pairFor("share"))]
   ];
   var KPI_ICON={"Total SPG":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
-  document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<85?"low":pc>=100?"full":"")+'"></i></span>';}
+  document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
   var byProd={}; rows.forEach(function(r){byProd[r[2]]=(byProd[r[2]]||0)+r[5]});
   var totP=Math.max(1,total), circ=2*Math.PI*52, off=0, segs="";
@@ -1910,8 +1910,8 @@ function renderAch(f){
   }
   var tot=c.tot;
   function grow(name,a,t,cls){
-    var p=t?a/t*100:0, bc=p>=100?"":p>=85?"low":"under";
-    return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td class="num">'+fmt(a)+'</td><td class="num">'+fmt(t)+'</td><td class="num"><b>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
+    var p=t?a/t*100:0, bc=p>=80?"":"under";
+    return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td class="num">'+fmt(a)+'</td><td class="num">'+fmt(t)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
   }
   var mRows="";
   c.monthIds.forEach(function(id){
@@ -1924,7 +1924,7 @@ function renderAch(f){
   mTbl.innerHTML='<tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:110px"></th></tr>'
     +(mRows||'<tr><td colspan="5" class="note">Tidak ada data target untuk pilihan filter saat ini.</td></tr>');
   var mLbl=!f.months?(" ("+Object.keys(ACH_BY_MONTH).length+" bulan)"):(f.months.length===1?(" "+monthName(f.months[0])):(" ("+f.months.length+" bulan dipilih)"));
-  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(tot.target)+' pcs</span><b>'+pct(tot.p)+'</b></div><div class="achbar"><i style="width:'+Math.min(100,tot.p)+'%"></i></div>'
+  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(tot.target)+' pcs</span><b'+(tot.p<80?' style="color:var(--red)"':'')+'>'+pct(tot.p)+'</b></div><div class="achbar"><i class="'+(tot.p<80?'under':'')+'" style="width:'+Math.min(100,tot.p)+'%"></i></div>'
     +'<div class="achdetail"><div>Pringles: '+(c.useP?(fmt(tot.ap)+' dari target '+fmt(tot.tp)+' pcs ('+pct(tot.tp?tot.ap/tot.tp*100:0)+')'):"—")+'</div><div>Kellogg: '+(c.useK?(fmt(tot.ak)+' dari target '+fmt(tot.tk)+' pcs ('+pct(tot.tk?tot.ak/tot.tk*100:0)+')'):"—")+'</div><div>Tertinggi: '+(c.topName?(esc(c.topName)+' ('+pct(c.topP)+')'):"—")+'</div></div>';
   tbl.innerHTML=spgHeadRow+c.order.map(function(n){
     var s=c.perSpg[n];
@@ -1934,9 +1934,9 @@ function renderAch(f){
     if(!groups.length) groups.push({label:"—",a:0,t:0});
     return groups.map(function(g,gi){
       var p=g.t?g.a/g.t*100:0;
-      var cls=p>=100?"":p>=85?"low":"under";
+      var cls=p>=80?"":"under";
       var spgCell=gi===0?'<td class="spgname" rowspan="'+groups.length+'">'+esc(n)+'</td>':"";
-      return '<tr class="'+(gi===0?"grp-first":"grp-next")+'">'+spgCell+'<td class="grp">'+g.label+'</td><td class="num">'+fmt(g.a)+'</td><td class="num">'+fmt(g.t)+'</td><td class="num"><b>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
+      return '<tr class="'+(gi===0?"grp-first":"grp-next")+'">'+spgCell+'<td class="grp">'+g.label+'</td><td class="num">'+fmt(g.a)+'</td><td class="num">'+fmt(g.t)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
     }).join("");
   }).join("");
 }
@@ -1971,7 +1971,7 @@ function fdCalc(){
   }
   return {useP:useP,useK:useK,monthIds:monthIds,P:useP?brand("P"):null,K:useK?brand("K"):null};
 }
-function fdBar(p){var bc=p>=100?"":p>=85?"low":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div>'}
+function fdBar(p){var bc=p>=80?"":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div>'}
 function fdTableRows(b){
   if(!b||!b.rows.length) return "";
   var html='<tr><th>SPG</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:90px"></th></tr>';
@@ -1981,13 +1981,13 @@ function fdTableRows(b){
       var p=r.t?r.a/r.t*100:0;
       html+='<tr class="'+(i===0?"grp-first":"grp-next")+'">'
         +(i===0?'<td class="spgname" rowspan="'+(rows.length+1)+'">'+esc(spg)+'</td>':"")
-        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b>'+pct(p)+'</b></td><td>'+fdBar(p)+'</td></tr>';
+        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td>'+fdBar(p)+'</td></tr>';
     });
     var s=b.spgAgg[spg], sp=s.t?s.a/s.t*100:0;
-    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b>'+pct(sp)+'</b></td><td>'+fdBar(sp)+'</td></tr>';
+    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b'+(sp<80?' style="color:var(--red)"':'')+'>'+pct(sp)+'</b></td><td>'+fdBar(sp)+'</td></tr>';
   });
   var tp=b.tot.t?b.tot.a/b.tot.t*100:0;
-  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b>'+pct(tp)+'</b></td><td>'+fdBar(tp)+'</td></tr>';
+  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b'+(tp<80?' style="color:var(--red)"':'')+'>'+pct(tp)+'</b></td><td>'+fdBar(tp)+'</td></tr>';
   return html;
 }
 function renderFd(f){
@@ -2002,7 +2002,7 @@ function renderFd(f){
   function sumLine(name,b){
     if(!b) return "";
     var p=b.tot.t?b.tot.a/b.tot.t*100:0;
-    return '<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>'+name+':</strong> '+fmt(b.tot.a)+' dari target '+fmt(b.tot.t)+' display</span><b>'+pct(p)+'</b></div>'+fdBar(p)+'</div>';
+    return '<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>'+name+':</strong> '+fmt(b.tot.a)+' dari target '+fmt(b.tot.t)+' display</span><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></div>'+fdBar(p)+'</div>';
   }
   var mLbl=c.monthIds.length===1?monthName(c.monthIds[0]):c.monthIds.map(function(id){return monthName(id)}).join(" + ");
   sum.innerHTML='<p class="note" style="margin:0 0 8px">Periode data free display: <strong>'+esc(mLbl)+'</strong> — mengikuti filter Bulan, SPG, Store &amp; Grup Produk di atas.</p><div class="fd-sum">'+sumLine("Free Display Pringles",c.P)+sumLine("Free Display Kellogg",c.K)+'</div>';
