@@ -590,7 +590,8 @@ table .num,table td.num{text-align:right}
     <div class="chat-rooms" id="chatRooms"></div>
     <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
     <div class="chat-form">
-      <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera">📷</button>
+      <!-- Tombol kamera disembunyikan sementara (Rizki 17 Des 2026 18:29 WIB) sampai APK versi baru berizin kamera; kode foto/timestamp/download tetap disimpan. -->
+      <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera" hidden>📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
       <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
       <button type="button" class="btn" id="chatSend">Kirim</button>
