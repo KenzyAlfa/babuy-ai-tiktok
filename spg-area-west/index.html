@@ -413,7 +413,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .gps-list-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .gps-row{border-top:1px solid #eee6cf;padding:9px 0;font-size:14px;line-height:1.5}
 .gps-row b{font-size:15px}
-.gps-live-map{position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:8px}
+.gps-live-map{position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:8px} .gps-zoom-map{touch-action:none;cursor:grab} .gps-zoom-map:active{cursor:grabbing} .gps-map-stage{position:absolute;inset:0;transform-origin:0 0;will-change:transform} .gps-map-stage img{pointer-events:none;-webkit-user-drag:none} .gps-map-ctl{position:absolute;top:8px;right:8px;z-index:6;display:flex;flex-direction:column;gap:6px} .gps-map-ctl button{width:40px;height:40px;border-radius:10px;border:1px solid #d8d0b4;background:rgba(255,255,255,.95);font-size:20px;font-weight:800;line-height:1;color:#333;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;padding:0} .gps-map-ctl button.gps-map-reset{font-size:17px}
 .gps-live-marker{position:absolute;transform:translate(-50%,-100%);transition:left 1s linear,top 1s linear;text-align:center;pointer-events:none;z-index:2}
 .gps-live-pin{width:22px;height:22px;margin:0 auto;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#1a73e8;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .gps-live-marker.stale .gps-live-pin{background:#9a9a9a}
@@ -3188,6 +3188,81 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(min<60)return 'terakhir '+min+' menit lalu';
     return 'terakhir '+Math.floor(min/60)+' jam '+(min%60)+' menit lalu';
   }
+
+  /* ===== Zoom/geser peta (cubit, geser, tombol +/-, ketuk 2x) =====
+     State disimpan di luar render agar auto-refresh GPS Live tidak
+     mereset posisi/zoom yang sedang dilihat; hanya marker berubah. */
+  var liveMapView={s:1,x:0,y:0},histMapView={s:1,x:0,y:0},histMapKey='';
+  var MAP_CTL='<div class="gps-map-ctl"><button type="button" data-map-act="in" aria-label="Zoom in">+</button>'
+    +'<button type="button" data-map-act="out" aria-label="Zoom out">−</button>'
+    +'<button type="button" class="gps-map-reset" data-map-act="reset" aria-label="Kembali ke tampilan awal" title="Semua titik">⌂</button></div>';
+  function mapApply(el){
+    var st=el._zoomState,stage=el.querySelector('.gps-map-stage');
+    if(!st||!stage)return;
+    var w=el.clientWidth,h=el.clientHeight;
+    st.s=Math.max(1,Math.min(8,st.s));
+    st.x=Math.max(-(st.s-1)*w,Math.min(0,st.x));
+    st.y=Math.max(-(st.s-1)*h,Math.min(0,st.y));
+    stage.style.transform='translate('+st.x+'px,'+st.y+'px) scale('+st.s+')';
+  }
+  function mapZoomAt(el,px,py,factor){
+    var st=el._zoomState;if(!st)return;
+    var ns=Math.max(1,Math.min(8,st.s*factor));
+    st.x=px-(px-st.x)*ns/st.s; st.y=py-(py-st.y)*ns/st.s; st.s=ns;
+    mapApply(el);
+  }
+  function attachMapZoom(el,state){
+    if(!el)return;
+    el._zoomState=state;
+    el.classList.add('gps-zoom-map');
+    mapApply(el);
+    if(el._zoomBound)return;
+    el._zoomBound=true;
+    var ptrs={},lastDist=0,lastTap=0;
+    function rel(e){var r=el.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]}
+    el.addEventListener('pointerdown',function(e){
+      if(e.target.closest&&e.target.closest('.gps-map-ctl'))return;
+      ptrs[e.pointerId]=rel(e);
+      try{el.setPointerCapture(e.pointerId)}catch(err){}
+      var now=Date.now();
+      if(Object.keys(ptrs).length===1&&now-lastTap<350){
+        var p=rel(e);mapZoomAt(el,p[0],p[1],1.8);lastTap=0;
+      }else lastTap=now;
+      e.preventDefault();
+    });
+    el.addEventListener('pointermove',function(e){
+      if(!ptrs[e.pointerId])return;
+      var prev=ptrs[e.pointerId],cur=rel(e);
+      ptrs[e.pointerId]=cur;
+      var ids=Object.keys(ptrs);
+      if(ids.length===1){
+        el._zoomState.x+=cur[0]-prev[0];
+        el._zoomState.y+=cur[1]-prev[1];
+        mapApply(el);
+      }else if(ids.length===2){
+        var a=ptrs[ids[0]],b=ptrs[ids[1]];
+        var d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+        if(lastDist>0&&d>0)mapZoomAt(el,(a[0]+b[0])/2,(a[1]+b[1])/2,d/lastDist);
+        lastDist=d;
+      }
+      e.preventDefault();
+    });
+    function up(e){delete ptrs[e.pointerId];if(Object.keys(ptrs).length<2)lastDist=0}
+    el.addEventListener('pointerup',up);
+    el.addEventListener('pointercancel',up);
+    el.addEventListener('wheel',function(e){
+      e.preventDefault();
+      var p=rel(e);mapZoomAt(el,p[0],p[1],e.deltaY<0?1.2:1/1.2);
+    },{passive:false});
+    el.addEventListener('click',function(e){
+      var btn=e.target.closest?e.target.closest('[data-map-act]'):null;
+      if(!btn)return;
+      var act=btn.getAttribute('data-map-act');
+      if(act==='reset'){el._zoomState.s=1;el._zoomState.x=0;el._zoomState.y=0;mapApply(el)}
+      else mapZoomAt(el,el.clientWidth/2,el.clientHeight/2,act==='in'?1.5:1/1.5);
+    });
+  }
+
   function renderLive(names,latest,schedMap){
     var wrap=document.getElementById('gpsLiveWrap'),mapEl=document.getElementById('gpsLiveMap'),
         legend=document.getElementById('gpsLiveLegend');
@@ -3225,14 +3300,15 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       try{bg='<img alt="Peta GPS Live" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'
         +esc(MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]}))+'">'}catch(e){}
     }
-    mapEl.innerHTML=bg+pts.map(function(k){
+    mapEl.innerHTML='<div class="gps-map-stage">'+bg+pts.map(function(k){
       var r=latest[k],xy=proj(r.latitude,r.longitude);
       var stale=(Date.now()-new Date(r.checked_at).getTime())>120000;
       var nm=(schedMap[k]?schedMap[k].representative_name:r.representative_name);
       return '<div class="gps-live-marker'+(stale?' stale':'')+'" style="left:'+xy[0].toFixed(2)+'%;top:'+xy[1].toFixed(2)+'%">'
         +'<span class="gps-live-label">'+esc(nm)+'<br>'+esc(ageText(r.checked_at))+'</span>'
         +'<div class="gps-live-pin"></div></div>';
-    }).join('');
+    }).join('')+'</div>'+MAP_CTL;
+    attachMapZoom(mapEl,liveMapView);
   }
 
   /* ===== Riwayat GPS per SPG per tanggal ===== */
@@ -3351,10 +3427,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
           try{bg='<img alt="Peta rute GPS '+esc(rep)+' '+esc(dateStr)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'
             +esc(MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]}))+'">'}catch(e){}
         }
-        html+='<div style="position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:10px">'
-          +bg+'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
+        html+='<div id="gpsHistMap" style="position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:10px">'
+          +'<div class="gps-map-stage">'+bg+'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
           +'<polyline points="'+line+'" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>'
-          +pins+'</svg></div>'
+          +pins+'</svg></div>'+MAP_CTL+'</div>'
           +'<div class="gps-row"><b>'+esc(distText(a.totalDist))+' • '+esc(durText(a.totalMin))+' • '
           +a.visits.length+' kunjungan</b> (jarak dari titik GPS yang ada; celah data tidak dihitung)</div>';
       }
@@ -3385,6 +3461,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         html+='<div class="gps-row">Tidak ada titik GPS pada tanggal ini.</div>';
       }
       histEl.innerHTML=html;
+      var hm=document.getElementById('gpsHistMap');
+      if(hm){
+        var key=rep+'|'+dateStr;
+        if(key!==histMapKey){histMapKey=key;histMapView={s:1,x:0,y:0}}
+        attachMapZoom(hm,histMapView);
+      }
     },function(){
       histEl.innerHTML='<div class="gps-row">Riwayat GPS belum bisa dimuat dari server. Coba Muat Ulang.</div>';
     });
