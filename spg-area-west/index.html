@@ -3121,10 +3121,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
   }
 
-  if(filterBtn&&filterPanel)filterBtn.addEventListener('click',function(){
-    filterPanel.hidden=!filterPanel.hidden;
-    filterBtn.setAttribute('aria-expanded',filterPanel.hidden?'false':'true');
-  });
+  /* Buka/tutup panel filter GPS ditangani handler global .ms-btn (sama
+     seperti filter lain). Handler klik sendiri di sini menyebabkan toggle
+     ganda: panel dibuka handler ini lalu ditutup lagi handler global,
+     sehingga diketuk tidak muncul apa-apa. */
   function setAllGpsChecks(on){
     if(!filterReps)return;
     var cbs=filterReps.querySelectorAll('.gps-rep-check');
