@@ -3728,14 +3728,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
 </script>
 
 
-<!-- GERBANG VERSI APK v1.0.8 — perintah Rizki 17 Des 2026 13:33 WIB.
-     Karyawan bukan APK v1.0.8+: Input/Review PJP disembunyikan + banner update.
-     Sinyal versi: window.AndroidApp.getVersion() / UA ...DashboardKaryawan/1.0.8
-     Tautan unduh kedaluwarsa 19 Des 2026 13.35 WIB — perbarui sebelum itu. -->
-<div id="updateGateBanner" hidden style="margin:12px 0;padding:16px;background:#fff3e0;border:1px solid #e0b26a;border-radius:14px;text-align:center">
-  <b>Update Dashboard Karyawan ke versi terbaru</b>
-  <p style="margin:8px 0">Versi aplikasi Anda sudah lama. Unduh dan pasang versi terbaru untuk melanjutkan.</p>
-  <a href="https://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/DashboardKaryawan-v1.0.8.apk" style="display:inline-block;padding:12px 22px;background:#6b3f2a;color:#fff;border-radius:999px;font-weight:800;text-decoration:none">Unduh Versi Terbaru</a>
+<!-- GERBANG VERSI APK v1.0.8 — KUNCI TOTAL versi lama (Rizki 17 Des 2026 20:35 WIB).
+     Karyawan bukan APK v1.0.8+: layar penuh hanya banner update + tombol unduh;
+     semua menu/filter/chat/input tertutup. Super admin bebas.
+     Sinyal versi: window.AndroidApp.getVersion() / UA ...DashboardKaryawan/1.0.8 -->
+<div id="updateGateBanner" hidden role="alertdialog" aria-modal="true" aria-label="Update Dashboard Karyawan ke versi terbaru" style="position:fixed;inset:0;z-index:2147483647;background:#f6f1e7;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;text-align:center">
+  <div style="max-width:420px;width:100%;padding:28px 22px;background:#fff3e0;border:1px solid #e0b26a;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18)">
+    <div style="font-size:44px;line-height:1" aria-hidden="true">🔒</div>
+    <b style="display:block;font-size:20px;margin-top:12px">Update Dashboard Karyawan ke versi terbaru</b>
+    <p style="margin:12px 0 20px">Versi aplikasi Anda sudah lama dan tidak bisa digunakan lagi. Unduh dan pasang versi terbaru untuk melanjutkan.</p>
+    <a href="https://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/DashboardKaryawan-v1.0.8.apk" style="display:inline-block;padding:14px 26px;background:#6b3f2a;color:#fff;border-radius:999px;font-weight:800;text-decoration:none">Unduh Versi Terbaru</a>
+  </div>
 </div>
 <script>
 (function(){
@@ -3754,23 +3757,45 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     for(var i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false}
     return true;
   }
+  var wasGated=false;
   function applyGate(){
     var u=window.SESSION_USER;
     var gated=!!u&&u.role!=='admin'&&!versionOk(nativeVersion());
-    ['btnInputPjp','btnReviewPjp'].forEach(function(id){
-      var el=document.getElementById(id);
-      if(el){el.hidden=gated;el.style.display=gated?'none':'';}
-    });
+    window.__UPDATE_GATE_LOCKED=gated;
     var banner=document.getElementById('updateGateBanner');
     if(banner){
-      var bar=document.querySelector('.userbar');
-      if(gated&&bar&&banner.parentElement!==bar.parentElement)bar.parentElement.insertBefore(banner,bar.nextSibling);
+      if(gated&&banner.parentElement!==document.body)document.body.appendChild(banner);
       banner.hidden=!gated;
-      banner.style.display=gated?'':'none';
+      banner.style.display=gated?'flex':'none';
     }
+    if(gated){
+      document.documentElement.style.overflow='hidden';
+      document.body.style.overflow='hidden';
+      // Tutup semua modal/panel yang mungkin terbuka (chat, PJP, GPS, dll).
+      document.querySelectorAll('.modal-gate,.photo-viewer,#chatToast,#chatReadInfo,#chatPhotoViewer,#chatCamView').forEach(function(el){
+        if(el.id!=='loginGate')el.hidden=true;
+      });
+      var chatBtn=document.getElementById('btnChat');
+      if(chatBtn)chatBtn.hidden=true;
+    }else if(wasGated){
+      document.documentElement.style.overflow='';
+      document.body.style.overflow='';
+      var cb=document.getElementById('btnChat');
+      if(cb)cb.hidden=false;
+    }
+    wasGated=gated;
   }
+  // Blokir interaksi di luar banner selama terkunci (filter, menu, input, chat).
+  ['click','touchstart','keydown','submit','change','input'].forEach(function(ev){
+    document.addEventListener(ev,function(e){
+      if(!window.__UPDATE_GATE_LOCKED)return;
+      var banner=document.getElementById('updateGateBanner');
+      if(banner&&banner.contains(e.target))return;
+      e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    },true);
+  });
   applyGate();
-  setInterval(applyGate,1000);
+  setInterval(applyGate,500);
 })();
 </script>
 
