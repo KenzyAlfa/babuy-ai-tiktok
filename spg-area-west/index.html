@@ -300,6 +300,28 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-review-rep-head{margin:18px 0 0;font-size:17px}
 @media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px}}
 
+
+/* ===== Chat seperti Teams (17 Des 2026) ===== */
+#btnChat{position:relative}
+.chat-badge{position:absolute;top:-7px;right:-7px;background:#c0392b;color:#fff;border-radius:999px;min-width:20px;height:20px;padding:0 5px;font-size:11.5px;font-weight:800;display:grid;place-items:center;line-height:1}
+.chat-badge[hidden]{display:none}
+#chatModal .modal-card{max-width:640px;display:flex;flex-direction:column;max-height:88vh}
+.chat-rooms{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0;max-height:96px;overflow-y:auto}
+.chat-room-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);position:relative}
+.chat-room-btn.active{background:var(--olive-d,#5b6b3a);color:#fff;border-color:transparent}
+.chat-room-btn .chat-badge{top:-6px;right:-4px;min-width:17px;height:17px;font-size:10.5px}
+.chat-msgs{flex:1 1 auto;overflow-y:auto;background:#f4f6ee;border:1px solid var(--line);border-radius:12px;padding:12px;min-height:260px;display:flex;flex-direction:column;gap:8px}
+.chat-row{display:flex;flex-direction:column;max-width:82%}
+.chat-row.me{align-self:flex-end;align-items:flex-end}
+.chat-row.them{align-self:flex-start;align-items:flex-start}
+.chat-meta{font-size:11.5px;font-weight:700;color:var(--muted);margin:0 4px 2px}
+.chat-bubble{padding:8px 12px;border-radius:14px;font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:break-word;background:#fff;border:1px solid var(--line)}
+.chat-row.me .chat-bubble{background:#dce8c8;border-color:#b9cf96;border-bottom-right-radius:4px}
+.chat-row.them .chat-bubble{border-bottom-left-radius:4px}
+.chat-empty{color:var(--muted);font-size:13.5px;text-align:center;margin:auto}
+.chat-form{display:flex;gap:8px;margin-top:10px}
+.chat-form textarea{flex:1 1 auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;min-height:44px;max-height:110px;background:#fff;color:var(--ink)}
+.chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
 </style>
 
 <style>
@@ -496,6 +518,20 @@ table .num,table td.num{text-align:right}
   </div>
 </div>
 
+
+<div class="modal-gate" id="chatModal" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 id="chatTitle">Chat</h2><button type="button" class="modal-close" id="chatModalClose" aria-label="Tutup Chat">✕</button></div>
+    <div class="chat-rooms" id="chatRooms"></div>
+    <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
+    <div class="chat-form">
+      <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
+      <button type="button" class="btn" id="chatSend">Kirim</button>
+    </div>
+    <div class="chat-status" id="chatStatus"></div>
+  </div>
+</div>
+
 <div class="wrap" id="dashWrap" hidden>
   <div class="userbar">
     <div class="user-id">
@@ -505,6 +541,7 @@ table .num,table td.num{text-align:right}
     <div class="user-actions">
       <button type="button" class="btn" id="btnInputPjp">Input PJP</button>
       <button type="button" class="btn secondary" id="btnReviewPjp">Review PJP</button>
+      <button type="button" class="btn secondary" id="btnChat">Chat<span class="chat-badge" id="chatBadge" hidden>0</span></button>
       <button type="button" class="btn secondary" id="btnSettings">Pengaturan</button>
       <button type="button" class="btn secondary" id="btnGps" hidden>GPS</button>
       <button type="button" class="btn secondary" id="btnAdmin" hidden>Panel Admin</button>
@@ -3367,6 +3404,139 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   applyGate();
   setInterval(applyGate,1000);
+})();
+</script>
+
+
+<script>
+/* ===== Chat seperti Teams — grup Area West + DM pribadi (17 Des 2026).
+   Server: RPC chat_* verifikasi ID+PIN. Tombol tampil di semua versi
+   (tidak ikut gerbang v1.0.8) supaya karyawan versi lama bisa bertanya;
+   banner update tetap. Notifikasi hanya badge saat aplikasi dibuka. */
+(function(){
+  var btn=document.getElementById('btnChat'),badge=document.getElementById('chatBadge'),
+      modal=document.getElementById('chatModal'),roomsEl=document.getElementById('chatRooms'),
+      msgsEl=document.getElementById('chatMsgs'),input=document.getElementById('chatInput'),
+      sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
+      titleEl=document.getElementById('chatTitle');
+  if(!btn||!modal)return;
+  var contacts=[],unread={},room='grup',roomLabel='Grup Area West',lastSig='',loading=false;
+  function me(){return window.SESSION_USER||null}
+  function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
+  function fmtTime(iso){
+    try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(':','.')+' WIB'}
+    catch(e){return ''}
+  }
+  function fmtDay(iso){
+    try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short'}).format(new Date(iso))}
+    catch(e){return ''}
+  }
+  function totalUnread(){var t=0;for(var k in unread)t+=unread[k];return t}
+  function paintBadge(){
+    var t=me()?totalUnread():0;
+    badge.hidden=!t;badge.textContent=t>99?'99+':String(t);
+    Array.prototype.forEach.call(roomsEl.children,function(el){
+      var b=el.querySelector('.chat-badge');if(!b)return;
+      var n=unread[el.getAttribute('data-room')]||0;
+      b.hidden=!n||el.getAttribute('data-room')===room;
+      b.textContent=n>99?'99+':String(n);
+    });
+  }
+  function paintRooms(){
+    var html='<button type="button" class="chat-room-btn'+(room==='grup'?' active':'')+'" data-room="grup" data-label="Grup Area West">Grup Area West<span class="chat-badge" hidden>0</span></button>';
+    contacts.forEach(function(c){
+      var r=dmRoom(c.id);
+      html+='<button type="button" class="chat-room-btn'+(room===r?' active':'')+'" data-room="'+esc(r)+'" data-label="'+esc(c.name)+'">'+esc(c.name)+(c.role==='admin'?' (Admin)':'')+'<span class="chat-badge" hidden>0</span></button>';
+    });
+    roomsEl.innerHTML=html;
+    Array.prototype.forEach.call(roomsEl.children,function(el){
+      el.addEventListener('click',function(){
+        room=el.getAttribute('data-room');roomLabel=el.getAttribute('data-label');
+        lastSig='';paintRooms();loadMsgs(true);markRead();
+      });
+    });
+    paintBadge();
+  }
+  function paintMsgs(rows,forceScroll){
+    var u=me();if(!u)return;
+    var sig=room+'|'+rows.length+'|'+(rows.length?rows[rows.length-1].id:'');
+    if(sig===lastSig&&!forceScroll)return;
+    var nearBottom=msgsEl.scrollHeight-msgsEl.scrollTop-msgsEl.clientHeight<90;
+    lastSig=sig;
+    if(!rows.length){msgsEl.innerHTML='<div class="chat-empty">Belum ada pesan. Mulai percakapan di sini.</div>';return}
+    var today=fmtDay(new Date().toISOString());
+    msgsEl.innerHTML=rows.map(function(m){
+      var mine=m.sender_id===u.id,day=fmtDay(m.created_at);
+      return '<div class="chat-row '+(mine?'me':'them')+'"><div class="chat-meta">'
+        +(mine?'Anda':esc(m.sender_name))+' • '+(day===today?'':day+' ')+fmtTime(m.created_at)
+        +'</div><div class="chat-bubble">'+esc(m.body)+'</div></div>';
+    }).join('');
+    if(forceScroll||nearBottom)msgsEl.scrollTop=msgsEl.scrollHeight;
+  }
+  function rpc(name,args){return window.sbRpc(name,args)}
+  function creds(){var u=me();return{p_id:u.id,p_pin_hash:u.hash}}
+  function loadContacts(){
+    if(!me())return Promise.resolve();
+    return rpc('chat_contacts',creds()).then(function(rows){
+      contacts=Array.isArray(rows)?rows:[];paintRooms();
+    }).catch(function(){});
+  }
+  function loadMsgs(forceScroll){
+    if(!me()||loading)return Promise.resolve();
+    loading=true;
+    var a=creds();a.p_room=room;a.p_limit=100;
+    return rpc('chat_list',a).then(function(rows){
+      titleEl.textContent='Chat — '+roomLabel;
+      paintMsgs(Array.isArray(rows)?rows:[],forceScroll);
+      statusEl.textContent='';
+    }).catch(function(e){
+      statusEl.textContent='Chat belum bisa dimuat. Periksa koneksi, lalu coba lagi.';
+    }).then(function(){loading=false});
+  }
+  function markRead(){
+    if(!me())return;
+    var a=creds();a.p_room=room;
+    rpc('chat_mark_read',a).then(function(){
+      delete unread[room];paintBadge();
+    }).catch(function(){});
+  }
+  function loadUnread(){
+    if(!me()){unread={};paintBadge();return}
+    rpc('chat_unread',creds()).then(function(rows){
+      unread={};
+      (Array.isArray(rows)?rows:[]).forEach(function(r){unread[r.room]=Number(r.unread)||0});
+      if(!modal.hidden&&unread[room])markRead();
+      paintBadge();
+    }).catch(function(){});
+  }
+  function setOpen(open){
+    modal.hidden=!open;
+    if(open){paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();
+      setTimeout(function(){input.focus()},60);}
+  }
+  btn.addEventListener('click',function(){if(me())setOpen(true)});
+  document.getElementById('chatModalClose').addEventListener('click',function(){setOpen(false)});
+  modal.addEventListener('click',function(e){if(e.target===modal)setOpen(false)});
+  function send(){
+    var body=input.value.trim();
+    if(!body||!me()||sendBtn.disabled)return;
+    sendBtn.disabled=true;statusEl.textContent='Mengirim…';
+    var a=creds();a.p_room=room;a.p_body=body;
+    rpc('chat_send',a).then(function(){
+      input.value='';statusEl.textContent='';
+      return loadMsgs(true);
+    }).then(function(){markRead()}).catch(function(){
+      statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
+    }).then(function(){sendBtn.disabled=false;input.focus()});
+  }
+  sendBtn.addEventListener('click',send);
+  input.addEventListener('keydown',function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
+  });
+  setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
+  setInterval(loadUnread,30000);
+  setTimeout(loadUnread,2500);
 })();
 </script>
 
