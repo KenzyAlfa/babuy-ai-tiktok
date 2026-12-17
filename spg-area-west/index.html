@@ -329,6 +329,11 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #chatPhotoViewer[hidden]{display:none}
 #chatPhotoViewer img{max-width:100%;max-height:92vh;border-radius:10px}
 #chatPhotoViewer button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:0;background:#fff;font-size:20px;cursor:pointer}
+.chat-mention{color:#0b5cad;font-weight:800;background:#dcebfb;border-radius:5px;padding:0 3px}
+.chat-badge.mention{background:#e67e22}
+.chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chat-mention-list[hidden]{display:none}
+.chat-mention-btn{border:1px solid #b9cf96;background:#eef5e2;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;color:#33451c}
 </style>
 
 <style>
@@ -537,6 +542,7 @@ table .num,table td.num{text-align:right}
       <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
       <button type="button" class="btn" id="chatSend">Kirim</button>
     </div>
+    <div class="chat-mention-list" id="chatMentionList" hidden></div>
     <div class="chat-status" id="chatStatus"></div>
   </div>
 </div>
@@ -3431,9 +3437,9 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
       titleEl=document.getElementById('chatTitle'),camBtn=document.getElementById('chatCam'),
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
-      bigImg=document.getElementById('chatPhotoBig');
+      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList');
   if(!btn||!modal)return;
-  var contacts=[],unread={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
+  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
@@ -3446,15 +3452,37 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     catch(e){return ''}
   }
   function totalUnread(){var t=0;for(var k in unread)t+=unread[k];return t}
+  function totalMentions(){var t=0;for(var k in mentions)t+=mentions[k];return t}
   function paintBadge(){
-    var t=me()?totalUnread():0;
-    badge.hidden=!t;badge.textContent=t>99?'99+':String(t);
+    var t=me()?totalUnread():0,mn=me()?totalMentions():0;
+    badge.hidden=!t;
+    badge.textContent=(mn?'@ ':'')+(t>99?'99+':String(t));
+    badge.classList.toggle('mention',!!mn);
+    badge.title=mn?'Ada yang menyebut namamu':'';
     Array.prototype.forEach.call(roomsEl.children,function(el){
       var b=el.querySelector('.chat-badge');if(!b)return;
-      var n=unread[el.getAttribute('data-room')]||0;
-      b.hidden=!n||el.getAttribute('data-room')===room;
-      b.textContent=n>99?'99+':String(n);
+      var r=el.getAttribute('data-room');
+      var n=unread[r]||0,mm=mentions[r]||0;
+      b.hidden=!n||r===room;
+      b.textContent=(mm?'@ ':'')+(n>99?'99+':String(n));
+      b.classList.toggle('mention',!!mm);
     });
+  }
+  function mentionNames(){
+    var names=contacts.map(function(c){return c.name});
+    if(me()&&me().name)names.push(me().name);
+    names.push('semua');
+    return names.sort(function(a,b){return b.length-a.length});
+  }
+  function highlightMentions(text){
+    var out=esc(text);
+    mentionNames().forEach(function(name){
+      var pat='@'+esc(name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      out=out.replace(new RegExp(pat,'gi'),function(m){
+        return '<span class="chat-mention">'+m+'</span>';
+      });
+    });
+    return out;
   }
   function paintRooms(){
     var html='<button type="button" class="chat-room-btn'+(room==='grup'?' active':'')+'" data-room="grup" data-label="Forum Discussion">Forum Discussion<span class="chat-badge" hidden>0</span></button>';
@@ -3482,7 +3510,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     msgsEl.innerHTML=rows.map(function(m){
       var mine=m.sender_id===u.id,day=fmtDay(m.created_at);
       var hasPhoto=m.photo_id&&m.thumb&&String(m.thumb).indexOf('data:image/jpeg;base64,')===0;
-      var cap=(m.body&&m.body!=='Foto')?esc(m.body):'';
+      var cap=(m.body&&m.body!=='Foto')?highlightMentions(m.body):'';
       return '<div class="chat-row '+(mine?'me':'them')+'"><div class="chat-meta">'
         +(mine?'Anda':esc(m.sender_name))+' • '+(day===today?'':day+' ')+fmtTime(m.created_at)
         +'</div><div class="chat-bubble'+(hasPhoto?' has-photo':'')+'">'
@@ -3518,14 +3546,18 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!me())return;
     var a=creds();a.p_room=room;
     rpc('chat_mark_read',a).then(function(){
-      delete unread[room];paintBadge();
+      delete unread[room];delete mentions[room];paintBadge();
     }).catch(function(){});
   }
   function loadUnread(){
-    if(!me()){unread={};paintBadge();return}
+    if(!me()){unread={};mentions={};paintBadge();return}
+    if(!contacts.length)loadContacts();
     rpc('chat_unread',creds()).then(function(rows){
-      unread={};
-      (Array.isArray(rows)?rows:[]).forEach(function(r){unread[r.room]=Number(r.unread)||0});
+      unread={};mentions={};
+      (Array.isArray(rows)?rows:[]).forEach(function(r){
+        unread[r.room]=Number(r.unread)||0;
+        mentions[r.room]=Number(r.mentions)||0;
+      });
       if(!modal.hidden&&unread[room])markRead();
       paintBadge();
     }).catch(function(){});
@@ -3680,6 +3712,33 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     };
     img.src=url;
   }
+  function hideMentions(){mentionEl.hidden=true;mentionEl.innerHTML=''}
+  function showMentions(){
+    var pos=input.selectionStart||input.value.length;
+    var before=input.value.slice(0,pos);
+    var m=before.match(/@([\p{L} ]*)$/u);
+    if(!m){hideMentions();return}
+    var q=m[1].trim().toLowerCase();
+    var opts=['semua'].concat(contacts.map(function(c){return c.name}))
+      .filter(function(n){return !q||n.toLowerCase().indexOf(q)===0});
+    if(!opts.length){hideMentions();return}
+    mentionEl.innerHTML=opts.map(function(n){
+      return '<button type="button" class="chat-mention-btn" data-name="'+esc(n)+'">@'+esc(n)+'</button>';
+    }).join('');
+    mentionEl.hidden=false;
+    Array.prototype.forEach.call(mentionEl.children,function(el){
+      el.addEventListener('click',function(){
+        var name=el.getAttribute('data-name');
+        var start=pos-m[0].length;
+        input.value=input.value.slice(0,start)+'@'+name+' '+input.value.slice(pos);
+        hideMentions();input.focus();
+        var np=start+name.length+2;
+        try{input.setSelectionRange(np,np)}catch(e){}
+      });
+    });
+  }
+  input.addEventListener('input',showMentions);
+  input.addEventListener('click',showMentions);
   camBtn.addEventListener('click',function(){if(me())camInput.click()});
   camInput.addEventListener('change',function(){
     var f=camInput.files&&camInput.files[0];
