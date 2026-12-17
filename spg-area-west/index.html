@@ -3409,7 +3409,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 
 
 <script>
-/* ===== Chat seperti Teams — grup Area West + DM pribadi (17 Des 2026).
+/* ===== Chat seperti Teams — Forum Discussion + DM pribadi (17 Des 2026).
    Server: RPC chat_* verifikasi ID+PIN. Tombol tampil di semua versi
    (tidak ikut gerbang v1.0.8) supaya karyawan versi lama bisa bertanya;
    banner update tetap. Notifikasi hanya badge saat aplikasi dibuka. */
@@ -3420,7 +3420,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
       titleEl=document.getElementById('chatTitle');
   if(!btn||!modal)return;
-  var contacts=[],unread={},room='grup',roomLabel='Grup Area West',lastSig='',loading=false;
+  var contacts=[],unread={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
@@ -3444,7 +3444,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
   }
   function paintRooms(){
-    var html='<button type="button" class="chat-room-btn'+(room==='grup'?' active':'')+'" data-room="grup" data-label="Grup Area West">Grup Area West<span class="chat-badge" hidden>0</span></button>';
+    var html='<button type="button" class="chat-room-btn'+(room==='grup'?' active':'')+'" data-room="grup" data-label="Forum Discussion">Forum Discussion<span class="chat-badge" hidden>0</span></button>';
     contacts.forEach(function(c){
       var r=dmRoom(c.id);
       html+='<button type="button" class="chat-room-btn'+(room===r?' active':'')+'" data-room="'+esc(r)+'" data-label="'+esc(c.name)+'">'+esc(c.name)+(c.role==='admin'?' (Admin)':'')+'<span class="chat-badge" hidden>0</span></button>';
