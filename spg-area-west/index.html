@@ -375,8 +375,10 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 #chatPhotoViewer #chatPhotoDownload{top:auto;right:auto;bottom:20px;left:50%;transform:translateX(-50%);width:auto;height:48px;padding:0 22px;border-radius:999px;background:#2f7fb8;color:#fff;font-size:15px;font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.45);white-space:nowrap}
 #chatPhotoViewer #chatPhotoDownload:active{background:#1c5d8a}
 #chatPhotoViewer #chatPhotoDownload[disabled]{opacity:.6}
-.chat-mention{color:#168acd;font-weight:800}
-.chat-row.me .chat-mention{color:#fff;text-decoration:underline}
+.chat-mention{color:#0b5f96;font-weight:800;background:#d9ecfb;padding:1px 6px;border-radius:6px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.chat-row.me .chat-mention{color:#0b5f96;background:rgba(255,255,255,.94)}
+.chat-mention.self{color:#7a4a00;background:#ffe08a;box-shadow:inset 0 0 0 1px #f2c14e}
+.chat-row.me .chat-mention.self{color:#5c3700;background:#ffd54d;box-shadow:inset 0 0 0 1px #f2b705}
 .chat-badge.mention{background:#e67e22}
 .chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;background:#fff;padding:8px;border:1px solid #bcd9f2;border-radius:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);max-height:132px;overflow-y:auto;position:relative;z-index:5}
 .chat-mention-list[hidden]{display:none}
@@ -3530,17 +3532,20 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
   }
   function mentionNames(){
-    var names=contacts.map(function(c){return c.name});
+    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yuliyanti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
+    var names=contacts.map(function(c){return c.name}).concat(FALLBACK);
     if(me()&&me().name)names.push(me().name);
     names.push('semua');
+    names=names.filter(function(n,i,a){return n&&a.indexOf(n)===i});
     return names.sort(function(a,b){return b.length-a.length});
   }
   function highlightMentions(text){
-    var out=esc(text);
+    var out=esc(text),myName=me()&&me().name?me().name.toLowerCase():'';
     mentionNames().forEach(function(name){
       var pat='@'+esc(name).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+      var isSelf=name.toLowerCase()==='semua'||name.toLowerCase()===myName;
       out=out.replace(new RegExp(pat,'gi'),function(m){
-        return '<span class="chat-mention">'+m+'</span>';
+        return '<span class="chat-mention'+(isSelf?' self':'')+'">'+m+'</span>';
       });
     });
     return out;
