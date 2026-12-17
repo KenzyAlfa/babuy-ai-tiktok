@@ -321,6 +321,37 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .gps-hist-controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .gps-hist-controls select,.gps-hist-controls input{min-height:44px;font-size:15px;padding:6px 10px;border:1px solid #d8d0b4;border-radius:10px;background:#fff}
 </style>
+<style id="desain-perusahaan-20261217">
+body{background:linear-gradient(180deg,#dfe9f2,#eef3f6 320px)}
+.wrap{box-shadow:0 10px 34px rgba(0,20,80,.10);border:1px solid #dbe4ec}
+h1{color:#001489;letter-spacing:.2px}
+.brand-strip{flex-wrap:nowrap;overflow:hidden;gap:14px;opacity:.92}
+.brand-strip img{height:22px!important}
+.brand-strip img.logo-pringles{height:30px!important}
+.user-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.user-actions .btn{min-height:38px;display:inline-flex;align-items:center}
+.btn{background:linear-gradient(135deg,#001489,#1b3fae);box-shadow:0 3px 10px rgba(0,20,137,.22)}
+.btn.secondary{background:#e8f2ee;color:#0b5c39;box-shadow:none}
+.kpi{position:relative;text-align:left;padding:16px 14px;border-radius:16px;box-shadow:0 4px 14px rgba(18,35,58,.06)}
+.kpi small{text-transform:uppercase;letter-spacing:.6px;font-size:10.5px;color:var(--muted);font-weight:700}
+.kpi b{color:#12233a;font-size:26px}
+.kpi-ico{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:10px;background:#e8f2ee;display:flex;align-items:center;justify-content:center;font-size:17px}
+.kpi-bar{display:block;height:7px;border-radius:99px;background:#e3ebf1;margin:8px 0 4px;overflow:hidden}
+.kpi-bar i{display:block;height:100%;border-radius:99px;background:#e8a13a}
+.kpi-bar i.low{background:#d23b2e}.kpi-bar i.full{background:#0b7a4b}
+.kpi-spark{width:100%;height:26px;display:block;margin-top:6px}
+.filters{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);padding:10px 4px;border-bottom:1px solid var(--line)}
+.tablewrap{border-radius:14px;box-shadow:0 4px 14px rgba(18,35,58,.05)}
+table th{background:#063f2e!important;color:#fff!important;position:sticky;top:0;z-index:2;text-align:left;padding:10px}
+table td{padding:9px 10px;border-top:1px solid #e7edf2;font-variant-numeric:tabular-nums}
+table tbody tr:nth-child(even){background:#f4f8f6}
+table tbody tr:hover{background:#e8f2ee}
+table .num,table td.num{text-align:right}
+.card,.panel{border-radius:16px}
+.login-gate{background:linear-gradient(160deg,#d7e5f2,#eef4f1 70%)}
+.login-card{box-shadow:0 18px 48px rgba(0,20,80,.16)}
+@media(max-width:680px){.kpis{grid-template-columns:repeat(2,1fr);gap:10px}.kpi b{font-size:21px}.brand-strip{gap:10px}.user-actions .btn{flex:1;justify-content:center;white-space:nowrap;font-size:13px;padding:7px 10px}}
+</style>
 </head>
 <body>
 <div class="login-gate" id="loginGate">
@@ -1736,7 +1767,10 @@ function render(){
     ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=90?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs"):"tidak dipilih / tidak ada target"],
     ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring"]
   ];
-  document.getElementById("kpis").innerHTML=kpis.map(function(k){return '<div class="kpi"><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+(k[3]?'<em>'+k[3]+'</em>':"")+'</div>'}).join("");
+  var KPI_ICON={"Total SPG":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Rata-rata per Hari Aktif":"📅","Hari Terlaris":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
+  var spark=""; if(mt.length>1){var mx=Math.max.apply(null,mt.map(function(x){return x[1]}))||1; spark='<svg class="kpi-spark" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline points="'+mt.map(function(x,i){return (i/(mt.length-1)*100).toFixed(1)+","+(24-x[1]/mx*22).toFixed(1)}).join(" ")+'" fill="none" stroke="#0b7a4b" stroke-width="2.5" stroke-linecap="round"/></svg>';}
+  document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<85?"low":pc>=100?"full":"")+'"></i></span>';}
+    return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[0]==="Total Sales (Pcs)"?spark:"")+(k[3]?'<em>'+k[3]+'</em>':"")+'</div>'}).join("");
   var byProd={}; rows.forEach(function(r){byProd[r[2]]=(byProd[r[2]]||0)+r[5]});
   var totP=Math.max(1,total), circ=2*Math.PI*52, off=0, segs="";
   GROUPS.forEach(function(p){var v=byProd[p[0]]||0; if(!v)return; var frac=v/totP;
