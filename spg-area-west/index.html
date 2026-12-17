@@ -420,6 +420,37 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   <img id="photoViewerImg" alt="Foto profil">
 </div>
 
+<div class="modal-gate" id="gpsModal" hidden>
+  <div class="modal-card" style="max-width:720px">
+    <div class="modal-head"><h2>GPS</h2><button type="button" class="modal-close" id="gpsModalClose" aria-label="Tutup GPS">✕</button></div>
+  <div class="gps-card" id="gpsCard" hidden>
+    <div class="gps-head"><h2>Check-in GPS</h2><span class="gps-net" id="gpsNet"></span></div>
+    <p class="gps-note">Setelah login, aplikasi meminta izin lokasi &ldquo;saat aplikasi digunakan&rdquo; dan memantau titik GPS berkala selama aplikasi terbuka (tiap 2 menit atau bergerak 50 m), supaya terlihat sudah di toko jadwal atau belum, lengkap dengan riwayat dan lama berhenti di satu titik. GPS tidak berjalan saat aplikasi ditutup. Kalau internet mati, koordinat GPS tetap tersimpan di HP dan otomatis terkirim saat online lagi.</p>
+    <button type="button" class="btn gps-btn" id="gpsBtn">📍 Check-in GPS Sekarang</button>
+    <p class="gps-status" id="gpsStatus" role="status"></p>
+    <div class="ms" style="margin:12px 0">
+      <span class="ms-label">Representative Name</span>
+      <button type="button" class="ms-btn" id="gpsFilterBtn" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text" id="gpsFilterText">Semua Nama</span><span class="ms-caret" aria-hidden="true">▾</span></button>
+      <div class="ms-panel" id="gpsFilterPanel" hidden>
+        <div class="ms-actions"><button type="button" id="gpsFilterAll">Pilih semua</button><button type="button" id="gpsFilterNone">Hapus semua</button></div>
+        <div class="ms-list" id="gpsFilterReps"></div>
+      </div>
+    </div>
+    <div class="gps-list-wrap" id="gpsListWrap" hidden>
+      <div class="gps-list-head"><h3 id="gpsListTitle">Check-in GPS Terbaru</h3><button type="button" class="btn secondary" id="gpsRefresh">Muat Ulang</button></div>
+      <div class="gps-list" id="gpsList"></div>
+    </div>
+    <div class="gps-hist-controls">
+      <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"></select>
+      <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
+      <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
+      <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
+    </div>
+    <div class="gps-list" id="gpsHistory"></div>
+  </div>
+  </div>
+</div>
+
 <div class="wrap" id="dashWrap" hidden>
   <div class="userbar">
     <div class="user-id">
@@ -430,6 +461,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <button type="button" class="btn" id="btnInputPjp">Input PJP</button>
       <button type="button" class="btn secondary" id="btnReviewPjp">Review PJP</button>
       <button type="button" class="btn secondary" id="btnSettings">Pengaturan</button>
+      <button type="button" class="btn secondary" id="btnGps" hidden>GPS</button>
       <button type="button" class="btn secondary" id="btnAdmin" hidden>Panel Admin</button>
       <button type="button" class="btn" id="btnLogout">Keluar</button>
     </div>
@@ -515,23 +547,6 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   </div>
 
 
-  <div class="gps-card" id="gpsCard" hidden>
-    <div class="gps-head"><h2>Check-in GPS</h2><span class="gps-net" id="gpsNet"></span></div>
-    <p class="gps-note">Setelah login, aplikasi meminta izin lokasi &ldquo;saat aplikasi digunakan&rdquo; dan memantau titik GPS berkala selama aplikasi terbuka (tiap 2 menit atau bergerak 50 m), supaya terlihat sudah di toko jadwal atau belum, lengkap dengan riwayat dan lama berhenti di satu titik. GPS tidak berjalan saat aplikasi ditutup. Kalau internet mati, koordinat GPS tetap tersimpan di HP dan otomatis terkirim saat online lagi.</p>
-    <button type="button" class="btn gps-btn" id="gpsBtn">📍 Check-in GPS Sekarang</button>
-    <p class="gps-status" id="gpsStatus" role="status"></p>
-    <div class="gps-list-wrap" id="gpsListWrap" hidden>
-      <div class="gps-list-head"><h3 id="gpsListTitle">Check-in GPS Terbaru</h3><button type="button" class="btn secondary" id="gpsRefresh">Muat Ulang</button></div>
-      <div class="gps-list" id="gpsList"></div>
-    </div>
-    <div class="gps-hist-controls">
-      <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"></select>
-      <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
-      <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
-      <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
-    </div>
-    <div class="gps-list" id="gpsHistory"></div>
-  </div>
   <div class="live-pjp-filter" id="livePjpFilter" hidden>
     <div class="ms">
       <span class="ms-label">Representative Name</span>
@@ -2671,7 +2686,21 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       listWrap=document.getElementById('gpsListWrap'),listEl=document.getElementById('gpsList'),
       listTitle=document.getElementById('gpsListTitle'),
       histRep=document.getElementById('gpsHistRep'),histDate=document.getElementById('gpsHistDate'),
-      histBtn=document.getElementById('gpsHistBtn'),histEl=document.getElementById('gpsHistory');
+      histBtn=document.getElementById('gpsHistBtn'),histEl=document.getElementById('gpsHistory'),
+      gpsBtnTab=document.getElementById('btnGps'),gpsModal=document.getElementById('gpsModal'),
+      filterBtn=document.getElementById('gpsFilterBtn'),filterPanel=document.getElementById('gpsFilterPanel'),
+      filterText=document.getElementById('gpsFilterText'),filterReps=document.getElementById('gpsFilterReps');
+  var gpsSelected=null; /* null = Semua Nama; array nama terpilih */
+  var gpsNamesCache='';
+  function gpsFilterActive(){return gpsSelected!==null}
+  function gpsNameSelected(name){return !gpsFilterActive()||gpsSelected.indexOf(String(name).toUpperCase())>=0}
+  function paintGpsFilterText(total){
+    if(!filterText)return;
+    if(!gpsFilterActive()||(total&&gpsSelected.length>=total))filterText.textContent='Semua Nama';
+    else if(!gpsSelected.length)filterText.textContent='Tidak ada nama dipilih';
+    else if(gpsSelected.length===1)filterText.textContent=gpsSelected[0];
+    else filterText.textContent=gpsSelected.length+' nama dipilih';
+  }
   if(!card||!btn)return;
   var STORE_RADIUS_M=200, STOP_RADIUS_M=100, GAP_MIN=15;
   function user(){return window.SESSION_USER||null}
@@ -2934,7 +2963,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       });
       var names=Object.keys(todaySched).sort();
       if(!names.length)names=Object.keys(latest).sort();
-      if(!names.length){listEl.innerHTML='<div class="gps-row">Belum ada jadwal/check-in GPS hari ini.</div>';return}
+      names=names.filter(function(k){return gpsNameSelected(k)});
+      if(!names.length){listEl.innerHTML='<div class="gps-row">'+(gpsFilterActive()&&!gpsSelected.length?'Tidak ada nama dipilih. Centang Representative Name dulu.':'Belum ada jadwal/check-in GPS hari ini.')+'</div>';return}
       listEl.innerHTML=names.map(function(k){
         var sched=todaySched[k],r=latest[k];
         var head='<b>'+esc(sched?sched.representative_name:r.representative_name)+'</b>'
@@ -2958,6 +2988,28 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       var n=r.representative_name; if(n&&!seen[n]){seen[n]=1;names.push(n)}
     });
     names.sort();
+    var cacheKey=names.join('|');
+    if(filterReps&&cacheKey!==gpsNamesCache){
+      gpsNamesCache=cacheKey;
+      filterReps.innerHTML=names.map(function(n){
+        var checked=gpsNameSelected(n)?' checked':'';
+        return '<label class="ms-item"><input type="checkbox" class="gps-rep-check" value="'+esc(n)+'"'+checked+'><span>'+esc(n)+'</span></label>';
+      }).join('');
+      Array.prototype.forEach.call(filterReps.querySelectorAll('.gps-rep-check'),function(cb){
+        cb.addEventListener('change',function(){
+          var picked=Array.prototype.filter.call(filterReps.querySelectorAll('.gps-rep-check'),function(x){return x.checked})
+            .map(function(x){return String(x.value).toUpperCase()});
+          gpsSelected=picked.length>=names.length?null:picked;
+          paintGpsFilterText(names.length);
+          loadList();
+          if(gpsSelected&&gpsSelected.length===1){
+            var one=names.filter(function(n){return String(n).toUpperCase()===gpsSelected[0]})[0];
+            if(one){histRep.value=one;loadHistory();}
+          }
+        });
+      });
+      paintGpsFilterText(names.length);
+    }
     var cur=histRep.value;
     histRep.innerHTML=names.map(function(n){
       return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';
@@ -3069,6 +3121,32 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
   }
 
+  if(filterBtn&&filterPanel)filterBtn.addEventListener('click',function(){
+    filterPanel.hidden=!filterPanel.hidden;
+    filterBtn.setAttribute('aria-expanded',filterPanel.hidden?'false':'true');
+  });
+  function setAllGpsChecks(on){
+    if(!filterReps)return;
+    var cbs=filterReps.querySelectorAll('.gps-rep-check');
+    Array.prototype.forEach.call(cbs,function(cb){cb.checked=on});
+    gpsSelected=on?null:[];
+    paintGpsFilterText(cbs.length);
+    loadList();
+  }
+  var fAll=document.getElementById('gpsFilterAll'),fNone=document.getElementById('gpsFilterNone');
+  if(fAll)fAll.addEventListener('click',function(){setAllGpsChecks(true)});
+  if(fNone)fNone.addEventListener('click',function(){setAllGpsChecks(false)});
+  function setGpsModal(open){
+    if(!gpsModal)return;
+    gpsModal.hidden=!open;
+    document.body.style.overflow=open?'hidden':'';
+    document.documentElement.style.overflow=open?'hidden':'';
+    if(open){paintNet();paintStatus();flush();loadList();}
+  }
+  if(gpsBtnTab)gpsBtnTab.addEventListener('click',function(){setGpsModal(true)});
+  var gpsClose=document.getElementById('gpsModalClose');
+  if(gpsClose)gpsClose.addEventListener('click',function(){setGpsModal(false)});
+  if(gpsModal)gpsModal.addEventListener('click',function(e){if(e.target===gpsModal)setGpsModal(false)});
   btn.addEventListener('click',captureManual);
   document.getElementById('gpsRefresh').addEventListener('click',function(){flush();loadList()});
   if(histBtn)histBtn.addEventListener('click',loadHistory);
@@ -3081,6 +3159,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   setInterval(function(){
     var u=user();
     card.hidden=!u||u.role!=='admin';
+    if(gpsBtnTab)gpsBtnTab.hidden=!u||u.role!=='admin';
+    if(gpsModal&&(!u||u.role!=='admin')&&!gpsModal.hidden)setGpsModal(false);
     if(u&&shownFor!==u.id){
       shownFor=u.id;denied=false;
       paintNet();paintStatus();flush();loadList();startWatch(u);
