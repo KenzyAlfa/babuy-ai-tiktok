@@ -3804,8 +3804,20 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     toastEl.hidden=false;
     toastRoom=alert.room;toastSender=alert;
     beep();
-    if(document.hidden&&window.Notification&&Notification.permission==='granted'){
-      try{new Notification(title,{body:alert.body||'',tag:'chat-'+alert.id})}catch(e){}
+    /* Notifikasi sistem Android (status bar) seperti WhatsApp:
+       tampil saat aplikasi minimize/background; banner dalam
+       aplikasi tetap tampil saat aplikasi di depan. */
+    if(window.Notification&&Notification.permission==='granted'){
+      var nopts={body:alert.body||'',tag:'chat-'+alert.id,renotify:true,
+        vibrate:[120,60,120],data:{room:alert.room,sender_name:alert.sender_name}};
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+        navigator.serviceWorker.ready.then(function(reg){
+          return reg.showNotification(title,nopts);
+        }).catch(function(){try{new Notification(title,nopts)}catch(e){}});
+      }else{
+        try{var n=new Notification(title,nopts);
+          n.onclick=function(){window.focus();toastEl.click();n.close()}}catch(e){}
+      }
     }
     clearTimeout(toastTimer);
     toastTimer=setTimeout(function(){toastEl.hidden=true},8000);
@@ -3830,12 +3842,27 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       alertsSeeded=true;
     }).catch(function(){});
   }
+  /* Daftarkan service worker agar notifikasi sistem bisa tampil
+     di status bar Android saat aplikasi minimize. */
+  if('serviceWorker' in navigator){
+    try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+    try{navigator.serviceWorker.addEventListener('message',function(ev){
+      var d=ev.data||{};if(d.type!=='chat-open'||!me())return;
+      if(d.room==='grup'){room='grup';roomLabel='Forum Discussion'}
+      else{room=d.room;roomLabel=d.sender_name||'Chat pribadi'}
+      lastSig='';setOpen(true);
+    })}catch(e){}
+  }
   btn.addEventListener('click',function(){
     if(window.Notification&&Notification.permission==='default'){
-      try{Notification.requestPermission()}catch(e){}
+      try{Notification.requestPermission().then(function(p){
+        if(p!=='granted')statusEl.textContent='Izin notifikasi belum diberikan: notifikasi status bar tidak akan muncul.';
+      })}catch(e){}
+    }else if(window.Notification&&Notification.permission==='denied'){
+      statusEl.textContent='Notifikasi diblokir di pengaturan HP/browser: aktifkan izin notifikasi agar muncul di status bar.';
     }
   });
-  setInterval(loadAlerts,15000);
+  setInterval(loadAlerts,10000);
   setTimeout(loadAlerts,3500);
   setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
   setInterval(loadUnread,30000);
