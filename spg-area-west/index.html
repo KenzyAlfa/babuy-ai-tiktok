@@ -312,6 +312,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #chatModal .modal-head h2{color:#fff;margin:0;font-size:18px}
 #chatModal .modal-close{background:rgba(255,255,255,.22);color:#fff;border:0;width:44px;height:44px;min-height:44px;font-size:18px}
 #chatModal .chat-rooms{flex:0 0 auto}
+.chat-presence{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;margin:0 10px;padding:0;background:transparent;color:rgba(255,255,255,.92);font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.chat-presence>span:last-child{overflow:hidden;text-overflow:ellipsis}
+#chatModal .modal-head h2{flex:0 1 auto;white-space:nowrap}
+#chatModal .modal-close{flex:0 0 auto}
+.chat-presence[hidden]{display:none}
+.chat-presence .dot{flex:0 0 auto;width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 2px rgba(46,204,113,.25)}
+.chat-presence .dot.off{background:rgba(255,255,255,.45);box-shadow:none}
+.chat-presence b{color:#fff}
 #chatModal .chat-form{flex:0 0 auto;align-items:flex-end;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 #chatModal .chat-mention-list,#chatModal .chat-status{flex:0 0 auto}
 #chatModal .chat-status:empty{display:none}
@@ -575,7 +583,7 @@ table .num,table td.num{text-align:right}
 
 <div class="modal-gate" id="chatModal" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="chatTitle">Chat</h2><button type="button" class="modal-close" id="chatModalClose" aria-label="Tutup Chat">✕</button></div>
+    <div class="modal-head"><h2 id="chatTitle">Chat</h2><div class="chat-presence" id="chatPresence" hidden></div><button type="button" class="modal-close" id="chatModalClose" aria-label="Tutup Chat">✕</button></div>
     <div class="chat-rooms" id="chatRooms"></div>
     <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
     <div class="chat-form">
@@ -3480,7 +3488,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
       titleEl=document.getElementById('chatTitle'),camBtn=document.getElementById('chatCam'),
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
-      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),toastEl=document.getElementById('chatToast');
+      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
   if(!btn||!modal)return;
   var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
@@ -3538,7 +3546,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         lastSig='';paintRooms();loadMsgs(true);markRead();
       });
     }
-    paintBadge();
+    paintBadge();paintPresence();
   }
   function openDm(otherId,otherName){
     if(!me()||!otherId||otherId===me().id)return;
@@ -3617,6 +3625,47 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       delete unread[room];delete mentions[room];paintBadge();
     }).catch(function(){});
   }
+  /* Status online ala Telegram: heartbeat tiap 30 detik saat
+     aplikasi terbuka + login; online = heartbeat < 2 menit. */
+  var presenceRows=[];
+  function isOnline(r){return r&&r.seconds_ago!=null&&Number(r.seconds_ago)<120}
+  function firstName(n){return String(n||'').trim().split(/\s+/)[0]}
+  function lastSeenText(r){
+    if(!r||!r.last_seen_at)return 'belum pernah online';
+    var sec=Number(r.seconds_ago);
+    if(sec<3600)return 'terakhir terlihat '+Math.max(1,Math.round(sec/60))+' menit lalu';
+    var today=fmtDay(new Date().toISOString()),day=fmtDay(r.last_seen_at);
+    return 'terakhir terlihat '+(day===today?'hari ini':day)+' '+fmtTime(r.last_seen_at);
+  }
+  function paintPresence(){
+    if(!presenceEl)return;
+    if(!me()||modal.hidden){presenceEl.hidden=true;return}
+    if(room==='grup'){
+      var on=presenceRows.filter(function(r){return r.id!==me().id&&isOnline(r)});
+      presenceEl.innerHTML='<span class="dot'+(on.length?'':' off')+'"></span>'
+        +(on.length?'<span><b>Online ('+on.length+'):</b> '+on.map(function(r){return esc(firstName(r.name))}).join(', ')+'</span>'
+                   :'<span>Belum ada yang online selain kamu</span>');
+    }else{
+      var parts=room.slice(3).split('|');
+      var otherId=parts[0]===me().id?parts[1]:parts[0];
+      var r=null;
+      presenceRows.forEach(function(x){if(x.id===otherId)r=x});
+      var onl=isOnline(r);
+      presenceEl.innerHTML='<span class="dot'+(onl?'':' off')+'"></span><span>'
+        +esc(roomLabel)+' — '+(onl?'<b>online</b>':esc(lastSeenText(r)))+'</span>';
+    }
+    presenceEl.hidden=false;
+  }
+  function heartbeat(){
+    if(!me()||document.hidden)return;
+    rpc('chat_heartbeat',creds()).catch(function(){});
+  }
+  function loadPresence(){
+    if(!me()){presenceRows=[];paintPresence();return}
+    rpc('chat_presence_list',creds()).then(function(rows){
+      presenceRows=Array.isArray(rows)?rows:[];paintPresence();
+    }).catch(function(){});
+  }
   function loadUnread(){
     if(!me()){unread={};mentions={};paintBadge();return}
     if(!contacts.length)loadContacts();
@@ -3632,7 +3681,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   function setOpen(open){
     modal.hidden=!open;
-    if(open){paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();
+    if(open){paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
       setTimeout(function(){input.focus()},60);}
   }
   btn.addEventListener('click',function(){if(me())setOpen(true)});
@@ -4004,6 +4053,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   setTimeout(loadAlerts,3500);
   setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
   setInterval(loadUnread,30000);
+  setInterval(heartbeat,30000);
+  setTimeout(heartbeat,3000);
+  setInterval(function(){if(!modal.hidden)loadPresence()},15000);
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden){heartbeat();if(!modal.hidden)loadPresence()}
+  });
   setTimeout(loadUnread,2500);
 })();
 </script>
