@@ -355,7 +355,13 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-input-wrap{position:relative;flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff}
 .chat-input-wrap:focus-within{outline:2px solid #e8a33d;outline-offset:0;border-color:#e8a33d}
 .chat-input-mirror{position:absolute;inset:0;padding:10px 12px;font:inherit;font-size:15px;line-height:normal;color:var(--ink);white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;pointer-events:none;border-radius:999px}
-.chat-input-mirror .chat-mention{padding:0 4px;margin:0 -1px;letter-spacing:-.35px}
+/* Presisi kursor (Rizki 17 Des 2026 18:38 WIB): tag di mirror TIDAK boleh
+   mengubah lebar teks — tanpa padding/margin/letter-spacing dan tanpa
+   font-weight asli (bold asli lebih lebar dari textarea sehingga kursor
+   menimpa huruf terakhir). Tebal dibuat faux-bold text-shadow dan pill
+   highlight box-shadow, keduanya visual saja, lebar teks identik textarea. */
+.chat-input-mirror .chat-mention{padding:0;margin:0;letter-spacing:0;font-weight:inherit;text-shadow:.45px 0 0 currentColor,-.45px 0 0 currentColor;box-shadow:0 0 0 3px #d9ecfb}
+.chat-input-mirror .chat-mention.self{box-shadow:0 0 0 3px #ffe08a}
 .chat-form textarea{position:relative;z-index:1;display:block;width:100%;border:0;border-radius:999px;padding:10px 12px;font:inherit;font-size:15px;line-height:normal;resize:none;min-height:44px;max-height:110px;background:transparent;color:transparent;caret-color:var(--ink);-webkit-text-fill-color:transparent;outline:none}
 .chat-form textarea::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
