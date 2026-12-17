@@ -1033,6 +1033,28 @@ function saveSession(){
     else localStorage.removeItem(SESSION_KEY);
   }catch(e){}
 }
+/* State isian/filter tersimpan otomatis di perangkat (Rizki 17 Des
+   2026 19:00 WIB: keluar sebentar lalu masuk lagi seperti
+   ke-refresh, isian harus ulang dari awal — berlaku untuk chat,
+   Input PJP, dan form/filter lain). Per user, di localStorage.
+   PIN/password dan file TIDAK pernah disimpan. */
+function marsUiKey(){
+  var id=(window.SESSION_USER&&SESSION_USER.id)||null;
+  if(!id){ /* sesi dipulihkan di DOMContentLoaded; modul lain jalan
+              sebelumnya, jadi baca id dari sesi tersimpan */
+    try{var u=JSON.parse(localStorage.getItem(SESSION_KEY)||"null");if(u&&u.id)id=u.id}catch(e){}
+  }
+  return "marsUiState:v1:"+(id||"anon");
+}
+function marsUiGet(){try{return JSON.parse(localStorage.getItem(marsUiKey())||"{}")}catch(e){return{}}}
+function marsUiSet(patch){
+  try{
+    var st=marsUiGet();
+    Object.keys(patch).forEach(function(k){st[k]=patch[k]});
+    st.ts=Date.now();
+    localStorage.setItem(marsUiKey(),JSON.stringify(st));
+  }catch(e){}
+}
 function findAdminUser(id){
   if(!id) return null;
   var k=String(id).trim().toLowerCase();
@@ -1730,8 +1752,19 @@ function msIsAll(key){var m=MS[key];return m.values.length>0&&m.values.every(fun
 function msResetAll(){Object.keys(MS).forEach(function(k){MS[k].sel={}})}
 function msSetValues(key,vals){
   var m=MS[key]; var old=m.sel; m.values=vals.slice(); m.sel={};
-  vals.forEach(function(v){m.sel[v]=old[v]!==false});
+  vals.forEach(function(v){
+    m.sel[v]=m.restored?(m.restored==="ALL"?true:m.restored.indexOf(v)>=0):old[v]!==false;
+  });
   renderMsList(key);
+}
+var restoredWeek=null;
+function filterSave(){
+  var f={};
+  Object.keys(MS).forEach(function(k){f[k]=msIsAll(k)?"ALL":msSelected(k)});
+  marsUiSet({filters:f,
+    week:document.getElementById("fWeek").value,
+    dateFrom:document.getElementById("fDateFrom").value,
+    dateTo:document.getElementById("fDateTo").value});
 }
 function renderMsList(key){
   var m=MS[key];
@@ -2165,7 +2198,7 @@ function buildMonthOptions(){
   buildWeekOptions();
 }
 function buildWeekOptions(){
-  var sel=document.getElementById("fWeek"); var cur=sel.value;
+  var sel=document.getElementById("fWeek"); var cur=sel.value||restoredWeek||"";
   var f=getFilters();
   sel.innerHTML="";
   function add(v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}
@@ -2180,7 +2213,7 @@ function buildWeekOptions(){
   var sh=f.months.length===1?(" "+MN_SHORT[parseInt(f.months[0].slice(5,7),10)-1]):"";
   add("","Semua Tanggal (1–"+last+sh+")");
   add("1","Minggu 1 • 1–7"+sh); add("2","Minggu 2 • 8–14"+sh); add("3","Minggu 3 • 15–21"+sh); add("4","Minggu 4 • 22–"+last+sh);
-  if(["1","2","3","4"].indexOf(cur)>=0) sel.value=cur; else sel.value="";
+  if(["1","2","3","4"].indexOf(cur)>=0){sel.value=cur;restoredWeek=null} else sel.value="";
 }
 function fillFilters(){
   var s=src();
@@ -2188,15 +2221,17 @@ function fillFilters(){
   msSetValues("product", Array.from(new Set(s.map(function(r){return r[2]}))).sort());
   msSetValues("store", Array.from(new Set(s.map(function(r){return r[3]}))).sort());
 }
-document.getElementById("fWeek").addEventListener("change",render);
-document.getElementById("fDateFrom").addEventListener("change",render);
-document.getElementById("fDateTo").addEventListener("change",render);
+document.getElementById("fWeek").addEventListener("change",function(){restoredWeek=null;filterSave();render()});
+document.getElementById("fDateFrom").addEventListener("change",function(){filterSave();render()});
+document.getElementById("fDateTo").addEventListener("change",function(){filterSave();render()});
 document.addEventListener("change",function(e){
   var t=e.target;
   if(t&&t.matches&&t.matches('input[type="checkbox"][data-ms]')){
     var key=t.getAttribute("data-ms");
+    MS[key].restored=null;
     MS[key].sel[t.value]=t.checked;
     updateMsBtn(key);
+    filterSave();
     if(key==="month") buildWeekOptions();
     render();
   }
@@ -2205,8 +2240,10 @@ document.addEventListener("click",function(e){
   var actBtn=e.target.closest?e.target.closest("[data-ms-act]"):null;
   if(actBtn){
     var key=actBtn.getAttribute("data-ms"), all=actBtn.getAttribute("data-ms-act")==="all";
+    MS[key].restored=null;
     MS[key].values.forEach(function(v){MS[key].sel[v]=all});
     renderMsList(key);
+    filterSave();
     if(key==="month") buildWeekOptions();
     render();
     return;
@@ -2222,6 +2259,13 @@ document.addEventListener("click",function(e){
   }
 });
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMsPanels()});
+(function(){
+  var st=marsUiGet();
+  if(st.filters)Object.keys(MS).forEach(function(k){if(st.filters[k])MS[k].restored=st.filters[k]});
+  if(st.week)restoredWeek=st.week;
+  if(st.dateFrom)document.getElementById("fDateFrom").value=st.dateFrom;
+  if(st.dateTo)document.getElementById("fDateTo").value=st.dateTo;
+})();
 buildMonthOptions();
 fillFilters();
 render();
@@ -2338,6 +2382,9 @@ render();
   if(btnR)btnR.addEventListener("click",function(){loadData(true)});
   if(btnC)btnC.addEventListener("click",function(){
     msResetAll();
+    Object.keys(MS).forEach(function(k){MS[k].restored=null});
+    if(typeof restoredWeek!=="undefined")restoredWeek=null;
+    marsUiSet({filters:{month:"ALL",spg:"ALL",product:"ALL",store:"ALL"},week:"",dateFrom:"",dateTo:""});
     var wk=document.getElementById("fWeek");
     if(wk)wk.value="";
     var df=document.getElementById("fDateFrom"), dt=document.getElementById("fDateTo");
@@ -2383,6 +2430,23 @@ render();
   }
   function currentRep(){return repSel.value||ownRep()||Object.keys(coverage)[0]||''}
   function draftKey(rep,m){return 'dashboard-pjp-draft-'+rep+'-'+m}
+  /* State isian PJP/Review/Live tersimpan otomatis (Rizki 17 Des
+     2026 19:00 WIB): bulan + nama terpilih + modal yang sedang
+     terbuka pulih setelah refresh/keluar sebentar, draft isian
+     Input PJP sendiri sudah autosave per nama+bulan. */
+  function uiPart(name){
+    var st=(typeof marsUiGet==='function')?marsUiGet():{};
+    return st[name]||{};
+  }
+  function uiSavePart(name,patch){
+    if(typeof marsUiSet!=='function')return;
+    var cur=uiPart(name),out={};
+    Object.keys(cur).forEach(function(k){out[k]=cur[k]});
+    Object.keys(patch).forEach(function(k){out[k]=patch[k]});
+    out.ts=Date.now();
+    var wrap={};wrap[name]=out;marsUiSet(wrap);
+  }
+  function uiFresh(part){return part&&part.ts&&(Date.now()-part.ts)<12*60*60*1000}
   function readDraft(rep,m){try{return JSON.parse(localStorage.getItem(draftKey(rep,m))||'{}')}catch(e){return {}}}
   function setStatus(msg){statusEl.textContent=msg}
   function isLocked(rep,m){
@@ -2526,20 +2590,36 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 
   function open(){
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
+    var st=uiPart('pjpInput');
+    if(st.month&&/^\d{4}-\d{2}$/.test(st.month))monthEl.value=st.month;
+    if(st.rep)repSel.value=st.rep;
     modal.hidden=false;
     document.body.style.overflow='hidden';
     render();
+    if(st.scroll)modal.scrollTop=st.scroll;
+    uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep()});
     setStatus('Memuat coveran dan PJP dari server…');
-    refreshCoverage().then(function(){render();return loadAll(monthEl.value)}).then(afterLoad);
+    refreshCoverage().then(function(){render();if(st.scroll)modal.scrollTop=st.scroll;return loadAll(monthEl.value)}).then(afterLoad);
   }
-  function close(){modal.hidden=true;document.body.style.overflow=''}
+  var pjpDirty=false;
+  function close(){
+    if(!modal.hidden&&pjpDirty&&!isLocked(currentRep(),monthEl.value))collectDraft();
+    uiSavePart('pjpInput',{open:false,month:monthEl.value,rep:currentRep(),scroll:modal.scrollTop});
+    modal.hidden=true;document.body.style.overflow='';
+  }
+  var pjpScrollTimer=null;
+  modal.addEventListener('scroll',function(){
+    if(modal.hidden)return;
+    clearTimeout(pjpScrollTimer);
+    pjpScrollTimer=setTimeout(function(){uiSavePart('pjpInput',{scroll:modal.scrollTop})},300);
+  });
 
   document.getElementById('btnInputPjp').addEventListener('click',open);
   document.getElementById('pjpInputClose').addEventListener('click',close);
   modal.addEventListener('click',function(e){if(e.target===modal)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close()});
-  repSel.addEventListener('change',function(){render();loadAll(monthEl.value).then(afterLoad)});
-  monthEl.addEventListener('change',function(){render();if(!isLocked(currentRep(),monthEl.value))setStatus('Memuat PJP bulan ini dari server…');loadAll(monthEl.value).then(afterLoad)});
+  repSel.addEventListener('change',function(){uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});render();loadAll(monthEl.value).then(afterLoad)});
+  monthEl.addEventListener('change',function(){uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});render();if(!isLocked(currentRep(),monthEl.value))setStatus('Memuat PJP bulan ini dari server…');loadAll(monthEl.value).then(afterLoad)});
   calEl.addEventListener('change',function(e){
     if(isLocked(currentRep(),monthEl.value)){render();return}
     var sel=e.target;
@@ -2548,6 +2628,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       if(storeSel){storeSel.disabled=WORK.indexOf(sel.value)<0;if(storeSel.disabled)storeSel.value='-'}
       sel.classList.toggle('pjp-red',sel.value==='EO'||sel.value==='OFF'||sel.value==='CUTI');
     }
+    pjpDirty=true;
     collectDraft();
     updateInputSummary();
     setStatus('Draft tersimpan di perangkat ini. Tekan Save PJP supaya masuk server dan website PJP Karyawan — Save hanya bisa 1 kali dalam bulan yang sama, sesudah itu terkunci dan tidak bisa revisi.');
@@ -2654,13 +2735,24 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     reviewStatusEl.textContent='Memuat PJP dari server…';
     refreshCoverage().then(function(){renderReview();return loadAll(reviewMonthEl.value)}).then(function(){renderReview()});
   }
+  function saveReviewState(open){
+    uiSavePart('pjpReview',{open:!!open,month:reviewMonthEl?reviewMonthEl.value:'',
+      selected:reviewSelected===null?null:Object.keys(reviewSelected).filter(function(n){return reviewSelected[n]})});
+  }
   function openReview(){
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
+    var st=uiPart('pjpReview');
+    if(st.month&&/^\d{4}-\d{2}$/.test(st.month))reviewMonthEl.value=st.month;
+    if(Array.isArray(st.selected)){
+      reviewSelected={};
+      st.selected.forEach(function(n){reviewSelected[n]=true});
+    }
     reviewModal.hidden=false;
     document.body.style.overflow='hidden';
+    saveReviewState(true);
     loadReview();
   }
-  function closeReview(){reviewModal.hidden=true;document.body.style.overflow=''}
+  function closeReview(){saveReviewState(false);reviewModal.hidden=true;document.body.style.overflow=''}
   var btnReview=document.getElementById('btnReviewPjp');
   if(btnReview)btnReview.addEventListener('click',openReview);
   var btnReviewClose=document.getElementById('pjpReviewClose');
@@ -2672,6 +2764,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!cb||!cb.getAttribute||!cb.getAttribute('data-review-rep'))return;
     if(reviewSelected===null){reviewSelected={};reviewReps().forEach(function(n){reviewSelected[n]=true})}
     reviewSelected[cb.getAttribute('data-review-rep')]=!!cb.checked;
+    saveReviewState(true);
     renderReview();
   });
   if(reviewRepsEl)reviewRepsEl.addEventListener('click',function(e){
@@ -2679,9 +2772,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(id!=='pjpReviewAll'&&id!=='pjpReviewNone')return;
     reviewSelected={};
     if(id==='pjpReviewAll')Object.keys(coverage).forEach(function(n){reviewSelected[n]=true});
+    saveReviewState(true);
     renderReview();
   });
-  if(reviewMonthEl)reviewMonthEl.addEventListener('change',loadReview);
+  if(reviewMonthEl)reviewMonthEl.addEventListener('change',function(){saveReviewState(true);loadReview()});
 
 
   /* Live PJP / Update Utilization di halaman utama aplikasi.
@@ -2691,6 +2785,21 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   var livePjpLoadedFor='';
   var liveSelected=null; /* null = semua nama tercentang; pilihan tidak reset saat refresh live */
   var liveSelMonth=null,liveSelDay=null; /* null = hari ini Asia/Jakarta; tidak reset saat refresh live */
+  (function(){
+    var st=uiPart('livePjp');
+    if(Array.isArray(st.selected)){
+      liveSelected={};
+      st.selected.forEach(function(n){liveSelected[n]=true});
+    }
+    if(st.month&&/^\d{4}-\d{2}$/.test(st.month)&&st.day){
+      liveSelMonth=st.month;liveSelDay=Number(st.day)||null;
+    }
+  })();
+  function saveLiveState(){
+    uiSavePart('livePjp',{
+      selected:liveSelected===null?null:Object.keys(liveSelected).filter(function(n){return liveSelected[n]}),
+      month:liveSelMonth,day:liveSelDay});
+  }
   function liveInitDate(){
     if(liveSelMonth&&liveSelDay)return;
     var now=jakartaNow();
@@ -2830,6 +2939,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!t||!t.getAttribute||!t.getAttribute('data-live-rep'))return;
     if(liveSelected===null){liveSelected={};liveAllReps().forEach(function(n){liveSelected[n]=true})}
     liveSelected[t.getAttribute('data-live-rep')]=t.checked;
+    saveLiveState();
     renderLivePjp();
   });
   var liveMonthEl=document.getElementById('livePjpMonth');
@@ -2837,11 +2947,13 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     liveSelMonth=liveMonthEl.value;
     var days=liveDaysInMonth(liveSelMonth);
     if(liveSelDay>days)liveSelDay=days;
+    saveLiveState();
     loadLivePjp();
   });
   var liveDayEl=document.getElementById('livePjpDay');
   if(liveDayEl)liveDayEl.addEventListener('change',function(){
     liveSelDay=parseInt(liveDayEl.value,10)||1;
+    saveLiveState();
     if(serverLoaded[liveSelMonth])renderLivePjp();else loadLivePjp();
   });
   var liveFilterEl=document.getElementById('livePjpFilter');
@@ -2850,6 +2962,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(id!=='livePjpAll'&&id!=='livePjpNone')return;
     liveSelected={};
     if(id==='livePjpAll')liveAllReps().forEach(function(n){liveSelected[n]=true});
+    saveLiveState();
     renderLivePjp();
   });
 
@@ -2887,6 +3000,37 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       setStatus(code===404?'Server PJP belum diaktifkan. Draft aman tersimpan di perangkat ini — hubungi Rizki, lalu tekan Save PJP lagi.':(msg?'Gagal simpan ke server: '+msg+' Draft aman tersimpan di perangkat ini.':'Gagal simpan ke server. Draft aman tersimpan di perangkat ini, coba Save PJP lagi.'));
     }).then(function(){if(!isLocked(rep,m))saveBtn.disabled=false});
   });
+
+  /* Refresh/keluar sebentar saat Input atau Review PJP terbuka:
+     buka lagi modal yang sama (maks 12 jam) dengan draft isian
+     yang sudah tersimpan otomatis. Sesi pulih sinkron sebelum
+     modul ini; polling singkat menutup login sesaat setelahnya. */
+  var pjpRestoreTries=0,pjpRestoreDone=false;
+  function restorePjpModal(){
+    if(pjpRestoreDone)return;
+    if(!window.SESSION_USER){if(++pjpRestoreTries>40)pjpRestoreDone=true;return}
+    pjpRestoreDone=true;
+    var inp=uiPart('pjpInput'),rev=uiPart('pjpReview');
+    if(inp.open&&uiFresh(inp)){open();return}
+    if(rev.open&&uiFresh(rev)&&reviewModal)openReview();
+  }
+  restorePjpModal();
+  var pjpRestoreTimer=setInterval(function(){
+    restorePjpModal();
+    if(pjpRestoreDone)clearInterval(pjpRestoreTimer);
+  },500);
+  document.addEventListener('visibilitychange',function(){
+    if(document.hidden&&!modal.hidden&&pjpDirty&&!isLocked(currentRep(),monthEl.value)){
+      collectDraft();
+      uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep(),scroll:modal.scrollTop});
+    }
+  });
+  window.addEventListener('pagehide',function(){
+    if(!modal.hidden){
+      if(pjpDirty&&!isLocked(currentRep(),monthEl.value))collectDraft();
+      uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep(),scroll:modal.scrollTop});
+    }
+  });
 })();
 </script>
 
@@ -2911,6 +3055,21 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       filterBtn=document.getElementById('gpsFilterBtn'),filterPanel=document.getElementById('gpsFilterPanel'),
       filterText=document.getElementById('gpsFilterText'),filterReps=document.getElementById('gpsFilterReps');
   var gpsSelected=null; /* null = Semua Nama; array nama terpilih */
+  function gpsUiSave(patch){
+    if(typeof marsUiSet!=='function')return;
+    var st=(typeof marsUiGet==='function')?marsUiGet():{};
+    var cur=st.gps||{},out={};
+    Object.keys(cur).forEach(function(k){out[k]=cur[k]});
+    Object.keys(patch).forEach(function(k){out[k]=patch[k]});
+    marsUiSet({gps:out});
+  }
+  (function(){
+    var st=(typeof marsUiGet==='function')?marsUiGet():{};
+    var g=st.gps||{};
+    if(Array.isArray(g.selected))gpsSelected=g.selected.slice();
+    if(g.histRep&&histRep)histRep.setAttribute('data-restored-rep',g.histRep);
+    if(g.histDate&&histDate)histDate.value=g.histDate;
+  })();
   var gpsNamesCache='';
   function gpsFilterActive(){return gpsSelected!==null}
   function gpsNorm(name){return String(name==null?'':name).trim().replace(/\s+/g,' ').toUpperCase()}
@@ -3365,6 +3524,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
           var picked=Array.prototype.filter.call(filterReps.querySelectorAll('.gps-rep-check'),function(x){return x.checked})
             .map(function(x){return gpsNorm(x.value)});
           gpsSelected=picked.length>=names.length?null:picked;
+          gpsUiSave({selected:gpsSelected});
           paintGpsFilterText(names.length);
           loadList();
           if(gpsSelected&&gpsSelected.length===1){
@@ -3378,7 +3538,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       });
       paintGpsFilterText(names.length);
     }
-    var cur=histRep.value;
+    var cur=histRep.value||histRep.getAttribute('data-restored-rep')||'';
     if(cur&&!names.some(function(n){return n===cur})){
       cur=names.filter(function(n){return gpsNorm(n)===gpsNorm(cur)})[0]||'';
     }
@@ -3508,6 +3668,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     var cbs=filterReps.querySelectorAll('.gps-rep-check');
     Array.prototype.forEach.call(cbs,function(cb){cb.checked=on});
     gpsSelected=on?null:[];
+    gpsUiSave({selected:gpsSelected,histRep:''});
     paintGpsFilterText(cbs.length);
     if(histRep)histRep.value='';
     if(histEl)histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';
@@ -3530,9 +3691,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   if(btn)btn.addEventListener('click',captureManual);
   document.getElementById('gpsRefresh').addEventListener('click',function(){flush();loadList()});
   if(histBtn)histBtn.addEventListener('click',loadHistory);
-  if(histRep)histRep.addEventListener('change',loadHistory);
+  if(histRep)histRep.addEventListener('change',function(){gpsUiSave({histRep:histRep.value});loadHistory()});
+  if(histDate)histDate.addEventListener('change',function(){gpsUiSave({histDate:histDate.value});loadHistory()});
   var histToday=document.getElementById('gpsHistToday');
-  if(histToday)histToday.addEventListener('click',function(){histDate.value=todayWib();loadHistory()});
+  if(histToday)histToday.addEventListener('click',function(){histDate.value=todayWib();gpsUiSave({histDate:histDate.value});loadHistory()});
   if(histDate&&!histDate.value)histDate.value=todayWib();
   window.addEventListener('online',function(){paintNet();flush()});
   window.addEventListener('offline',paintNet);
@@ -3629,6 +3791,48 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
+  /* Draft ketikan per room (Rizki 17 Des 2026 18:59 WIB): keluar
+     sebentar lalu masuk lagi tampilannya seperti ke-refresh dan
+     ketikan harus ulang dari awal. Draft disimpan otomatis di
+     perangkat (localStorage, per user + per room: Forum Discussion
+     dan tiap DM terpisah), dipulihkan saat chat dibuka / aplikasi
+     refresh / kembali dari minimize, dan terhapus setelah pesan
+     terkirim. Room yang sedang terbuka juga dipertahankan setelah
+     refresh (maks 12 jam; tutup chat manual = tidak dibuka lagi). */
+  function draftKey(r){var u=me();return u?'marsChatDraft:v1:'+u.id+':'+(r||room):null}
+  function roomStateKey(){var u=me();return u?'marsChatRoom:v1:'+u.id:null}
+  var draftLoaded=false;
+  function saveDraft(){
+    if(!draftLoaded&&!input.value)return; /* chat belum dibuka: input kosong bukan berarti draft dihapus */
+    var k=draftKey();if(!k)return;
+    try{
+      if(input.value)localStorage.setItem(k,JSON.stringify({t:input.value,s:input.selectionStart,e:input.selectionEnd}));
+      else localStorage.removeItem(k);
+    }catch(e){}
+  }
+  function clearDraft(r){var k=draftKey(r);if(k)try{localStorage.removeItem(k)}catch(e){}}
+  function restoreDraft(){
+    draftLoaded=true;
+    var k=draftKey(),raw=null;
+    if(k)try{raw=localStorage.getItem(k)}catch(e){}
+    var t='',selS=null,selE=null;
+    if(raw){try{var d=JSON.parse(raw);t=d.t||'';selS=d.s;selE=d.e}catch(err){t=raw}}
+    input.value=t;paintInputMirror();
+    if(t&&selS!=null){
+      try{input.setSelectionRange(Math.min(selS,t.length),Math.min(selE==null?selS:selE,t.length))}catch(err){}
+    }
+  }
+  function saveRoomState(open){
+    var k=roomStateKey();if(!k)return;
+    try{localStorage.setItem(k,JSON.stringify({room:room,label:roomLabel,open:!!open,ts:Date.now()}))}catch(e){}
+  }
+  function switchRoom(r,label){
+    saveDraft();
+    room=r;roomLabel=label;lastSig='';
+    restoreDraft();
+    saveRoomState(!modal.hidden);
+    paintRooms();loadMsgs(true);markRead();
+  }
   function fmtTime(iso){
     try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso)).replace(':','.')+' WIB'}
     catch(e){return ''}
@@ -3686,16 +3890,14 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       roomsEl.innerHTML='<button type="button" class="chat-room-btn" id="chatBackBtn">← Forum Discussion<span class="chat-badge" hidden>0</span></button>'
         +'<span class="chat-room-btn active" aria-current="true">'+esc(roomLabel)+'</span>';
       document.getElementById('chatBackBtn').addEventListener('click',function(){
-        room='grup';roomLabel='Forum Discussion';
-        lastSig='';paintRooms();loadMsgs(true);markRead();
+        switchRoom('grup','Forum Discussion');
       });
     }
     paintBadge();paintPresence();
   }
   function openDm(otherId,otherName){
     if(!me()||!otherId||otherId===me().id)return;
-    room=dmRoom(otherId);roomLabel=otherName||'Chat pribadi';
-    lastSig='';paintRooms();loadMsgs(true);markRead();
+    switchRoom(dmRoom(otherId),otherName||'Chat pribadi');
   }
   function readersOf(m){
     var t=new Date(m.created_at).getTime();
@@ -3866,9 +4068,11 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     }).catch(function(){});
   }
   function setOpen(open){
+    if(!open)saveDraft();
     modal.hidden=!open;
-    if(open){paintRooms();paintInputMirror();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
-      setTimeout(function(){input.focus()},60);}
+    saveRoomState(open);
+    if(open){restoreDraft();paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
+      setTimeout(function(){input.focus();restoreDraft()},60);}
   }
   btn.addEventListener('click',function(){if(me())setOpen(true)});
   document.getElementById('chatModalClose').addEventListener('click',function(){setOpen(false)});
@@ -3883,9 +4087,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!body||!me()||sendBtn.disabled)return;
     sendBtn.disabled=true;statusEl.textContent='Mengirim…';
     paintMsgs(lastRows.concat([{id:'pending',sender_id:me().id,sender_name:me().name,body:body,created_at:new Date().toISOString(),_pending:true}]),true);
-    var a=creds();a.p_room=room;a.p_body=body;
+    var sendRoom=room;
+    var a=creds();a.p_room=sendRoom;a.p_body=body;
     rpc('chat_send',a).then(function(){
-      input.value='';paintInputMirror();statusEl.textContent='';
+      clearDraft(sendRoom);
+      if(room===sendRoom){input.value='';paintInputMirror()}
+      statusEl.textContent='';
       return loadMsgs(true);
     }).then(function(){markRead()}).catch(function(){
       paintMsgs(lastRows.filter(function(m){return !m._pending}),false);
@@ -4051,10 +4258,13 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         var thumb=drawStamped(img,360,lines).toDataURL('image/jpeg',0.65);
         if(data.length>1400000)throw new Error('terlalu besar');
         statusEl.textContent='Mengirim foto…';
-        var a=creds();a.p_room=room;a.p_body=input.value.trim();
+        var sendRoom=room;
+        var a=creds();a.p_room=sendRoom;a.p_body=input.value.trim();
         a.p_thumb=thumb;a.p_data=data;
         rpc('chat_send_photo',a).then(function(){
-          input.value='';paintInputMirror();statusEl.textContent='Foto terkirim.';
+          clearDraft(sendRoom);
+          if(room===sendRoom){input.value='';paintInputMirror()}
+          statusEl.textContent='Foto terkirim.';
           return loadMsgs(true);
         }).then(function(){markRead()}).catch(function(){
           statusEl.textContent='Foto gagal terkirim. Periksa koneksi, lalu coba lagi.';
@@ -4154,13 +4364,14 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         hideMentions();input.focus();
         var np=start+name.length+2;
         try{input.setSelectionRange(np,np)}catch(e){}
+        saveDraft();
       });
     });
   }
-  input.addEventListener('input',function(){paintInputMirror();showMentions();if(!contacts.length)loadContacts()});
+  input.addEventListener('input',function(){paintInputMirror();saveDraft();showMentions();if(!contacts.length)loadContacts()});
   input.addEventListener('scroll',function(){if(mirrorEl)mirrorEl.scrollTop=input.scrollTop});
-  input.addEventListener('keyup',showMentions);
-  input.addEventListener('click',showMentions);
+  input.addEventListener('keyup',function(){saveDraft();showMentions()});
+  input.addEventListener('click',function(){saveDraft();showMentions()});
   camBtn.addEventListener('click',function(){if(me()&&!camBtn.disabled)startCam()});
   camInput.addEventListener('change',function(){
     var f=camInput.files&&camInput.files[0];
@@ -4210,6 +4421,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   toastEl.addEventListener('click',function(){
     toastEl.hidden=true;
     if(!me())return;
+    saveDraft();
     if(toastRoom==='grup'){room='grup';roomLabel='Forum Discussion'}
     else if(toastSender){room=toastRoom;roomLabel=toastSender.sender_name}
     lastSig='';setOpen(true);
@@ -4233,6 +4445,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
     try{navigator.serviceWorker.addEventListener('message',function(ev){
       var d=ev.data||{};if(d.type!=='chat-open'||!me())return;
+      saveDraft();
       if(d.room==='grup'){room='grup';roomLabel='Forum Discussion'}
       else{room=d.room;roomLabel=d.sender_name||'Chat pribadi'}
       lastSig='';setOpen(true);
@@ -4255,11 +4468,67 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   setTimeout(heartbeat,3000);
   setInterval(function(){if(!modal.hidden)loadPresence()},15000);
   document.addEventListener('visibilitychange',function(){
-    if(!document.hidden){heartbeat();if(!modal.hidden)loadPresence()}
+    if(document.hidden){saveDraft();saveRoomState(!modal.hidden)}
+    else{
+      heartbeat();
+      if(!modal.hidden){loadPresence();if(!input.value)restoreDraft()}
+    }
   });
+  window.addEventListener('pagehide',function(){saveDraft();saveRoomState(!modal.hidden)});
+  window.addEventListener('beforeunload',function(){saveDraft();saveRoomState(!modal.hidden)});
+  /* Setelah refresh / aplikasi dibuka lagi: bila chat tadi sedang
+     terbuka (maks 12 jam lalu), buka lagi room yang sama dengan
+     draft-nya. Sesi pulih sinkron sebelum skrip ini; polling singkat
+     menutup kasus login selesai sesaat setelah refresh. */
+  var restoreTries=0,restoreDone=false;
+  function restoreChatState(){
+    if(restoreDone)return;
+    if(!me()){if(++restoreTries>40)restoreDone=true;return}
+    restoreDone=true;
+    var k=roomStateKey(),raw=null;
+    if(k)try{raw=localStorage.getItem(k)}catch(e){}
+    if(!raw)return;
+    var st=null;try{st=JSON.parse(raw)}catch(e){}
+    if(!st||!st.open||!st.ts||(Date.now()-st.ts)>12*60*60*1000)return;
+    if(st.room&&st.room!=='grup'){
+      var parts=String(st.room).slice(3).split('|');
+      if(String(st.room).indexOf('dm:')!==0||parts.length!==2
+        ||(parts[0]!==me().id&&parts[1]!==me().id))return;
+    }
+    room=st.room||'grup';
+    roomLabel=st.label||(room==='grup'?'Forum Discussion':'Chat pribadi');
+    lastSig='';setOpen(true);
+  }
+  restoreChatState();
+  var restoreTimer=setInterval(function(){
+    restoreChatState();
+    if(restoreDone)clearInterval(restoreTimer);
+  },500);
   setTimeout(loadUnread,2500);
 })();
 </script>
 
+<script>
+/* Isian teks tersimpan otomatis (Rizki 17 Des 2026 19:00 WIB):
+   ID login dan ID+nama pada form tambah user pulih setelah
+   refresh. PIN/password dan file tidak pernah disimpan. */
+(function(){
+  var IDS=['loginId','cuId','cuName'];
+  function fields(){
+    var st=(typeof marsUiGet==='function')?marsUiGet():{};
+    return st.fields||{};
+  }
+  var saved=fields();
+  IDS.forEach(function(id){
+    var el=document.getElementById(id);
+    if(!el)return;
+    if(saved[id]&&!el.value)el.value=saved[id];
+    el.addEventListener('input',function(){
+      var f=fields();f[id]=el.value;
+      if(typeof marsUiSet==='function')marsUiSet({fields:f});
+    });
+  });
+})();
+</script>
 </body>
 </html>
