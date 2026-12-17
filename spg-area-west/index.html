@@ -322,6 +322,13 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .chat-form{display:flex;gap:8px;margin-top:10px}
 .chat-form textarea{flex:1 1 auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;min-height:44px;max-height:110px;background:#fff;color:var(--ink)}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
+.chat-cam{flex:0 0 auto;min-width:52px;font-size:20px;line-height:1}
+.chat-photo{display:block;max-width:240px;width:100%;border-radius:10px;cursor:pointer;margin-bottom:4px}
+.chat-bubble.has-photo{padding:6px}
+#chatPhotoViewer{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:grid;place-items:center;padding:16px}
+#chatPhotoViewer[hidden]{display:none}
+#chatPhotoViewer img{max-width:100%;max-height:92vh;border-radius:10px}
+#chatPhotoViewer button{position:absolute;top:14px;right:14px;width:44px;height:44px;border-radius:999px;border:0;background:#fff;font-size:20px;cursor:pointer}
 </style>
 
 <style>
@@ -525,12 +532,16 @@ table .num,table td.num{text-align:right}
     <div class="chat-rooms" id="chatRooms"></div>
     <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
     <div class="chat-form">
+      <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera">📷</button>
+      <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
       <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
       <button type="button" class="btn" id="chatSend">Kirim</button>
     </div>
     <div class="chat-status" id="chatStatus"></div>
   </div>
 </div>
+
+<div id="chatPhotoViewer" hidden><button type="button" id="chatPhotoClose" aria-label="Tutup foto">✕</button><img id="chatPhotoBig" alt="Foto chat"></div>
 
 <div class="wrap" id="dashWrap" hidden>
   <div class="userbar">
@@ -3418,7 +3429,9 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       modal=document.getElementById('chatModal'),roomsEl=document.getElementById('chatRooms'),
       msgsEl=document.getElementById('chatMsgs'),input=document.getElementById('chatInput'),
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
-      titleEl=document.getElementById('chatTitle');
+      titleEl=document.getElementById('chatTitle'),camBtn=document.getElementById('chatCam'),
+      camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
+      bigImg=document.getElementById('chatPhotoBig');
   if(!btn||!modal)return;
   var contacts=[],unread={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
@@ -3468,10 +3481,17 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     var today=fmtDay(new Date().toISOString());
     msgsEl.innerHTML=rows.map(function(m){
       var mine=m.sender_id===u.id,day=fmtDay(m.created_at);
+      var hasPhoto=m.photo_id&&m.thumb&&String(m.thumb).indexOf('data:image/jpeg;base64,')===0;
+      var cap=(m.body&&m.body!=='Foto')?esc(m.body):'';
       return '<div class="chat-row '+(mine?'me':'them')+'"><div class="chat-meta">'
         +(mine?'Anda':esc(m.sender_name))+' • '+(day===today?'':day+' ')+fmtTime(m.created_at)
-        +'</div><div class="chat-bubble">'+esc(m.body)+'</div></div>';
+        +'</div><div class="chat-bubble'+(hasPhoto?' has-photo':'')+'">'
+        +(hasPhoto?'<img class="chat-photo" data-photo-id="'+esc(m.photo_id)+'" src="'+m.thumb+'" alt="Foto dari '+esc(m.sender_name)+'">':'')
+        +cap+'</div></div>';
     }).join('');
+    Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-photo'),function(img){
+      img.addEventListener('click',function(){openPhoto(img.getAttribute('data-photo-id'))});
+    });
     if(forceScroll||nearBottom)msgsEl.scrollTop=msgsEl.scrollHeight;
   }
   function rpc(name,args){return window.sbRpc(name,args)}
@@ -3533,6 +3553,92 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   sendBtn.addEventListener('click',send);
   input.addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
+  });
+  function openPhoto(photoId){
+    if(!me()||!photoId)return;
+    statusEl.textContent='Memuat foto…';
+    var a=creds();a.p_photo_id=photoId;
+    rpc('chat_photo',a).then(function(data){
+      if(typeof data==='string'&&data.indexOf('data:image/jpeg;base64,')===0){
+        bigImg.src=data;viewer.hidden=false;statusEl.textContent='';
+      }else statusEl.textContent='Foto tidak bisa dibuka.';
+    }).catch(function(){statusEl.textContent='Foto tidak bisa dibuka. Periksa koneksi.'});
+  }
+  document.getElementById('chatPhotoClose').addEventListener('click',function(){
+    viewer.hidden=true;bigImg.removeAttribute('src');
+  });
+  viewer.addEventListener('click',function(e){
+    if(e.target===viewer){viewer.hidden=true;bigImg.removeAttribute('src')}
+  });
+  function stampText(d,name){
+    var t;
+    try{
+      t=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d).replace(/\./g,':');
+    }catch(e){t=d.toLocaleString('id-ID')}
+    return t+' WIB'+(name?' • '+name:'');
+  }
+  function drawStamped(img,maxSide,name){
+    var scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
+    var w=Math.max(1,Math.round(img.naturalWidth*scale)),
+        h=Math.max(1,Math.round(img.naturalHeight*scale));
+    var c=document.createElement('canvas');c.width=w;c.height=h;
+    var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
+    var fs=Math.max(15,Math.round(w*0.032)),pad=Math.round(fs*0.55);
+    x.font='700 '+fs+'px Arial, sans-serif';
+    var label=stampText(new Date(),name);
+    while(x.measureText(label).width>w-pad*2&&fs>11){fs-=1;x.font='700 '+fs+'px Arial, sans-serif'}
+    var barH=fs+pad*2;
+    x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,h-barH,w,barH);
+    x.fillStyle='#fff';x.textBaseline='middle';
+    x.fillText(label,pad,h-barH/2+1);
+    return c;
+  }
+  function sendPhoto(file){
+    if(!file||!me()||camBtn.disabled)return;
+    if(file.type&&file.type.indexOf('image/')!==0){
+      statusEl.textContent='File itu bukan foto.';return;
+    }
+    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto…';
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      URL.revokeObjectURL(url);
+      try{
+        var name=me().name||'';
+        var full=drawStamped(img,1280,name);
+        var data=full.toDataURL('image/jpeg',0.72);
+        var q=0.72,side=1280;
+        while(data.length>1350000&&side>640){
+          side=Math.round(side*0.8);q=Math.max(0.5,q-0.08);
+          data=drawStamped(img,side,name).toDataURL('image/jpeg',q);
+        }
+        var thumb=drawStamped(img,360,name).toDataURL('image/jpeg',0.65);
+        if(data.length>1400000)throw new Error('terlalu besar');
+        statusEl.textContent='Mengirim foto…';
+        var a=creds();a.p_room=room;a.p_body=input.value.trim();
+        a.p_thumb=thumb;a.p_data=data;
+        rpc('chat_send_photo',a).then(function(){
+          input.value='';statusEl.textContent='Foto terkirim.';
+          return loadMsgs(true);
+        }).then(function(){markRead()}).catch(function(){
+          statusEl.textContent='Foto gagal terkirim. Periksa koneksi, lalu coba lagi.';
+        }).then(function(){camBtn.disabled=false});
+      }catch(e){
+        statusEl.textContent='Foto terlalu besar atau tidak bisa diproses.';
+        camBtn.disabled=false;
+      }
+    };
+    img.onerror=function(){
+      URL.revokeObjectURL(url);
+      statusEl.textContent='Foto tidak bisa dibaca.';
+      camBtn.disabled=false;
+    };
+    img.src=url;
+  }
+  camBtn.addEventListener('click',function(){if(me())camInput.click()});
+  camInput.addEventListener('change',function(){
+    var f=camInput.files&&camInput.files[0];
+    camInput.value='';
+    sendPhoto(f);
   });
   setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
   setInterval(loadUnread,30000);
