@@ -345,7 +345,17 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-time{display:block;text-align:right;font-size:10.5px;color:#8a9a8d;margin-top:2px;line-height:1}
 .chat-row.me .chat-time{color:rgba(255,255,255,.85)}
-.chat-row.me .chat-time::after{content:' \2713\2713';color:#dff3ff;font-weight:800;letter-spacing:-2px}
+.chat-ticks{color:rgba(255,255,255,.85);font-weight:800;letter-spacing:-2px;margin-left:3px}
+.chat-ticks.read{color:#8fe3ff;text-shadow:0 0 4px rgba(80,200,255,.9)}
+.chat-row.me .chat-bubble{cursor:pointer}
+#chatReadInfo{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#chatReadInfo[hidden]{display:none}
+.chat-read-card{background:#fff;width:100%;max-width:520px;max-height:72dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px calc(16px + env(safe-area-inset-bottom))}
+.chat-read-card h3{margin:0 0 4px;font-size:16px}
+.chat-read-card h4{margin:14px 0 6px;font-size:13px;color:#2f7fb8;text-transform:uppercase;letter-spacing:.04em}
+.chat-read-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eef2f5;font-size:14.5px}
+.chat-read-row .when{color:#7a8a94;font-size:12.5px;white-space:nowrap}
+.chat-read-close{width:100%;margin-top:16px}
 .chat-empty{color:#5d7263;background:rgba(255,255,255,.65);border-radius:999px;padding:6px 14px;font-size:13.5px;text-align:center;margin:auto}
 .chat-form{display:flex;gap:8px;margin-top:10px}
 #chatSend{background:#3f8fd2;border-color:#3f8fd2;color:#fff;border-radius:999px}
@@ -615,6 +625,7 @@ table .num,table td.num{text-align:right}
 </div>
 
 <div id="chatToast" hidden role="alert"></div>
+<div id="chatReadInfo" hidden><div class="chat-read-card" role="dialog" aria-label="Info dibaca"><h3>Info pesan</h3><div id="chatReadBody"></div><button type="button" class="btn chat-read-close" id="chatReadClose">Tutup</button></div></div>
 <div id="chatPhotoViewer" hidden><button type="button" id="chatPhotoClose" aria-label="Tutup foto">✕</button><img id="chatPhotoBig" alt="Foto chat"><button type="button" id="chatPhotoDownload" aria-label="Download foto ke galeri">⬇ Download foto</button></div>
 
 <div class="wrap" id="dashWrap" hidden>
@@ -3598,7 +3609,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
       bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),mirrorEl=document.getElementById('chatInputMirror'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
   if(!btn||!modal)return;
-  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
+  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false,readsRows=[],lastRows=[];
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
@@ -3670,9 +3681,39 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     room=dmRoom(otherId);roomLabel=otherName||'Chat pribadi';
     lastSig='';paintRooms();loadMsgs(true);markRead();
   }
+  function readersOf(m){
+    var t=new Date(m.created_at).getTime();
+    return readsRows.filter(function(r){return r.last_read_at&&new Date(r.last_read_at).getTime()>=t});
+  }
+  function tickHtml(m,mine){
+    if(!mine)return '';
+    if(m._pending)return '<span class="chat-ticks" title="Mengirim">\u2713</span>';
+    var rd=readersOf(m),all=readsRows.length>0&&rd.length>=readsRows.length;
+    return '<span class="chat-ticks'+(all?' read':'')+'" title="'+(all?'Sudah dibaca semua':'Terkirim'+(rd.length?(', dibaca '+rd.length+' dari '+readsRows.length):''))+'">\u2713\u2713</span>';
+  }
+  function openReadInfo(createdIso){
+    var box=document.getElementById('chatReadInfo'),body=document.getElementById('chatReadBody');
+    if(!box||!body)return;
+    var t=new Date(createdIso).getTime();
+    var read=readsRows.filter(function(r){return r.last_read_at&&new Date(r.last_read_at).getTime()>=t});
+    var unreadList=readsRows.filter(function(r){return !(r.last_read_at&&new Date(r.last_read_at).getTime()>=t)});
+    function rows(list,showWhen){
+      if(!list.length)return '<div class="chat-read-row"><span>\u2014</span></div>';
+      return list.map(function(r){
+        return '<div class="chat-read-row"><span>'+(showWhen?'\u2713\u2713 ':'')+esc(r.name)+'</span>'
+          +(showWhen?'<span class="when">'+fmtDay(r.last_read_at)+' '+fmtTime(r.last_read_at)+'</span>':'')+'</div>';
+      }).join('');
+    }
+    body.innerHTML='<h4>Dibaca oleh ('+read.length+')</h4>'+rows(read,true)
+      +'<h4>Belum dibaca ('+unreadList.length+')</h4>'+rows(unreadList,false)
+      +(readsRows.length?'':'<p style="color:#7a8a94;font-size:13px">Data dibaca belum tersedia. Coba lagi sebentar.</p>');
+    box.hidden=false;
+  }
   function paintMsgs(rows,forceScroll){
     var u=me();if(!u)return;
-    var sig=room+'|'+rows.length+'|'+(rows.length?rows[rows.length-1].id:'');
+    lastRows=rows;
+    var sig=room+'|'+rows.length+'|'+(rows.length?rows[rows.length-1].id:'')
+      +'|'+readsRows.map(function(r){return r.id+':'+(r.last_read_at||'')}).join(',');
     if(sig===lastSig&&!forceScroll)return;
     var nearBottom=msgsEl.scrollHeight-msgsEl.scrollTop-msgsEl.clientHeight<90;
     lastSig=sig;
@@ -3692,11 +3733,11 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         nameHtml='<button type="button" class="chat-name" data-sender-id="'+esc(m.sender_id)+'" data-sender-name="'+esc(m.sender_name)+'" style="color:'+nameColor(m.sender_name||'')+'" title="Chat pribadi dengan '+esc(m.sender_name)+'">'+esc(m.sender_name)+'</button>';
       }
       return '<div class="chat-row '+(mine?'me':'them')+'">'
-        +'<div class="chat-bubble'+(hasPhoto?' has-photo':'')+'">'
+        +'<div class="chat-bubble'+(hasPhoto?' has-photo':'')+'"'+(mine?' data-own-created="'+esc(m.created_at)+'" title="Ketuk untuk lihat siapa sudah membaca"':'')+'>'
         +nameHtml
         +(hasPhoto?'<span class="chat-photo-wrap"><img class="chat-photo" data-photo-id="'+esc(m.photo_id)+'" data-sender="'+esc(m.sender_name)+'" data-created="'+esc(m.created_at)+'" src="'+m.thumb+'" alt="Foto dari '+esc(m.sender_name)+'"><button type="button" class="chat-photo-dl" data-photo-id="'+esc(m.photo_id)+'" data-sender="'+esc(m.sender_name)+'" data-created="'+esc(m.created_at)+'" aria-label="Download foto ke galeri" title="Download foto">⬇</button></span>':'')
         +cap
-        +'<span class="chat-time">'+(day===today?'':day+' ')+fmtTime(m.created_at)+'</span>'
+        +'<span class="chat-time">'+(day===today?'':day+' ')+fmtTime(m.created_at)+tickHtml(m,mine)+'</span>'
         +'</div></div>';
     }).join('');
     Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-photo'),function(img){
@@ -3706,6 +3747,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       b.addEventListener('click',function(e){
         e.stopPropagation();
         downloadPhoto(b.getAttribute('data-photo-id'),b.getAttribute('data-sender'),b.getAttribute('data-created'),b);
+      });
+    });
+    Array.prototype.forEach.call(msgsEl.querySelectorAll('[data-own-created]'),function(el){
+      el.addEventListener('click',function(e){
+        if(e.target.closest&&e.target.closest('.chat-photo,.chat-photo-dl'))return;
+        openReadInfo(el.getAttribute('data-own-created'));
       });
     });
     Array.prototype.forEach.call(msgsEl.querySelectorAll('.chat-name'),function(el){
@@ -3727,10 +3774,16 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!me()||loading)return Promise.resolve();
     loading=true;
     var a=creds();a.p_room=room;a.p_limit=100;
-    return rpc('chat_list',a).then(function(rows){
+    var b=creds();b.p_room=room;
+    return Promise.all([
+      rpc('chat_list',a),
+      rpc('chat_reads_list',b).catch(function(){return readsRows})
+    ]).then(function(res){
+      readsRows=Array.isArray(res[1])?res[1]:[];
       titleEl.textContent=roomLabel;
-      paintMsgs(Array.isArray(rows)?rows:[],forceScroll);
+      paintMsgs(Array.isArray(res[0])?res[0]:[],forceScroll);
       statusEl.textContent='';
+      if(!modal.hidden)markRead();
     }).catch(function(e){
       statusEl.textContent='Chat belum bisa dimuat. Periksa koneksi, lalu coba lagi.';
     }).then(function(){loading=false});
@@ -3804,15 +3857,22 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   btn.addEventListener('click',function(){if(me())setOpen(true)});
   document.getElementById('chatModalClose').addEventListener('click',function(){setOpen(false)});
   modal.addEventListener('click',function(e){if(e.target===modal)setOpen(false)});
+  var readInfoEl=document.getElementById('chatReadInfo');
+  if(readInfoEl){
+    readInfoEl.addEventListener('click',function(e){if(e.target===readInfoEl)readInfoEl.hidden=true});
+    document.getElementById('chatReadClose').addEventListener('click',function(){readInfoEl.hidden=true});
+  }
   function send(){
     var body=input.value.trim();
     if(!body||!me()||sendBtn.disabled)return;
     sendBtn.disabled=true;statusEl.textContent='Mengirim…';
+    paintMsgs(lastRows.concat([{id:'pending',sender_id:me().id,sender_name:me().name,body:body,created_at:new Date().toISOString(),_pending:true}]),true);
     var a=creds();a.p_room=room;a.p_body=body;
     rpc('chat_send',a).then(function(){
       input.value='';paintInputMirror();statusEl.textContent='';
       return loadMsgs(true);
     }).then(function(){markRead()}).catch(function(){
+      paintMsgs(lastRows.filter(function(m){return !m._pending}),false);
       statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
     }).then(function(){sendBtn.disabled=false;input.focus()});
   }
