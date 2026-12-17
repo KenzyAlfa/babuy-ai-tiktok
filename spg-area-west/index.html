@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,"/>
-<title>Sales Report SPG Area West — September–Desember 2026</title>
+<title>Sales Report SPG Area West</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://kotkyryivelxeeamnmff.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://kotkyryivelxeeamnmff.supabase.co">
@@ -403,7 +403,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
   </div>
   <div class="top">
     <div>
-      <h1>Sales Report<br>Sep – Nov 2026</h1>
+      <h1>Sales Report<br><span id="salesReportPeriod">Semua Bulan</span></h1>
     </div>
     <div class="top-right">
       <div class="brand-strip" aria-label="Logo merek">
@@ -1471,6 +1471,16 @@ function closeMsPanels(){
 /* getFilters: null = semua terpilih (tanpa batasan); array = hanya nilai itu; [] = tidak ada yang dipilih.
    Bila LOCK_SPG terisi (login sebagai SPG, atau admin sedang "melihat sebagai" SPG),
    Representative selalu dikunci ke nama itu saja, apa pun isi checklist-nya. */
+function updateSalesReportPeriod(){
+  var el=document.getElementById("salesReportPeriod");
+  var sel=msSelected("month");
+  var label;
+  if(msIsAll("month")) label="Semua Bulan";
+  else if(!sel.length) label="Tidak ada bulan dipilih";
+  else label=sel.map(function(id){return monthName(id)}).join(" + ");
+  if(el) el.textContent=label;
+  document.title="Sales Report SPG Area West — "+label;
+}
 function lockSpgName(){return (typeof LOCK_SPG!=="undefined"&&LOCK_SPG)?LOCK_SPG:null}
 function getFilters(){
   var lock=lockSpgName();
@@ -1587,6 +1597,7 @@ function renderTopProducts(f){
   groups.forEach(function(g,i){barList("tpG"+i,g.items,"alt")});
 }
 function render(){
+  updateSalesReportPeriod();
   if(!window.__dashUnlocked) return; /* dashboard tidak dirender sebelum login berhasil */
   var rows=filtered(), f=getFilters();
   var total=rows.reduce(function(s,r){return s+r[5]},0);
@@ -1979,12 +1990,6 @@ render();
   function applyData(d){
     DATA=d.DATA; ACH_BY_MONTH=d.ACH_BY_MONTH; PROD_DATA=d.PROD_DATA; FD_DATA=d.FD_DATA;
     buildMonthOptions(); fillFilters(); render();
-    var months=Array.from(new Set(DATA.map(function(r){return r[0].slice(0,7)}))).sort();
-    if(months.length){
-      var h1=document.querySelector("h1");
-      if(h1)h1.innerHTML="Sales Report<br>"+periodLabel(months,false);
-      document.title="Sales Report SPG Area West — "+periodLabel(months,true);
-    }
   }
   function loadData(manual){
     if(btnR)btnR.disabled=true;
