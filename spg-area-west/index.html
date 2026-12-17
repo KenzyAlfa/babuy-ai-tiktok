@@ -1017,7 +1017,8 @@ function sbOfflineMsg(){ return "Tidak bisa terhubung ke server — periksa kone
 
 /* ===== Login, sesi, pembatasan data per pengguna, Pengaturan, Panel Admin =====
    Sesi (id, nama, role, photo_url, hash PIN, loginAt) disimpan di localStorage
-   selama 24 jam sejak login dan dihapus saat Keluar atau setelah 24 jam. */
+   selama 30 hari sejak aktivitas terakhir (sliding) dan dihapus saat Keluar
+   manual atau setelah 30 hari tidak membuka aplikasi. */
 var LOCK_SPG=null;      /* nama Representative yang dikunci untuk tampilan ini (null = tidak dikunci) */
 var SESSION_USER=null;  /* user yang benar-benar login: {id, name, role, photo_url, hash} */
 var VIEW_USER=null;     /* user yang datanya sedang dilihat (beda dari SESSION_USER saat admin "melihat sebagai") */
@@ -1143,7 +1144,16 @@ function doLogout(){
   SESSION_USER=null; VIEW_USER=null;
   location.reload();
 }
-var SESSION_MAX_AGE_MS=24*60*60*1000; /* sesi berlaku 24 jam sejak login */
+var SESSION_MAX_AGE_MS=30*24*60*60*1000; /* sesi berlaku 30 hari sejak aktivitas terakhir */
+var SESSION_RENEW_MS=60*60*1000; /* perpanjang loginAt paling sering 1 jam sekali */
+function renewSession(){
+  if(!SESSION_USER) return;
+  var now=Date.now();
+  if(!SESSION_USER.loginAt||(now-SESSION_USER.loginAt)>SESSION_RENEW_MS){
+    SESSION_USER.loginAt=now;
+    saveSession();
+  }
+}
 function tryRestoreSession(){
   var raw=null;
   try{ raw=localStorage.getItem(SESSION_KEY); }catch(e){}
@@ -1160,6 +1170,7 @@ function tryRestoreSession(){
     return;
   }
   SESSION_USER=u; VIEW_USER=u;
+  renewSession();
   unlockDashboard();
 }
 /* Panel Admin: daftar user diambil dari server lewat admin_list_users.
@@ -1486,6 +1497,11 @@ function initAuth(){
     });
   });
   tryRestoreSession();
+  /* Sesi 30 hari sliding: selama aplikasi dipakai, loginAt diperpanjang
+     berkala dan saat kembali dari minimize — keluar sebentar tidak
+     memaksa login ulang. */
+  setInterval(renewSession,SESSION_RENEW_MS);
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) renewSession(); });
   /* Pemanasan koneksi: begitu halaman tampil, jangkau server satu kali
      dengan ID samaran — panggilan baca yang tidak mengubah data apa
      pun. Koneksi ke server (DNS + TLS) jadi hangat dan jalur transport
