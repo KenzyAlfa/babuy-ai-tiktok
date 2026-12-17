@@ -2456,7 +2456,8 @@ render();
     return !!(serverLoaded[m]&&serverData[m]&&serverData[m][rep]&&Object.keys(serverData[m][rep]).length);
   }
   function pjpMonthLabel(m){var p=String(m||'').split('-');var names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];return (names[parseInt(p[1],10)-1]||p[1]||'')+' '+(p[0]||'')}
-function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah terkunci — hanya bisa input 1 kali dalam bulan yang sama, tidak bisa revisi.'}
+function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b class="pjp-red">EO '+c.EO+' kali</b> • <b class="pjp-red">OFF '+c.OFF+' kali</b> • <b>Hari Kerja '+c.kerja+' kali</b> • <b class="pjp-red">Cuti '+c.CUTI+' kali</b>'+(c.SKD?' • <b>SKD '+c.SKD+' kali</b>':'')}
+  function setStatusHtml(html){statusEl.innerHTML=html}
   function holiday(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')]||''}
 
 
@@ -2526,7 +2527,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     updateInputSummary();
     saveBtn.disabled=locked;
     saveBtn.textContent=locked?'Sudah Terkunci':'Save PJP';
-    if(locked) setStatus(lockedMsg(rep,m));
+    if(locked) setStatusHtml(lockedHtml(data));
   }
 
   function collectDraft(){
@@ -2984,8 +2985,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       lockData[m][rep]={representative_name:rep,month:m,entries_count:n};
       return loadAll(m).then(function(ok){
         render();
-        var count=serverData[m]&&serverData[m][rep]?Object.keys(serverData[m][rep]).length:n;
-        setStatus('Tersimpan dan TERKUNCI: '+count+' jadwal '+rep+' bulan '+pjpMonthLabel(m)+'. Sudah langsung masuk website Report Rizki menu PJP Karyawan dan tidak bisa direvisi.');
+        setStatusHtml(lockedHtml((serverData[m]&&serverData[m][rep])||data));
       });
     }).catch(function(e){
       var code=e&&(e.httpStatus||e.status);
