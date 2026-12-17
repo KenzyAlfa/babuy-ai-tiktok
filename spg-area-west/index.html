@@ -83,6 +83,7 @@ h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,4vw,42px);line
 svg{width:100%;height:auto;display:block}
 .axis{font-size:10px;fill:#7a7e6f;font-weight:600}
 .vlabel{font-size:10px;fill:#4a4e42;font-weight:700}
+[hidden]{display:none!important}
 .btn{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--brown);color:#fff}
 .btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
 .btn:active{transform:translateY(1px)}
@@ -1204,6 +1205,7 @@ function initAuth(){
   });
   var admBtn=document.getElementById("btnAdmin");
   if(admBtn) admBtn.addEventListener("click",function(){
+    if(!window.SESSION_USER||SESSION_USER.role!=="admin")return;
     buildAdminList();
     var m=document.getElementById("adminModal"); if(m){m.hidden=false;setModalScrollLock();}
   });
@@ -3277,7 +3279,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     document.documentElement.style.overflow=open?'hidden':'';
     if(open){paintNet();paintStatus();flush();loadList();}
   }
-  if(gpsBtnTab)gpsBtnTab.addEventListener('click',function(){setGpsModal(true)});
+  if(gpsBtnTab)gpsBtnTab.addEventListener('click',function(){var u=user();if(!u||u.role!=='admin')return;setGpsModal(true)});
   var gpsClose=document.getElementById('gpsModalClose');
   if(gpsClose)gpsClose.addEventListener('click',function(){setGpsModal(false)});
   if(gpsModal)gpsModal.addEventListener('click',function(e){if(e.target===gpsModal)setGpsModal(false)});
