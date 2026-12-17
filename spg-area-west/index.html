@@ -242,7 +242,9 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-day b{font-size:15px;line-height:1.15}
 .pjp-day .pjp-date{font-size:17px}
 .pjp-red{color:var(--red)}
-.live-pjp-filter{margin:18px 0 0}
+.live-pjp-filter{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:flex-end}
+.live-pjp-filter .lp-date-row{display:flex;gap:8px;flex-wrap:wrap}
+.live-pjp-filter .lp-date-row select{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);min-height:38px;cursor:pointer}
 .live-pjp-filter .ms{max-width:300px}
 .live-pjp-filter .ms-panel{left:0;right:auto}
 .live-pjp{margin:10px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
@@ -496,6 +498,13 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <div class="ms-panel" hidden>
         <div class="ms-actions"><button type="button" id="livePjpAll">Pilih semua</button><button type="button" id="livePjpNone">Hapus semua</button></div>
         <div class="ms-list" id="livePjpReps"></div>
+      </div>
+    </div>
+    <div class="ms">
+      <span class="ms-label">Tanggal</span>
+      <div class="lp-date-row">
+        <select id="livePjpMonth" aria-label="Month Live PJP"></select>
+        <select id="livePjpDay" aria-label="Tanggal Live PJP"></select>
       </div>
     </div>
   </div>
@@ -2399,6 +2408,43 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
      sendiri sesuai izin server pjp_list. */
   var livePjpLoadedFor='';
   var liveSelected=null; /* null = semua nama tercentang; pilihan tidak reset saat refresh live */
+  var liveSelMonth=null,liveSelDay=null; /* null = hari ini Asia/Jakarta; tidak reset saat refresh live */
+  function liveInitDate(){
+    if(liveSelMonth&&liveSelDay)return;
+    var now=jakartaNow();
+    liveSelMonth=now.year+'-'+now.month;
+    liveSelDay=parseInt(now.day,10);
+  }
+  function liveDaysInMonth(m){var p=String(m).split('-');return new Date(Number(p[0]),Number(p[1]),0).getDate()}
+  function liveMonthOptions(){
+    var now=jakartaNow(),cy=Number(now.year),cm=Number(now.month);
+    var start=Math.min(2026*12+11,cy*12+(cm-1)),end=cy*12+(cm-1)+12,out=[];
+    for(var i=start;i<=end;i++){
+      var y=Math.floor(i/12),mo=(i%12)+1;
+      out.push(y+'-'+String(mo).padStart(2,'0'));
+    }
+    return out;
+  }
+  function renderLiveDateFilter(){
+    liveInitDate();
+    var mEl=document.getElementById('livePjpMonth'),dEl=document.getElementById('livePjpDay');
+    if(!mEl||!dEl)return;
+    var months=liveMonthOptions();
+    if(mEl.getAttribute('data-built')!==months.join(',')){
+      mEl.innerHTML=months.map(function(m){return '<option value="'+m+'">'+escHtml(pjpMonthLabel(m))+'</option>'}).join('');
+      mEl.setAttribute('data-built',months.join(','));
+    }
+    if(mEl.value!==liveSelMonth)mEl.value=liveSelMonth;
+    var days=liveDaysInMonth(liveSelMonth);
+    if(liveSelDay>days)liveSelDay=days;
+    if(dEl.getAttribute('data-built')!==liveSelMonth){
+      var opts='';
+      for(var d=1;d<=days;d++)opts+='<option value="'+d+'">'+d+'</option>';
+      dEl.innerHTML=opts;
+      dEl.setAttribute('data-built',liveSelMonth);
+    }
+    if(dEl.value!==String(liveSelDay))dEl.value=String(liveSelDay);
+  }
   function liveAllReps(){return Object.keys(coverage).sort()}
   function liveSelReps(){
     var all=liveAllReps();
@@ -2419,6 +2465,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(txt)txt.textContent=!sel.length?'Tidak ada nama dipilih':(sel.length===all.length?'Semua Nama':(sel.length===1?titleName(sel[0]):sel.length+' nama dipilih'));
     var btn=document.getElementById('livePjpFilterBtn');
     if(btn)btn.classList.toggle('active',sel.length!==all.length);
+    renderLiveDateFilter();
   }
   function jakartaNow(){
     var parts={};
@@ -2434,7 +2481,9 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     var body=document.getElementById('livePjpBody');
     if(!body||!window.SESSION_USER) return;
     var now=jakartaNow();
-    var month=now.year+'-'+now.month, day=parseInt(now.day,10);
+    liveInitDate();
+    var month=liveSelMonth, day=liveSelDay;
+    var isToday=(month===now.year+'-'+now.month&&day===parseInt(now.day,10));
     var card=document.getElementById('livePjpCard');if(!isAdmin()){if(card)card.hidden=true;renderLiveFilter();return}if(card)card.hidden=false;
     renderLiveFilter();
     var reps=liveSelReps();
@@ -2456,7 +2505,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
     var total=reps.length;
     var pct=function(x){return total?Math.round(x/total*100):0};
-    var dateLabel=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+    var mp=month.split('-');
+    var dateLabel=new Intl.DateTimeFormat('id-ID',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(Date.UTC(Number(mp[0]),Number(mp[1])-1,day)));
     var html='<table><tbody>'
       +'<tr><td class="lp-title" colspan="3">Update Utilization</td></tr>'
       +'<tr><td colspan="3">Hari Tgl : '+escHtml(dateLabel)+'</td></tr>'
@@ -2473,12 +2523,13 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       var storeCls=(sh==='OFF'||sh==='CUTI'||sh==='EO'||sh==='SKD')?' class="store-off"':'';
       html+='<tr><td>'+escHtml(titleName(r.rep))+'</td><td'+storeCls+'>'+escHtml(r.store)+'</td><td class="'+cls.trim()+'">'+escHtml(dutyLabel(r.shift))+'</td></tr>';
     });
-    html+='</tbody></table><div class="lp-live">Live • '+escHtml(dateLabel)+' • diperbarui '+escHtml(now.hour)+'.'+escHtml(now.minute)+' WIB</div>';
+    html+='</tbody></table><div class="lp-live">'+(isToday?('Live • '+escHtml(dateLabel)+' • diperbarui '+escHtml(now.hour)+'.'+escHtml(now.minute)+' WIB'):('Tanggal terpilih • '+escHtml(dateLabel)))+'</div>';
     body.innerHTML=html;
   }
   function loadLivePjp(){
     if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c)c.hidden=true;var f=document.getElementById('livePjpFilter');if(f)f.hidden=true;return}
-    var now=jakartaNow(),month=now.year+'-'+now.month;
+    liveInitDate();
+    var month=liveSelMonth;
     refreshCoverage().then(function(){return loadServer(month)}).then(function(){renderLivePjp()});
   }
   setInterval(function(){
@@ -2498,6 +2549,18 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(liveSelected===null){liveSelected={};liveAllReps().forEach(function(n){liveSelected[n]=true})}
     liveSelected[t.getAttribute('data-live-rep')]=t.checked;
     renderLivePjp();
+  });
+  var liveMonthEl=document.getElementById('livePjpMonth');
+  if(liveMonthEl)liveMonthEl.addEventListener('change',function(){
+    liveSelMonth=liveMonthEl.value;
+    var days=liveDaysInMonth(liveSelMonth);
+    if(liveSelDay>days)liveSelDay=days;
+    loadLivePjp();
+  });
+  var liveDayEl=document.getElementById('livePjpDay');
+  if(liveDayEl)liveDayEl.addEventListener('change',function(){
+    liveSelDay=parseInt(liveDayEl.value,10)||1;
+    if(serverLoaded[liveSelMonth])renderLivePjp();else loadLivePjp();
   });
   var liveFilterEl=document.getElementById('livePjpFilter');
   if(liveFilterEl)liveFilterEl.addEventListener('click',function(e){
