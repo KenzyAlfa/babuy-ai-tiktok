@@ -827,6 +827,7 @@ var LOCK_SPG=null;      /* nama Representative yang dikunci untuk tampilan ini (
 var SESSION_USER=null;  /* user yang benar-benar login: {id, name, role, photo_url, hash} */
 var VIEW_USER=null;     /* user yang datanya sedang dilihat (beda dari SESSION_USER saat admin "melihat sebagai") */
 var SESSION_KEY="spg_session";
+var EMPLOYEE_SESSION_VERSION=2; /* naikkan untuk memaksa karyawan login ulang; super admin tidak terpengaruh */
 var ADMIN_USERS=[];     /* daftar user terakhir dari server (Panel Admin & "Lihat dashboard") */
 
 function roleLabel(u){ return u.role==="admin"?"Super Admin":"SPG"; }
@@ -959,6 +960,10 @@ function tryRestoreSession(){
     try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
     return;
   }
+  if(u.role!=="admin"&&u.sessionVersion!==EMPLOYEE_SESSION_VERSION){
+    try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+    return;
+  }
   SESSION_USER=u; VIEW_USER=u;
   unlockDashboard();
 }
@@ -1076,7 +1081,7 @@ function initAuth(){
       return sbRpc("login_user",{p_id:id,p_pin_hash:h}).then(function(res){
         var row=Array.isArray(res)?res[0]:res;
         if(!row||!row.id){ fail("ID User atau PIN salah. Periksa lagi — kalau lupa PIN, minta Rizki (super admin) untuk me-reset dari Panel Admin."); return; }
-        SESSION_USER={id:row.id,name:row.name,role:row.role,photo_url:row.photo_url||null,hash:h,loginAt:Date.now()};
+        SESSION_USER={id:row.id,name:row.name,role:row.role,photo_url:row.photo_url||null,hash:h,loginAt:Date.now(),sessionVersion:row.role==="admin"?null:EMPLOYEE_SESSION_VERSION};
         VIEW_USER=SESSION_USER;
         saveSession();
         document.getElementById("loginPin").value="";
