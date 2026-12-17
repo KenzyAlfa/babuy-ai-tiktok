@@ -344,7 +344,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-form textarea{flex:1 1 auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;min-height:44px;max-height:110px;background:#fff;color:var(--ink)}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
 .chat-cam{flex:0 0 auto;min-width:52px;font-size:20px;line-height:1}
-#chatCamView{position:fixed;inset:0;z-index:1200;background:#000;display:flex;flex-direction:column}
+#chatCamView{position:fixed;inset:0;z-index:2300;background:#000;display:flex;flex-direction:column}
 #chatCamView[hidden]{display:none!important}
 #chatCamVideo{flex:1 1 auto;width:100%;height:100%;object-fit:cover;background:#000}
 #chatCamVideo.mirror{transform:scaleX(-1)}
@@ -581,15 +581,6 @@ table .num,table td.num{text-align:right}
     <div class="chat-form">
       <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera">📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
-<div id="chatCamView" hidden>
-  <div class="chat-cam-hint">Kamera langsung — foto dari galeri tidak bisa. Timestamp + alamat GPS otomatis terbakar di foto.</div>
-  <video id="chatCamVideo" autoplay playsinline muted></video>
-  <div class="chat-cam-bar">
-    <button type="button" class="chat-cam-side" id="chatCamCancel" aria-label="Batal">✕</button>
-    <button type="button" id="chatCamShoot" aria-label="Jepret foto"></button>
-    <button type="button" class="chat-cam-side" id="chatCamFlip" aria-label="Ganti kamera depan/belakang">🔄</button>
-  </div>
-</div>
       <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
       <button type="button" class="btn" id="chatSend">Kirim</button>
     </div>
@@ -3856,6 +3847,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   var camView=document.getElementById('chatCamView'),
       camVideo=document.getElementById('chatCamVideo'),
       camStream=null,camFacing='environment';
+  document.body.appendChild(camView); /* lapisan teratas, lepas dari kontainer app */
   function stopCam(){
     if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
     camVideo.srcObject=null;camView.hidden=true;
@@ -4016,5 +4008,14 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 })();
 </script>
 
+<div id="chatCamView" hidden>
+  <div class="chat-cam-hint">Kamera langsung — foto dari galeri tidak bisa. Timestamp + alamat GPS otomatis terbakar di foto.</div>
+  <video id="chatCamVideo" autoplay playsinline muted></video>
+  <div class="chat-cam-bar">
+    <button type="button" class="chat-cam-side" id="chatCamCancel" aria-label="Batal">✕</button>
+    <button type="button" id="chatCamShoot" aria-label="Jepret foto"></button>
+    <button type="button" class="chat-cam-side" id="chatCamFlip" aria-label="Ganti kamera depan/belakang">🔄</button>
+  </div>
+</div>
 </body>
 </html>
