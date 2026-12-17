@@ -522,7 +522,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
     <div class="gps-hist-controls">
       <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"></select>
       <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
-      <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Riwayat GPS</button>
+      <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
+      <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
     </div>
     <div class="gps-list" id="gpsHistory"></div>
   </div>
@@ -2769,9 +2770,60 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       if(exit)status+=' Terakhir terlihat keluar toko '+wibParts(exit.checked_at).time+' WIB.';
       else if(lastIn)status+=' Titik terakhir masih di toko '+wibParts(lastIn.checked_at).time+' WIB.';
     }
+    /* Linimasa: kunjungan (berhenti >=4 menit) diselingi perjalanan */
+    function nearestPlace(lat,lng){
+      var best=null,bd=1e12;
+      if(typeof STORE_GEO!=='undefined')for(var k in STORE_GEO){
+        var d=distM(lat,lng,STORE_GEO[k].lat,STORE_GEO[k].lng);
+        if(d<bd){bd=d;best=k}
+      }
+      return bd<=500?{name:best,dist:bd}:null;
+    }
+    stops.forEach(function(st){
+      var np=nearestPlace(st.lat,st.lng);
+      st.place=np?np.name:(st.atStore&&store?store:'Titik berhenti');
+      st.placeDist=np?np.dist:null;
+    });
+    var visits=stops.filter(function(st){return st.min>=4});
+    var events=[],totalDist=0;
+    function travelBetween(fromPt,toPt){
+      var d=0,started=false;
+      for(var i=1;i<pts.length;i++){
+        if(pts[i-1]===fromPt)started=true;
+        if(started){
+          var gap=(pts[i]._t-pts[i-1]._t)/60000;
+          if(gap<=GAP_MIN)d+=distM(pts[i].latitude,pts[i].longitude,pts[i-1].latitude,pts[i-1].longitude);
+          if(pts[i]===toPt)break;
+        }
+      }
+      return d;
+    }
+    var prev=null;
+    visits.forEach(function(v){
+      var from=prev?prev.last:(pts.length?pts[0]:null);
+      if(from&&from!==v.first){
+        var td=travelBetween(from,v.first); totalDist+=td;
+        events.push({type:'travel',from:from,to:v.first,dist:td,
+          min:(v.first._t-from._t)/60000});
+      }
+      events.push({type:'visit',stop:v});
+      prev=v;
+    });
+    if(prev&&pts.length&&prev.last!==pts[pts.length-1]){
+      var td2=travelBetween(prev.last,pts[pts.length-1]); totalDist+=td2;
+      events.push({type:'travel',from:prev.last,to:pts[pts.length-1],dist:td2,
+        min:(pts[pts.length-1]._t-prev.last._t)/60000});
+    }
+    if(!visits.length&&pts.length>1){
+      totalDist=travelBetween(pts[0],pts[pts.length-1]);
+      events.push({type:'travel',from:pts[0],to:pts[pts.length-1],dist:totalDist,
+        min:(pts[pts.length-1]._t-pts[0]._t)/60000});
+    }
+    var totalMin=pts.length>1?(pts[pts.length-1]._t-pts[0]._t)/60000:0;
     return {points:pts,store:store,shift:shift,coord:coord,gaps:gaps,
       inStoreMin:inStoreMin,arrival:arrival,lastIn:lastIn,exit:exit,
-      stops:stops,status:status,date:dateStr};
+      stops:stops,visits:visits,events:events,totalDist:totalDist,
+      totalMin:totalMin,status:status,date:dateStr};
   }
   window.__marsGpsAnalyze=analyzeHistory;
 
@@ -2861,8 +2913,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 
   /* ===== Pantau hari ini (ringkas) ===== */
   function loadList(){
-    var u=user(); if(!u||typeof sbRpc!=='function')return;
-    listTitle.textContent=u.role==='admin'?'Pantau GPS SPG Hari Ini':'Check-in GPS Saya';
+    var u=user(); if(!u||u.role!=='admin'||typeof sbRpc!=='function')return;
+    listTitle.textContent='Pantau GPS SPG Hari Ini';
     var today=todayWib(),month=today.slice(0,7),day=Number(today.slice(8,10));
     Promise.all([
       sbRpc('gps_list',{p_id:u.id,p_pin_hash:u.hash,p_limit:200}),
@@ -2873,16 +2925,6 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       fillHistReps(u,pjp,rows);
       var todaySched={};
       pjp.forEach(function(r){if(r.day===day)todaySched[String(r.representative_name).toUpperCase()]=r});
-      if(u.role!=='admin'){
-        var mine=rows.filter(function(r){return wibParts(r.checked_at).date===today});
-        if(!mine.length){listEl.innerHTML='<div class="gps-row">GPS belum aktif/belum izin, atau belum ada titik terkirim hari ini.</div>';return}
-        listEl.innerHTML=mine.slice(0,10).map(function(r){
-          var map='https://www.google.com/maps?q='+r.latitude+','+r.longitude;
-          return '<div class="gps-row"><b>'+esc(fmtWib(r.checked_at))+'</b><br>'+esc(statusToko(r))
-            +'<br>Akurasi ±'+Math.round(r.accuracy_m||0)+' m • <a href="'+map+'" target="_blank" rel="noopener">Lihat di peta</a></div>';
-        }).join('');
-        return;
-      }
       var latest={};
       rows.forEach(function(r){
         if(wibParts(r.checked_at).date!==today)return;
@@ -2908,10 +2950,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   /* ===== Riwayat GPS per SPG per tanggal ===== */
   function fillHistReps(u,pjp,rows){
     if(!histRep)return;
-    if(u.role!=='admin'){
-      histRep.innerHTML='<option value="'+esc(u.name)+'">'+esc(u.name)+'</option>';
-      histRep.disabled=true;return;
-    }
+    if(u.role!=='admin')return;
     histRep.disabled=false;
     var seen={},names=[];
     (pjp||[]).concat(rows||[]).forEach(function(r){
@@ -2925,7 +2964,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   function loadHistory(){
     var u=user(); if(!u||typeof sbRpc!=='function')return;
-    var rep=u.role==='admin'?histRep.value:u.name;
+    if(u.role!=='admin')return;
+    var rep=histRep.value;
     var dateStr=histDate.value||todayWib();
     if(!rep){histEl.innerHTML='<div class="gps-row">Pilih SPG dulu.</div>';return}
     histEl.innerHTML='<div class="gps-row">Memuat riwayat GPS '+esc(rep)+' '+esc(dateStr)+'…</div>';
@@ -2955,13 +2995,61 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         +(a.arrival?'<br>Pertama tiba di toko: '+esc(wibParts(a.arrival.checked_at).time)+' WIB':'')
         +(a.inStoreMin?'<br>Total lama di toko (dari titik yang ada): ±'+esc(durText(a.inStoreMin)):'')
         +'</div>';
-      if(a.stops.length){
-        html+='<div class="gps-row"><b>Berhenti di satu titik</b><br>'+a.stops.map(function(s){
-          var map='https://www.google.com/maps?q='+s.lat+','+s.lng;
-          return '• '+esc(wibParts(s.first.checked_at).time)+'–'+esc(wibParts(s.last.checked_at).time)
-            +' WIB ('+esc(durText(s.min))+') — '
-            +(s.atStore?'di toko jadwal':(s.storeDist!==null?distText(s.storeDist)+' dari toko jadwal':'di luar toko jadwal'))
-            +' • <a href="'+map+'" target="_blank" rel="noopener">peta</a>';
+      /* Peta rute: peta statis MapHelpers + garis rute SVG di atasnya */
+      if(a.points.length){
+        var W=1000,H=620,pad=70;
+        var lats=a.points.map(function(p){return p.latitude}),
+            lngs=a.points.map(function(p){return p.longitude});
+        var minLat=Math.min.apply(null,lats),maxLat=Math.max.apply(null,lats),
+            minLng=Math.min.apply(null,lngs),maxLng=Math.max.apply(null,lngs);
+        if(maxLat-minLat<0.004){maxLat+=0.002;minLat-=0.002}
+        if(maxLng-minLng<0.004){maxLng+=0.002;minLng-=0.002}
+        function mercY(la){var r=la*Math.PI/180;return Math.log(Math.tan(Math.PI/4+r/2))}
+        var zoom=3;
+        for(var z=18;z>=3;z--){
+          var ws=256*Math.pow(2,z);
+          var px=(maxLng-minLng)/360*ws, py=Math.abs(mercY(maxLat)-mercY(minLat))/(2*Math.PI)*ws;
+          if(px<=W-2*pad&&py<=H-2*pad){zoom=z;break}
+        }
+        var centerLat=(minLat+maxLat)/2,centerLng=(minLng+maxLng)/2;
+        var world=256*Math.pow(2,zoom);
+        function proj(lat,lng){
+          var x=(lng+180)/360*world-(centerLng+180)/360*world+W/2;
+          var y=(0.5-mercY(lat)/(2*Math.PI))*world-(0.5-mercY(centerLat)/(2*Math.PI))*world+H/2;
+          return [x.toFixed(1),y.toFixed(1)];
+        }
+        var line=a.points.map(function(p){return proj(p.latitude,p.longitude).join(',')}).join(' ');
+        var pins=a.visits.map(function(v,i){
+          var xy=proj(v.lat,v.lng);
+          return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="17" fill="#b3392e" stroke="#fff" stroke-width="4"/>'
+            +'<text x="'+xy[0]+'" y="'+(Number(xy[1])+7)+'" text-anchor="middle" font-size="21" font-weight="bold" fill="#fff">'+(i+1)+'</text>';
+        }).join('');
+        var bg='';
+        if(typeof MapHelpers!=='undefined'&&MapHelpers.buildStaticMapUrl){
+          try{bg='<img alt="Peta rute GPS '+esc(rep)+' '+esc(dateStr)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'
+            +esc(MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]}))+'">'}catch(e){}
+        }
+        html+='<div style="position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:10px">'
+          +bg+'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
+          +'<polyline points="'+line+'" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>'
+          +pins+'</svg></div>'
+          +'<div class="gps-row"><b>'+esc(distText(a.totalDist))+' • '+esc(durText(a.totalMin))+' • '
+          +a.visits.length+' kunjungan</b> (jarak dari titik GPS yang ada; celah data tidak dihitung)</div>';
+      }
+      if(a.events.length){
+        var vNum=0;
+        html+='<div class="gps-row"><b>Linimasa</b><br>'+a.events.map(function(ev){
+          if(ev.type==='visit'){
+            vNum++;var v=ev.stop;
+            var map='https://www.google.com/maps?q='+v.lat+','+v.lng;
+            return '📍 <b>'+vNum+'. '+esc(v.place)+'</b>'
+              +(v.placeDist!==null&&v.placeDist>50?' ('+distText(v.placeDist)+' dari titik)':'')
+              +'<br>&nbsp;&nbsp;&nbsp;Tiba '+esc(wibParts(v.first.checked_at).time)
+              +' — pergi '+esc(wibParts(v.last.checked_at).time)+' WIB • berhenti '+esc(durText(v.min))
+              +' • <a href="'+map+'" target="_blank" rel="noopener">peta</a>';
+          }
+          return '🚗 Perjalanan '+(ev.dist>0?esc(distText(ev.dist)):'jarak tidak diketahui (celah data)')+' • '+esc(durText(ev.min))
+            +' • '+esc(wibParts(ev.from.checked_at).time)+'–'+esc(wibParts(ev.to.checked_at).time)+' WIB';
         }).join('<br>')+'</div>';
       }
       if(a.gaps.length){
@@ -2971,15 +3059,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
               +esc(durText(g.min))+' tanpa titik)';
           }).join('<br>')+'</div>';
       }
-      if(a.points.length){
-        html+='<div class="gps-row"><b>Timeline titik</b><br>'+a.points.slice(0,400).map(function(p){
-          var map='https://www.google.com/maps?q='+p.latitude+','+p.longitude;
-          return esc(wibParts(p.checked_at).time)+' WIB'
-            +(p._d!==null?' • '+distText(p._d)+' dari toko'+(p._in?' ✅':''):'')
-            +' • akurasi ±'+Math.round(p.accuracy_m||0)+' m'
-            +' • <a href="'+map+'" target="_blank" rel="noopener">peta</a>';
-        }).join('<br>')+(a.points.length>400?'<br>…dan '+(a.points.length-400)+' titik lagi':'')+'</div>';
-      }else{
+      if(!a.points.length){
         html+='<div class="gps-row">Tidak ada titik GPS pada tanggal ini.</div>';
       }
       histEl.innerHTML=html;
@@ -2991,13 +3071,15 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   btn.addEventListener('click',captureManual);
   document.getElementById('gpsRefresh').addEventListener('click',function(){flush();loadList()});
   if(histBtn)histBtn.addEventListener('click',loadHistory);
+  var histToday=document.getElementById('gpsHistToday');
+  if(histToday)histToday.addEventListener('click',function(){histDate.value=todayWib();loadHistory()});
   if(histDate&&!histDate.value)histDate.value=todayWib();
   window.addEventListener('online',function(){paintNet();flush()});
   window.addEventListener('offline',paintNet);
   var shownFor='';
   setInterval(function(){
     var u=user();
-    card.hidden=!u;
+    card.hidden=!u||u.role!=='admin';
     if(u&&shownFor!==u.id){
       shownFor=u.id;denied=false;
       paintNet();paintStatus();flush();loadList();startWatch(u);
