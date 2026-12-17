@@ -2663,10 +2663,6 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       histRep=document.getElementById('gpsHistRep'),histDate=document.getElementById('gpsHistDate'),
       histBtn=document.getElementById('gpsHistBtn'),histEl=document.getElementById('gpsHistory');
   if(!card||!btn)return;
-  /* Patokan jam mulai shift untuk status terlambat (belum tercatat resmi,
-     Rizki bisa koreksi): Pagi 08.00, Middle 10.00, Siang 13.00 WIB,
-     toleransi tiba 15 menit. */
-  var SHIFT_START={PAGI:'08:00',MIDDLE:'10:00',SIANG:'13:00',SO:'08:00'};
   var STORE_RADIUS_M=200, STOP_RADIUS_M=100, GAP_MIN=15;
   function user(){return window.SESSION_USER||null}
   function qKey(u){return 'mars_gps_queue_'+u.id}
@@ -2753,7 +2749,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       return s;
     }).filter(function(s){return s.min>=2||s.count>=2});
     /* Status kesesuaian PJP */
-    var status='',startTxt=SHIFT_START[String(shift||'').trim().toUpperCase()]||'';
+    var status='';
     var workShift=['PAGI','MIDDLE','SIANG','SO'].indexOf(String(shift||'').trim().toUpperCase())>=0;
     if(!sched&&!store)status='Tidak ada jadwal PJP pada tanggal ini.';
     else if(!workShift)status='Jadwal '+shift+' — tidak ada kewajiban di toko.';
@@ -2761,12 +2757,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     else if(!pts.length)status='⚠️ Belum ada titik GPS — GPS belum aktif/belum izin, atau aplikasi tidak dibuka hari itu.';
     else if(!arrival)status='❌ Belum tiba di toko '+store+' (tidak ada titik dalam '+STORE_RADIUS_M+' m).';
     else{
-      var arrMin=Number(wibParts(arrival.checked_at).time.slice(0,2))*60+Number(wibParts(arrival.checked_at).time.slice(3,5));
-      var startMin=startTxt?Number(startTxt.slice(0,2))*60+Number(startTxt.slice(3,5)):null;
-      if(startMin!==null&&arrMin>startMin+15)
-        status='⏰ Terlambat tiba: pertama di toko '+wibParts(arrival.checked_at).time+' WIB, patokan shift '+shift+' mulai '+startTxt.replace(':','.')+' WIB.';
-      else
-        status='✅ Masuk sesuai PJP: pertama di toko '+wibParts(arrival.checked_at).time+' WIB'+(startTxt?' (patokan shift '+shift+' mulai '+startTxt.replace(':','.')+' WIB)':'')+'.';
+      status='✅ Sudah tiba di toko '+store+': pertama di toko '+wibParts(arrival.checked_at).time+' WIB.';
       if(exit)status+=' Terakhir terlihat keluar toko '+wibParts(exit.checked_at).time+' WIB.';
       else if(lastIn)status+=' Titik terakhir masih di toko '+wibParts(lastIn.checked_at).time+' WIB.';
     }
