@@ -349,8 +349,15 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-empty{color:#5d7263;background:rgba(255,255,255,.65);border-radius:999px;padding:6px 14px;font-size:13.5px;text-align:center;margin:auto}
 .chat-form{display:flex;gap:8px;margin-top:10px}
 #chatSend{background:#3f8fd2;border-color:#3f8fd2;color:#fff;border-radius:999px}
-#chatInput{border-radius:999px}
-.chat-form textarea{flex:1 1 auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;min-height:44px;max-height:110px;background:#fff;color:var(--ink)}
+/* Tag @Nama bold+highlight saat mengetik (Rizki 17 Des 2026 18:32 WIB):
+   mirror overlay di belakang textarea transparan, metrik teks identik
+   agar kursor tidak bergeser; kirim tetap teks textarea yang sama. */
+.chat-input-wrap{position:relative;flex:1 1 auto;min-width:0;border:1px solid var(--line);border-radius:999px;background:#fff}
+.chat-input-wrap:focus-within{outline:2px solid #e8a33d;outline-offset:0;border-color:#e8a33d}
+.chat-input-mirror{position:absolute;inset:0;padding:10px 12px;font:inherit;font-size:15px;line-height:normal;color:var(--ink);white-space:pre-wrap;overflow-wrap:break-word;overflow:hidden;pointer-events:none;border-radius:999px}
+.chat-input-mirror .chat-mention{padding:0 4px;margin:0 -1px;letter-spacing:-.35px}
+.chat-form textarea{position:relative;z-index:1;display:block;width:100%;border:0;border-radius:999px;padding:10px 12px;font:inherit;font-size:15px;line-height:normal;resize:none;min-height:44px;max-height:110px;background:transparent;color:transparent;caret-color:var(--ink);-webkit-text-fill-color:transparent;outline:none}
+.chat-form textarea::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted);opacity:1}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
 .chat-cam{flex:0 0 auto;min-width:52px;font-size:20px;line-height:1}
 #chatCamView{position:fixed;inset:0;z-index:2300;background:#000;display:flex;flex-direction:column}
@@ -593,7 +600,7 @@ table .num,table td.num{text-align:right}
       <!-- Tombol kamera disembunyikan sementara (Rizki 17 Des 2026 18:29 WIB) sampai APK versi baru berizin kamera; kode foto/timestamp/download tetap disimpan. -->
       <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera" hidden>📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
-      <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
+      <div class="chat-input-wrap"><div class="chat-input-mirror" id="chatInputMirror" aria-hidden="true"></div><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea></div>
       <button type="button" class="btn" id="chatSend">Kirim</button>
     </div>
     <div class="chat-mention-list" id="chatMentionList" hidden></div>
@@ -3501,7 +3508,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
       titleEl=document.getElementById('chatTitle'),camBtn=document.getElementById('chatCam'),
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
-      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
+      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),mirrorEl=document.getElementById('chatInputMirror'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
   if(!btn||!modal)return;
   var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
@@ -3550,6 +3557,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       });
     });
     return out;
+  }
+  function paintInputMirror(){
+    if(!mirrorEl)return;
+    var v=input.value;
+    mirrorEl.innerHTML=v?highlightMentions(v)+(v.slice(-1)==='\n'?' ':''):'';
+    mirrorEl.scrollTop=input.scrollTop;
   }
   function paintRooms(){
     if(room==='grup'){
@@ -3619,7 +3632,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   function loadContacts(){
     if(!me())return Promise.resolve();
     return rpc('chat_contacts',creds()).then(function(rows){
-      contacts=Array.isArray(rows)?rows:[];paintRooms();showMentions();
+      contacts=Array.isArray(rows)?rows:[];paintRooms();paintInputMirror();showMentions();
     }).catch(function(){});
   }
   function loadMsgs(forceScroll){
@@ -3697,7 +3710,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   function setOpen(open){
     modal.hidden=!open;
-    if(open){paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
+    if(open){paintRooms();paintInputMirror();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
       setTimeout(function(){input.focus()},60);}
   }
   btn.addEventListener('click',function(){if(me())setOpen(true)});
@@ -3709,7 +3722,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     sendBtn.disabled=true;statusEl.textContent='Mengirim…';
     var a=creds();a.p_room=room;a.p_body=body;
     rpc('chat_send',a).then(function(){
-      input.value='';statusEl.textContent='';
+      input.value='';paintInputMirror();statusEl.textContent='';
       return loadMsgs(true);
     }).then(function(){markRead()}).catch(function(){
       statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
@@ -3877,7 +3890,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         var a=creds();a.p_room=room;a.p_body=input.value.trim();
         a.p_thumb=thumb;a.p_data=data;
         rpc('chat_send_photo',a).then(function(){
-          input.value='';statusEl.textContent='Foto terkirim.';
+          input.value='';paintInputMirror();statusEl.textContent='Foto terkirim.';
           return loadMsgs(true);
         }).then(function(){markRead()}).catch(function(){
           statusEl.textContent='Foto gagal terkirim. Periksa koneksi, lalu coba lagi.';
@@ -3973,13 +3986,15 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         var name=el.getAttribute('data-name');
         var start=pos-m[0].length;
         input.value=input.value.slice(0,start)+'@'+name+' '+input.value.slice(pos);
+        paintInputMirror();
         hideMentions();input.focus();
         var np=start+name.length+2;
         try{input.setSelectionRange(np,np)}catch(e){}
       });
     });
   }
-  input.addEventListener('input',function(){showMentions();if(!contacts.length)loadContacts()});
+  input.addEventListener('input',function(){paintInputMirror();showMentions();if(!contacts.length)loadContacts()});
+  input.addEventListener('scroll',function(){if(mirrorEl)mirrorEl.scrollTop=input.scrollTop});
   input.addEventListener('keyup',showMentions);
   input.addEventListener('click',showMentions);
   camBtn.addEventListener('click',function(){if(me()&&!camBtn.disabled)startCam()});
