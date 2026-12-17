@@ -3570,27 +3570,69 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   viewer.addEventListener('click',function(e){
     if(e.target===viewer){viewer.hidden=true;bigImg.removeAttribute('src')}
   });
-  function stampText(d,name){
+  function stampText(d){
     var t;
     try{
       t=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d).replace(/\./g,':');
     }catch(e){t=d.toLocaleString('id-ID')}
-    return t+' WIB'+(name?' • '+name:'');
+    return t+' WIB';
   }
-  function drawStamped(img,maxSide,name){
+  /* Alamat GPS saat foto diambil. Izin mati/timeout = 'GPS tidak aktif'
+     (foto tetap boleh kirim). Reverse geocode gagal = koordinat saja,
+     alamat tidak pernah dikarang. */
+  function gpsAddress(){
+    return new Promise(function(resolve){
+      if(!navigator.geolocation){resolve('GPS tidak aktif');return}
+      navigator.geolocation.getCurrentPosition(function(pos){
+        var lat=pos.coords.latitude,lon=pos.coords.longitude;
+        var coord=lat.toFixed(6)+', '+lon.toFixed(6);
+        var done=false;
+        var timer=setTimeout(function(){if(!done){done=true;resolve(coord)}},6000);
+        fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=id&lat='+lat+'&lon='+lon)
+          .then(function(r){return r.json()})
+          .then(function(j){
+            if(done)return;done=true;clearTimeout(timer);
+            var a=(j&&j.address)||{};
+            var parts=[a.road,a.suburb||a.village||a.neighbourhood,
+              a.city_district||a.town,a.city||a.county,a.state,a.postcode]
+              .filter(function(v,i,arr){return v&&arr.indexOf(v)===i});
+            resolve(parts.length?parts.join(', '):coord);
+          })
+          .catch(function(){if(!done){done=true;clearTimeout(timer);resolve(coord)}});
+      },function(){resolve('GPS tidak aktif')},
+      {enableHighAccuracy:true,timeout:8000,maximumAge:60000});
+    });
+  }
+  function drawStamped(img,maxSide,lines){
     var scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
     var w=Math.max(1,Math.round(img.naturalWidth*scale)),
         h=Math.max(1,Math.round(img.naturalHeight*scale));
     var c=document.createElement('canvas');c.width=w;c.height=h;
     var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
-    var fs=Math.max(15,Math.round(w*0.032)),pad=Math.round(fs*0.55);
-    x.font='700 '+fs+'px Arial, sans-serif';
-    var label=stampText(new Date(),name);
-    while(x.measureText(label).width>w-pad*2&&fs>11){fs-=1;x.font='700 '+fs+'px Arial, sans-serif'}
-    var barH=fs+pad*2;
+    var fs=Math.max(14,Math.round(w*0.030)),pad=Math.round(fs*0.55);
+    function setFont(){x.font='700 '+fs+'px Arial, sans-serif'}
+    setFont();
+    /* bungkus baris alamat panjang maks 2 baris */
+    var wrapped=[];
+    lines.forEach(function(line){
+      if(x.measureText(line).width<=w-pad*2){wrapped.push(line);return}
+      var words=line.split(' '),cur='';
+      words.forEach(function(word){
+        var trial=cur?cur+' '+word:word;
+        if(x.measureText(trial).width>w-pad*2&&cur){wrapped.push(cur);cur=word}
+        else cur=trial;
+      });
+      if(cur)wrapped.push(cur);
+    });
+    while(wrapped.some(function(l){return x.measureText(l).width>w-pad*2})&&fs>10){
+      fs-=1;setFont();
+    }
+    var lineH=Math.round(fs*1.35),barH=lineH*wrapped.length+pad*2;
     x.fillStyle='rgba(0,0,0,0.55)';x.fillRect(0,h-barH,w,barH);
     x.fillStyle='#fff';x.textBaseline='middle';
-    x.fillText(label,pad,h-barH/2+1);
+    wrapped.forEach(function(line,i){
+      x.fillText(line,pad,h-barH+pad+lineH*i+lineH/2+1);
+    });
     return c;
   }
   function sendPhoto(file){
@@ -3598,20 +3640,23 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(file.type&&file.type.indexOf('image/')!==0){
       statusEl.textContent='File itu bukan foto.';return;
     }
-    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto…';
+    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto + lokasi GPS…';
+    var takenAt=new Date();
     var url=URL.createObjectURL(file),img=new Image();
     img.onload=function(){
       URL.revokeObjectURL(url);
+      gpsAddress().then(function(address){
       try{
-        var name=me().name||'';
-        var full=drawStamped(img,1280,name);
+        var lines=[me().name||'',stampText(takenAt),address]
+          .filter(function(v){return v});
+        var full=drawStamped(img,1280,lines);
         var data=full.toDataURL('image/jpeg',0.72);
         var q=0.72,side=1280;
         while(data.length>1350000&&side>640){
           side=Math.round(side*0.8);q=Math.max(0.5,q-0.08);
-          data=drawStamped(img,side,name).toDataURL('image/jpeg',q);
+          data=drawStamped(img,side,lines).toDataURL('image/jpeg',q);
         }
-        var thumb=drawStamped(img,360,name).toDataURL('image/jpeg',0.65);
+        var thumb=drawStamped(img,360,lines).toDataURL('image/jpeg',0.65);
         if(data.length>1400000)throw new Error('terlalu besar');
         statusEl.textContent='Mengirim foto…';
         var a=creds();a.p_room=room;a.p_body=input.value.trim();
@@ -3626,6 +3671,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         statusEl.textContent='Foto terlalu besar atau tidak bisa diproses.';
         camBtn.disabled=false;
       }
+      });
     };
     img.onerror=function(){
       URL.revokeObjectURL(url);
