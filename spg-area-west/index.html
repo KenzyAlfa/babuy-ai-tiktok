@@ -242,7 +242,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-day b{font-size:15px;line-height:1.15}
 .pjp-day .pjp-date{font-size:17px}
 .pjp-red{color:var(--red)}
-.live-pjp{margin:18px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
+.live-pjp-filter{margin:18px 0 0}
+.live-pjp-filter .ms{max-width:300px}
+.live-pjp-filter .ms-panel{left:0;right:auto}
+.live-pjp{margin:10px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
 .live-pjp table{width:100%;border-collapse:collapse;table-layout:fixed}
 .live-pjp th,.live-pjp td{border:1px solid #9aa39a;padding:6px 8px;font-size:13px;line-height:1.35;word-break:break-word;vertical-align:top;text-align:left}
 .live-pjp .lp-title{font-weight:800;font-size:15px}
@@ -483,6 +486,17 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       </div>
     </div>
       <p class="data-status" id="dataStatus" role="status">Memuat data terbaru…</p>
+    </div>
+  </div>
+
+  <div class="live-pjp-filter" id="livePjpFilter" hidden>
+    <div class="ms">
+      <span class="ms-label">Representative Name</span>
+      <button type="button" class="ms-btn" id="livePjpFilterBtn" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text" id="livePjpFilterText">Semua Nama</span><span class="ms-caret" aria-hidden="true">▾</span></button>
+      <div class="ms-panel" hidden>
+        <div class="ms-actions"><button type="button" id="livePjpAll">Pilih semua</button><button type="button" id="livePjpNone">Hapus semua</button></div>
+        <div class="ms-list" id="livePjpReps"></div>
+      </div>
     </div>
   </div>
 
@@ -2384,6 +2398,28 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
      Admin melihat semua Representative; non-admin hanya datanya
      sendiri sesuai izin server pjp_list. */
   var livePjpLoadedFor='';
+  var liveSelected=null; /* null = semua nama tercentang; pilihan tidak reset saat refresh live */
+  function liveAllReps(){return Object.keys(coverage).sort()}
+  function liveSelReps(){
+    var all=liveAllReps();
+    if(liveSelected===null)return all;
+    return all.filter(function(n){return liveSelected[n]});
+  }
+  function renderLiveFilter(){
+    var wrap=document.getElementById('livePjpFilter');
+    if(!wrap)return;
+    if(!isAdmin()){wrap.hidden=true;return}
+    wrap.hidden=false;
+    var all=liveAllReps(),sel=liveSelReps();
+    var list=document.getElementById('livePjpReps');
+    if(list)list.innerHTML=all.map(function(n){
+      return '<label class="ms-item"><input type="checkbox" data-live-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'><span>'+escHtml(titleName(n))+'</span></label>';
+    }).join('');
+    var txt=document.getElementById('livePjpFilterText');
+    if(txt)txt.textContent=!sel.length?'Tidak ada nama dipilih':(sel.length===all.length?'Semua Nama':(sel.length===1?titleName(sel[0]):sel.length+' nama dipilih'));
+    var btn=document.getElementById('livePjpFilterBtn');
+    if(btn)btn.classList.toggle('active',sel.length!==all.length);
+  }
   function jakartaNow(){
     var parts={};
     new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){parts[x.type]=x.value});
@@ -2399,8 +2435,9 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(!body||!window.SESSION_USER) return;
     var now=jakartaNow();
     var month=now.year+'-'+now.month, day=parseInt(now.day,10);
-    var card=document.getElementById('livePjpCard');if(!isAdmin()){if(card)card.hidden=true;return}if(card)card.hidden=false;
-    var reps=Object.keys(coverage).sort();
+    var card=document.getElementById('livePjpCard');if(!isAdmin()){if(card)card.hidden=true;renderLiveFilter();return}if(card)card.hidden=false;
+    renderLiveFilter();
+    var reps=liveSelReps();
     var data=(serverData[month]||{});
     var rows=[],present=0,onDuty=0,cOff=0,cEo=0,cIzin=0,cSkd=0,cCuti=0,vacant=0;
     reps.forEach(function(rep){
@@ -2417,8 +2454,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       var store=e.store||((sh==='OFF'||sh==='CUTI'||sh==='EO'||sh==='SKD'||sh==='IZIN')?dutyLabel(e.shift):'-');
       rows.push({rep:rep,store:store,shift:e.shift});
     });
-    var total=reps.length||1;
-    var pct=function(x){return Math.round(x/total*100)};
+    var total=reps.length;
+    var pct=function(x){return total?Math.round(x/total*100):0};
     var dateLabel=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
     var html='<table><tbody>'
       +'<tr><td class="lp-title" colspan="3">Update Utilization</td></tr>'
@@ -2429,6 +2466,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       +'<tr><td colspan="3">Jumlah SPG On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
       +'<tr><td colspan="3">Reason : '+vacant+' Vacant, '+onDuty+' On Duty, '+cOff+' Off, '+cEo+' EO, '+cIzin+' Izin, '+cSkd+' SKD, '+cCuti+' Cuti</td></tr>'
       +'<tr class="lp-head"><th style="width:34%">Nama SPG</th><th style="width:44%">Toko</th><th style="width:22%">Duty</th></tr>';
+    if(!rows.length)html+='<tr><td colspan="3">Centang minimal satu nama pada filter Representative Name untuk melihat Live PJP.</td></tr>';
     rows.forEach(function(r){
       var sh=norm(r.shift);
       var cls=sh==='-'?'':' duty duty-'+sh.toLowerCase();
@@ -2439,7 +2477,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     body.innerHTML=html;
   }
   function loadLivePjp(){
-    if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c)c.hidden=true;return}
+    if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c)c.hidden=true;var f=document.getElementById('livePjpFilter');if(f)f.hidden=true;return}
     var now=jakartaNow(),month=now.year+'-'+now.month;
     refreshCoverage().then(function(){return loadServer(month)}).then(function(){renderLivePjp()});
   }
@@ -2453,6 +2491,22 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     var wrap=document.getElementById('dashWrap');
     if(window.SESSION_USER&&wrap&&!wrap.hidden)loadLivePjp();
   },5*60*1000);
+  var liveRepsEl=document.getElementById('livePjpReps');
+  if(liveRepsEl)liveRepsEl.addEventListener('change',function(e){
+    var t=e.target;
+    if(!t||!t.getAttribute||!t.getAttribute('data-live-rep'))return;
+    if(liveSelected===null){liveSelected={};liveAllReps().forEach(function(n){liveSelected[n]=true})}
+    liveSelected[t.getAttribute('data-live-rep')]=t.checked;
+    renderLivePjp();
+  });
+  var liveFilterEl=document.getElementById('livePjpFilter');
+  if(liveFilterEl)liveFilterEl.addEventListener('click',function(e){
+    var id=e.target&&e.target.id;
+    if(id!=='livePjpAll'&&id!=='livePjpNone')return;
+    liveSelected={};
+    if(id==='livePjpAll')liveAllReps().forEach(function(n){liveSelected[n]=true});
+    renderLivePjp();
+  });
 
   saveBtn.addEventListener('click',function(){
     if(!window.SESSION_USER){setStatus('Sesi login tidak ada. Keluar lalu masuk lagi memakai ID User masing-masing.');return}
