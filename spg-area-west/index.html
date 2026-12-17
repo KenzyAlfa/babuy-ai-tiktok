@@ -1816,6 +1816,7 @@ function render(){
   document.getElementById("byChainNote").textContent=chainAgg.length>10?("Menampilkan 10 dari "+chainAgg.length+" account — 10 account dengan penjualan tertinggi pada filter aktif."):(chainAgg.length?("Menampilkan semua "+chainAgg.length+" account pada filter aktif."):"");
   barList("bySpg", aggBy(rows,1), "");
   renderTopProducts(f);
+  var mt=monthTotals(applyFilters(src(),"month"));
   document.getElementById("monthlyChart").innerHTML=monthlyChart(mt,f.months);
   var mNote=[];
   for(var i=1;i<mt.length;i++){ if(mt[i-1][1]>0){var c=(mt[i][1]-mt[i-1][1])/mt[i-1][1]*100; mNote.push(monthName(mt[i][0])+" "+(c>=0?"naik ":"turun ")+signedPct(c).replace("+","")+" dari "+monthName(mt[i-1][0]));}}
