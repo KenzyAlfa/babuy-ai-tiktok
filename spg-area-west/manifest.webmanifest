@@ -1,0 +1,10 @@
+{
+  "name": "Dashboard Karyawan",
+  "short_name": "Dashboard Karyawan",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f7f6ef",
+  "theme_color": "#7a4636",
+  "lang": "id"
+}

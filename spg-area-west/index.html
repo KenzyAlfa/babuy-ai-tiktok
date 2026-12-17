@@ -5,7 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
 <meta name="color-scheme" content="light"/>
 <link rel="icon" href="data:,"/>
-<title>Aplikasi Mars</title>
+<title>Dashboard Karyawan</title>
+<meta name="application-name" content="Dashboard Karyawan"/>
+<meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<link rel="manifest" href="manifest.webmanifest"/>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://kotkyryivelxeeamnmff.supabase.co" crossorigin>
 <link rel="dns-prefetch" href="https://kotkyryivelxeeamnmff.supabase.co">
@@ -1557,7 +1562,7 @@ function updateSalesReportPeriod(){
   else if(!sel.length) label="Tidak ada bulan dipilih";
   else label=sel.map(function(id){return monthName(id)}).join(" + ");
   if(el) el.textContent=label;
-  document.title="Aplikasi Mars — "+label;
+  document.title="Dashboard Karyawan — "+label;
 }
 function lockSpgName(){return (typeof LOCK_SPG!=="undefined"&&LOCK_SPG)?LOCK_SPG:null}
 function getFilters(){
