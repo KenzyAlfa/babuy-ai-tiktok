@@ -312,7 +312,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 #chatModal .modal-head h2{color:#fff;margin:0;font-size:18px}
 #chatModal .modal-close{background:rgba(255,255,255,.22);color:#fff;border:0;width:44px;height:44px;min-height:44px;font-size:18px}
 #chatModal .chat-rooms{flex:0 0 auto}
-.chat-presence{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px;margin:0 10px;padding:0;background:transparent;color:rgba(255,255,255,.92);font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden}
+.chat-head-text{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.chat-presence{display:flex;align-items:center;gap:6px;margin:0;padding:0;background:transparent;color:rgba(255,255,255,.92);font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden}
 .chat-presence>span:last-child{overflow:hidden;text-overflow:ellipsis}
 #chatModal .modal-head h2{flex:0 1 auto;white-space:nowrap}
 #chatModal .modal-close{flex:0 0 auto}
@@ -583,7 +584,7 @@ table .num,table td.num{text-align:right}
 
 <div class="modal-gate" id="chatModal" hidden>
   <div class="modal-card">
-    <div class="modal-head"><h2 id="chatTitle">Chat</h2><div class="chat-presence" id="chatPresence" hidden></div><button type="button" class="modal-close" id="chatModalClose" aria-label="Tutup Chat">✕</button></div>
+    <div class="modal-head"><div class="chat-head-text"><h2 id="chatTitle">Chat</h2><div class="chat-presence" id="chatPresence" hidden></div></div><button type="button" class="modal-close" id="chatModalClose" aria-label="Tutup Chat">✕</button></div>
     <div class="chat-rooms" id="chatRooms"></div>
     <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
     <div class="chat-form">
@@ -3611,7 +3612,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     loading=true;
     var a=creds();a.p_room=room;a.p_limit=100;
     return rpc('chat_list',a).then(function(rows){
-      titleEl.textContent='Chat — '+roomLabel;
+      titleEl.textContent=roomLabel;
       paintMsgs(Array.isArray(rows)?rows:[],forceScroll);
       statusEl.textContent='';
     }).catch(function(e){
