@@ -242,14 +242,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-day b{font-size:15px;line-height:1.15}
 .pjp-day .pjp-date{font-size:17px}
 .pjp-red{color:var(--red)}
-.live-pjp-filter{margin:18px 0 0;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.1fr) minmax(62px,.5fr);gap:8px;align-items:end}
+.live-pjp-filter{margin:18px 0 0;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(126px,1.15fr) 68px;gap:8px;align-items:end}
 .live-pjp-filter[hidden]{display:none}
 .live-pjp-filter .ms{min-width:0}
 .live-pjp-filter .ms-label{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .live-pjp-filter .ms-btn{min-width:0;max-width:none;width:100%;height:38px;min-height:38px;padding:0 12px;font-size:13.5px}
 .live-pjp-filter select{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 26px 0 12px;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink);width:100%;min-width:0;height:38px;min-height:38px;cursor:pointer}
 .live-pjp-filter .ms-panel{left:0;right:auto}
-@media(max-width:560px){.live-pjp-filter{gap:6px}.live-pjp-filter .ms-label{font-size:9.5px;letter-spacing:.03em}.live-pjp-filter .ms-btn{padding:0 9px;font-size:12.5px}.live-pjp-filter select{padding:0 20px 0 9px;font-size:12.5px}}
+@media(max-width:560px){.live-pjp-filter{gap:5px;grid-template-columns:minmax(0,1fr) minmax(122px,1.1fr) 66px}.live-pjp-filter .ms-label{font-size:9.5px;letter-spacing:.03em}.live-pjp-filter .ms-btn{padding:0 8px;font-size:12px}.live-pjp-filter select{padding:0 17px 0 8px;font-size:12px}}
 .live-pjp{margin:10px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
 .live-pjp table{width:100%;border-collapse:collapse;table-layout:fixed}
 .live-pjp th,.live-pjp td{border:1px solid #9aa39a;padding:6px 8px;font-size:13px;line-height:1.35;word-break:break-word;vertical-align:top;text-align:left}
@@ -508,8 +508,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <select id="livePjpMonth" aria-label="Month Live PJP"></select>
     </div>
     <div class="ms">
-      <span class="ms-label">Tanggal</span>
-      <select id="livePjpDay" aria-label="Tanggal Live PJP"></select>
+      <span class="ms-label">Date</span>
+      <select id="livePjpDay" aria-label="Date Live PJP"></select>
     </div>
   </div>
 
