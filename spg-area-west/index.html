@@ -2764,7 +2764,14 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   var gpsSelected=null; /* null = Semua Nama; array nama terpilih */
   var gpsNamesCache='';
   function gpsFilterActive(){return gpsSelected!==null}
-  function gpsNameSelected(name){return !gpsFilterActive()||gpsSelected.indexOf(String(name).toUpperCase())>=0}
+  function gpsNorm(name){return String(name==null?'':name).trim().replace(/\s+/g,' ').toUpperCase()}
+  function gpsIsAdminName(name){
+    var k=gpsNorm(name); if(!k)return true;
+    if(k==='RIZKI'||k==='RIZKI RAMADHANY')return true;
+    var u=window.SESSION_USER;
+    return !!(u&&u.role==='admin'&&k===gpsNorm(u.name));
+  }
+  function gpsNameSelected(name){return !gpsFilterActive()||gpsSelected.indexOf(gpsNorm(name))>=0}
   function paintGpsFilterText(total){
     if(!filterText)return;
     if(!gpsFilterActive()||(total&&gpsSelected.length>=total))filterText.textContent='Semua Nama';
@@ -3025,11 +3032,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       listWrap.hidden=false;
       fillHistReps(u,pjp,rows);
       var todaySched={};
-      pjp.forEach(function(r){if(r.day===day)todaySched[String(r.representative_name).toUpperCase()]=r});
+      pjp.forEach(function(r){if(r.day===day&&!gpsIsAdminName(r.representative_name))todaySched[gpsNorm(r.representative_name)]=r});
       var latest={};
       rows.forEach(function(r){
         if(wibParts(r.checked_at).date!==today)return;
-        var k=String(r.representative_name).toUpperCase();
+        if(gpsIsAdminName(r.representative_name))return;
+        var k=gpsNorm(r.representative_name);
         if(!latest[k])latest[k]=r;
       });
       var names=Object.keys(todaySched).sort();
@@ -3111,10 +3119,15 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     if(u.role!=='admin')return;
     histRep.disabled=false;
     var seen={},names=[];
+    /* PJP dulu: format nama resmi PJP yang dipakai. Deduplikasi
+       case-insensitive (ELITA... = Elita...) dan nama super admin
+       (Rizki) tidak masuk daftar GPS. */
     (pjp||[]).concat(rows||[]).forEach(function(r){
-      var n=r.representative_name; if(n&&!seen[n]){seen[n]=1;names.push(n)}
+      var n=String(r.representative_name||'').trim();
+      var k=gpsNorm(n);
+      if(n&&k&&!gpsIsAdminName(n)&&!seen[k]){seen[k]=1;names.push(n)}
     });
-    names.sort();
+    names.sort(function(a,b){return gpsNorm(a)<gpsNorm(b)?-1:1});
     var cacheKey=names.join('|');
     if(filterReps&&cacheKey!==gpsNamesCache){
       gpsNamesCache=cacheKey;
@@ -3125,12 +3138,12 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       Array.prototype.forEach.call(filterReps.querySelectorAll('.gps-rep-check'),function(cb){
         cb.addEventListener('change',function(){
           var picked=Array.prototype.filter.call(filterReps.querySelectorAll('.gps-rep-check'),function(x){return x.checked})
-            .map(function(x){return String(x.value).toUpperCase()});
+            .map(function(x){return gpsNorm(x.value)});
           gpsSelected=picked.length>=names.length?null:picked;
           paintGpsFilterText(names.length);
           loadList();
           if(gpsSelected&&gpsSelected.length===1){
-            var one=names.filter(function(n){return String(n).toUpperCase()===gpsSelected[0]})[0];
+            var one=names.filter(function(n){return gpsNorm(n)===gpsSelected[0]})[0];
             if(one){histRep.value=one;loadHistory();}
           }else{
             histRep.value='';
@@ -3141,6 +3154,9 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       paintGpsFilterText(names.length);
     }
     var cur=histRep.value;
+    if(cur&&!names.some(function(n){return n===cur})){
+      cur=names.filter(function(n){return gpsNorm(n)===gpsNorm(cur)})[0]||'';
+    }
     histRep.innerHTML='<option value=""'+(!cur?' selected':'')+'>Pilih nama</option>'
       +names.map(function(n){
         return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';
@@ -3159,7 +3175,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         /* Server riwayat belum dipasang: pakai gps_list lalu saring. */
         return sbRpc('gps_list',{p_id:u.id,p_pin_hash:u.hash,p_limit:200}).then(function(rows){
           return (rows||[]).filter(function(r){
-            return String(r.representative_name).toUpperCase()===String(rep).toUpperCase()
+            return gpsNorm(r.representative_name)===gpsNorm(rep)
               &&wibParts(r.checked_at).date===dateStr;
           });
         });
@@ -3169,7 +3185,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     ]).then(function(res){
       var sched=null;
       (res[1]||[]).forEach(function(r){
-        if(r.day===day&&String(r.representative_name).toUpperCase()===String(rep).toUpperCase())sched=r;
+        if(r.day===day&&gpsNorm(r.representative_name)===gpsNorm(rep))sched=r;
       });
       var a=analyzeHistory(res[0]||[],sched,dateStr);
       var html='<div class="gps-row"><b>Riwayat '+esc(rep)+' — '+esc(dateStr)+'</b>'
