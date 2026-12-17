@@ -378,7 +378,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-mention{color:#168acd;font-weight:800}
 .chat-row.me .chat-mention{color:#fff;text-decoration:underline}
 .chat-badge.mention{background:#e67e22}
-.chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;background:#fff;padding:8px;border:1px solid #bcd9f2;border-radius:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);max-height:132px;overflow-y:auto;position:relative;z-index:5}
 .chat-mention-list[hidden]{display:none}
 .chat-mention-btn{border:1px solid #bcd9f2;background:#eaf4fc;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;color:#1c5d8a}
 #chatToast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#2f7fb8;color:#fff;border-radius:14px;padding:12px 16px;max-width:min(92vw,440px);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.4}
@@ -3477,6 +3477,15 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 </script>
 
 
+<div id="chatCamView" hidden>
+  <div class="chat-cam-hint">Kamera langsung — foto dari galeri tidak bisa. Timestamp + alamat GPS otomatis terbakar di foto.</div>
+  <video id="chatCamVideo" autoplay playsinline muted></video>
+  <div class="chat-cam-bar">
+    <button type="button" class="chat-cam-side" id="chatCamCancel" aria-label="Batal">✕</button>
+    <button type="button" id="chatCamShoot" aria-label="Jepret foto"></button>
+    <button type="button" class="chat-cam-side" id="chatCamFlip" aria-label="Ganti kamera depan/belakang">🔄</button>
+  </div>
+</div>
 <script>
 /* ===== Chat seperti Teams — Forum Discussion + DM pribadi (17 Des 2026).
    Server: RPC chat_* verifikasi ID+PIN. Tombol tampil di semua versi
@@ -3604,7 +3613,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   function loadContacts(){
     if(!me())return Promise.resolve();
     return rpc('chat_contacts',creds()).then(function(rows){
-      contacts=Array.isArray(rows)?rows:[];paintRooms();
+      contacts=Array.isArray(rows)?rows:[];paintRooms();showMentions();
     }).catch(function(){});
   }
   function loadMsgs(forceScroll){
@@ -3897,7 +3906,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   var camView=document.getElementById('chatCamView'),
       camVideo=document.getElementById('chatCamVideo'),
       camStream=null,camFacing='environment';
-  document.body.appendChild(camView); /* lapisan teratas, lepas dari kontainer app */
+  if(camView)document.body.appendChild(camView); /* lapisan teratas, lepas dari kontainer app */
   function stopCam(){
     if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
     camVideo.srcObject=null;camView.hidden=true;
@@ -3944,8 +3953,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     var m=before.match(/@([\p{L} ]*)$/u);
     if(!m){hideMentions();return}
     var q=m[1].trim().toLowerCase();
-    var opts=['semua'].concat(contacts.map(function(c){return c.name}))
-      .filter(function(n){return !q||n.toLowerCase().indexOf(q)===0});
+    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yuliyanti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
+    var pool=['semua'].concat(contacts.map(function(c){return c.name})).concat(FALLBACK)
+      .filter(function(n,i,a){return n&&a.indexOf(n)===i&&(!me()||n!==me().name)});
+    var opts=pool.filter(function(n){return !q||n.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (a.toLowerCase().indexOf(q)===0?0:1)-(b.toLowerCase().indexOf(q)===0?0:1)});
     if(!opts.length){hideMentions();return}
     mentionEl.innerHTML=opts.map(function(n){
       return '<button type="button" class="chat-mention-btn" data-name="'+esc(n)+'">@'+esc(n)+'</button>';
@@ -3962,7 +3973,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       });
     });
   }
-  input.addEventListener('input',showMentions);
+  input.addEventListener('input',function(){showMentions();if(!contacts.length)loadContacts()});
+  input.addEventListener('keyup',showMentions);
   input.addEventListener('click',showMentions);
   camBtn.addEventListener('click',function(){if(me()&&!camBtn.disabled)startCam()});
   camInput.addEventListener('change',function(){
@@ -4064,14 +4076,5 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 })();
 </script>
 
-<div id="chatCamView" hidden>
-  <div class="chat-cam-hint">Kamera langsung — foto dari galeri tidak bisa. Timestamp + alamat GPS otomatis terbakar di foto.</div>
-  <video id="chatCamVideo" autoplay playsinline muted></video>
-  <div class="chat-cam-bar">
-    <button type="button" class="chat-cam-side" id="chatCamCancel" aria-label="Batal">✕</button>
-    <button type="button" id="chatCamShoot" aria-label="Jepret foto"></button>
-    <button type="button" class="chat-cam-side" id="chatCamFlip" aria-label="Ganti kamera depan/belakang">🔄</button>
-  </div>
-</div>
 </body>
 </html>
