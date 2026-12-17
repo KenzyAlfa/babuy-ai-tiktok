@@ -3236,5 +3236,52 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
 })();
 </script>
 
+
+<!-- GERBANG VERSI APK v1.0.8 — perintah Rizki 17 Des 2026 13:33 WIB.
+     Karyawan bukan APK v1.0.8+: Input/Review PJP disembunyikan + banner update.
+     Sinyal versi: window.AndroidApp.getVersion() / UA ...DashboardKaryawan/1.0.8
+     Tautan unduh kedaluwarsa 19 Des 2026 13.35 WIB — perbarui sebelum itu. -->
+<div id="updateGateBanner" hidden style="margin:12px 0;padding:16px;background:#fff3e0;border:1px solid #e0b26a;border-radius:14px;text-align:center">
+  <b>Update Dashboard Karyawan ke versi terbaru</b>
+  <p style="margin:8px 0">Versi aplikasi Anda sudah lama. Unduh dan pasang versi terbaru untuk melanjutkan.</p>
+  <a href="https://muse.ai/files/1496660460192782/3032352227125298/ipi7ctefaxk5hswgmljc9oqu/DashboardKaryawan-v1.0.8.apk" style="display:inline-block;padding:12px 22px;background:#6b3f2a;color:#fff;border-radius:999px;font-weight:800;text-decoration:none">Unduh Versi Terbaru</a>
+</div>
+<script>
+(function(){
+  function nativeVersion(){
+    try{
+      if(window.AndroidApp&&window.AndroidApp.getVersion)
+        return String(window.AndroidApp.getVersion());
+    }catch(e){}
+    var m=navigator.userAgent.match(/DashboardKaryawan\/(\d+\.\d+\.\d+)\s*$/);
+    return m?m[1]:null;
+  }
+  function versionOk(v){
+    if(!v)return false;
+    var a=String(v).split('.').map(Number),b=[1,0,8];
+    if(a.length<3||a.some(isNaN))return false;
+    for(var i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false}
+    return true;
+  }
+  function applyGate(){
+    var u=window.SESSION_USER;
+    var gated=!!u&&u.role!=='admin'&&!versionOk(nativeVersion());
+    ['btnInputPjp','btnReviewPjp'].forEach(function(id){
+      var el=document.getElementById(id);
+      if(el){el.hidden=gated;el.style.display=gated?'none':'';}
+    });
+    var banner=document.getElementById('updateGateBanner');
+    if(banner){
+      var bar=document.querySelector('.userbar');
+      if(gated&&bar&&banner.parentElement!==bar.parentElement)bar.parentElement.insertBefore(banner,bar.nextSibling);
+      banner.hidden=!gated;
+      banner.style.display=gated?'':'none';
+    }
+  }
+  applyGate();
+  setInterval(applyGate,1000);
+})();
+</script>
+
 </body>
 </html>
