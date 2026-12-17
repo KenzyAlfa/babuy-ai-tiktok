@@ -510,7 +510,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 
   <div class="gps-card" id="gpsCard" hidden>
     <div class="gps-head"><h2>Check-in GPS</h2><span class="gps-net" id="gpsNet"></span></div>
-    <p class="gps-note">Tap tombol di bawah, lalu izinkan lokasi &ldquo;saat aplikasi digunakan&rdquo;. Lokasi hanya terkirim saat kamu check-in. Kalau internet mati, koordinat GPS tetap tersimpan di HP dan otomatis terkirim saat online lagi.</p>
+    <p class="gps-note">Setelah login, aplikasi meminta izin lokasi &ldquo;saat aplikasi digunakan&rdquo; dan memperbarui titik GPS tiap 5 menit selama aplikasi terbuka, supaya terlihat sudah di toko jadwal atau belum. Kalau internet mati, koordinat GPS tetap tersimpan di HP dan otomatis terkirim saat online lagi.</p>
     <button type="button" class="btn gps-btn" id="gpsBtn">📍 Check-in GPS Sekarang</button>
     <p class="gps-status" id="gpsStatus" role="status"></p>
     <div class="gps-list-wrap" id="gpsListWrap" hidden>
@@ -2652,6 +2652,27 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   function setQueue(u,q){try{localStorage.setItem(qKey(u),JSON.stringify(q))}catch(e){}}
   function fmtWib(iso){try{return new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(iso))+' WIB'}catch(e){return iso}}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+  var ALIAS={'AEON BSD CITY':'AEON Mall BSD City','LOTTE MART KUNINGAN CITY':'Lotte Kuningan City'};
+  function storeCoord(store){
+    if(!store||typeof STORE_GEO==='undefined')return null;
+    var up=String(store).trim().toUpperCase();
+    if(ALIAS[up]&&STORE_GEO[ALIAS[up]])return STORE_GEO[ALIAS[up]];
+    for(var k in STORE_GEO){if(k.toUpperCase()===up)return STORE_GEO[k]}
+    return null;
+  }
+  function distM(a,b,c,d){var R=6371000,t=Math.PI/180;
+    var x=(c-a)*t,y=(d-b)*t;
+    var h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*t)*Math.cos(c*t)*Math.sin(y/2)*Math.sin(y/2);
+    return 2*R*Math.asin(Math.sqrt(h));}
+  function distText(m){return m<1000?Math.round(m)+' m':(m/1000).toFixed(1).replace('.',',')+' km'}
+  function statusToko(r){
+    if(!r||!r.store_name)return 'Tidak ada toko jadwal hari ini';
+    var c=storeCoord(r.store_name);
+    if(!c)return 'Belum ada koordinat toko ('+r.store_name+')';
+    var d=distM(r.latitude,r.longitude,c.lat,c.lng);
+    return d<=200?'✅ Sudah di toko ('+distText(d)+' dari '+r.store_name+')'
+                 :'❌ Belum di toko ('+distText(d)+' dari '+r.store_name+')';
+  }
   function paintNet(){netEl.textContent=navigator.onLine?'Online':'Offline — tersimpan di HP'}
   function paintStatus(){
     var u=user(); if(!u)return;
@@ -2688,37 +2709,72 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   function loadList(){
     var u=user(); if(!u||typeof sbRpc!=='function')return;
-    listTitle.textContent=u.role==='admin'?'Check-in GPS Semua Karyawan':'Check-in GPS Saya';
-    sbRpc('gps_list',{p_id:u.id,p_pin_hash:u.hash,p_limit:50}).then(function(rows){
+    listTitle.textContent=u.role==='admin'?'Pantau GPS SPG Hari Ini':'Check-in GPS Saya';
+    var now=new Date(),jak=new Date(now.toLocaleString('en-US',{timeZone:'Asia/Jakarta'}));
+    var month=jak.getFullYear()+'-'+String(jak.getMonth()+1).padStart(2,'0'),day=jak.getDate();
+    Promise.all([
+      sbRpc('gps_list',{p_id:u.id,p_pin_hash:u.hash,p_limit:100}),
+      sbRpc('pjp_list',{p_id:u.id,p_pin_hash:u.hash,p_month:month}).catch(function(){return[]})
+    ]).then(function(res){
+      var rows=res[0]||[],pjp=res[1]||[];
       listWrap.hidden=false;
-      if(!rows||!rows.length){listEl.innerHTML='<div class="gps-row">Belum ada check-in GPS terkirim.</div>';return}
-      listEl.innerHTML=rows.map(function(r){
+      var today={};
+      pjp.forEach(function(r){if(r.day===day)today[String(r.representative_name).toUpperCase()]=r});
+      if(u.role!=='admin'){
+        if(!rows.length){listEl.innerHTML='<div class="gps-row">GPS belum aktif/belum izin, atau belum ada titik terkirim.</div>';return}
+        listEl.innerHTML=rows.slice(0,10).map(function(r){
+          var map='https://www.google.com/maps?q='+r.latitude+','+r.longitude;
+          return '<div class="gps-row"><b>'+esc(fmtWib(r.checked_at))+'</b><br>'+esc(statusToko(r))
+            +'<br>Akurasi ±'+Math.round(r.accuracy_m||0)+' m • <a href="'+map+'" target="_blank" rel="noopener">Lihat di peta</a></div>';
+        }).join('');
+        return;
+      }
+      var latest={};
+      rows.forEach(function(r){
+        var k=String(r.representative_name).toUpperCase();
+        var d=new Date(r.checked_at).toLocaleDateString('en-CA',{timeZone:'Asia/Jakarta'});
+        var td=jak.toLocaleDateString('en-CA');
+        if(d===td&&!latest[k])latest[k]=r;
+      });
+      var names=Object.keys(today).sort();
+      if(!names.length)names=Object.keys(latest).sort();
+      if(!names.length){listEl.innerHTML='<div class="gps-row">Belum ada jadwal/check-in GPS hari ini.</div>';return}
+      listEl.innerHTML=names.map(function(k){
+        var sched=today[k],r=latest[k];
+        var head='<b>'+esc(sched?sched.representative_name:r.representative_name)+'</b>'
+          +(sched?' • '+esc(sched.shift||'')+(sched.store_name?' • '+esc(sched.store_name):''):'');
+        if(!r)return '<div class="gps-row">'+head+'<br>⚠️ GPS belum aktif/belum izin hari ini</div>';
         var map='https://www.google.com/maps?q='+r.latitude+','+r.longitude;
-        return '<div class="gps-row"><b>'+esc(r.representative_name)+'</b> • '+esc(fmtWib(r.checked_at))
-          +(r.store_name?'<br>'+esc(r.store_name):'')+(r.shift?' • '+esc(r.shift):'')
-          +'<br>Akurasi ±'+Math.round(r.accuracy_m||0)+' m • <a href="'+map+'" target="_blank" rel="noopener">Lihat di peta</a></div>';
+        return '<div class="gps-row">'+head+'<br>'+esc(statusToko(r))
+          +'<br>Titik terakhir '+esc(fmtWib(r.checked_at))+' • akurasi ±'+Math.round(r.accuracy_m||0)
+          +' m • <a href="'+map+'" target="_blank" rel="noopener">Lihat di peta</a></div>';
       }).join('');
     },function(){listWrap.hidden=true});
   }
-  btn.addEventListener('click',function(){
-    var u=user(); if(!u){statusEl.textContent='Login dulu untuk check-in GPS.';return}
-    if(!navigator.geolocation){statusEl.textContent='HP/browser ini tidak mendukung GPS.';return}
-    btn.disabled=true; statusEl.textContent='Mengambil lokasi GPS… izinkan akses lokasi bila diminta.';
+  var denied=false;
+  function capture(auto){
+    var u=user(); if(!u){if(!auto)statusEl.textContent='Login dulu untuk check-in GPS.';return}
+    if(auto&&denied)return;
+    if(!navigator.geolocation){if(!auto)statusEl.textContent='HP/browser ini tidak mendukung GPS.';return}
+    btn.disabled=true;
+    if(!auto)statusEl.textContent='Mengambil lokasi GPS… izinkan akses lokasi bila diminta.';
     navigator.geolocation.getCurrentPosition(function(pos){
+      denied=false;
       var item={client_id:'gps-'+Date.now()+'-'+Math.random().toString(36).slice(2,10),
         checked_at:new Date(pos.timestamp||Date.now()).toISOString(),
         lat:pos.coords.latitude,lng:pos.coords.longitude,acc:pos.coords.accuracy};
       var q=queue(u); q.push(item); setQueue(u,q);
       btn.disabled=false;
-      if(navigator.onLine){statusEl.textContent='Lokasi didapat, mengirim…';flush()}
+      if(navigator.onLine){flush()}
       else{paintStatus();statusEl.textContent='Offline: lokasi GPS tersimpan di HP, menunggu terkirim saat online.'}
     },function(err){
       btn.disabled=false;
-      statusEl.textContent=err&&err.code===1
-        ?'Izin lokasi ditolak. Aktifkan izin lokasi untuk Aplikasi Mars di pengaturan browser/HP, lalu coba lagi.'
-        :'Lokasi GPS belum didapat. Pastikan GPS HP menyala, lalu coba lagi.';
+      if(err&&err.code===1){denied=true;
+        statusEl.textContent='GPS belum aktif/belum izin. Aktifkan izin lokasi untuk Aplikasi Mars di pengaturan browser/HP, lalu tap Check-in GPS.';}
+      else if(!auto)statusEl.textContent='Lokasi GPS belum didapat. Pastikan GPS HP menyala, lalu coba lagi.';
     },{enableHighAccuracy:true,timeout:25000,maximumAge:0});
-  });
+  }
+  btn.addEventListener('click',function(){denied=false;capture(false)});
   document.getElementById('gpsRefresh').addEventListener('click',function(){flush();loadList()});
   window.addEventListener('online',function(){paintNet();flush()});
   window.addEventListener('offline',paintNet);
@@ -2726,10 +2782,11 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   setInterval(function(){
     var u=user();
     card.hidden=!u;
-    if(u&&shownFor!==u.id){shownFor=u.id;paintNet();paintStatus();flush();loadList()}
+    if(u&&shownFor!==u.id){shownFor=u.id;paintNet();paintStatus();flush();loadList();capture(true)}
     if(!u)shownFor='';
   },1000);
   setInterval(flush,60000);
+  setInterval(function(){capture(true);loadList()},300000);
   paintNet();
 })();
 </script>
