@@ -448,12 +448,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <div class="gps-list" id="gpsList"></div>
     </div>
     <div class="gps-hist-controls">
-      <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"></select>
+      <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"><option value="" selected>Pilih nama</option></select>
       <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
       <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
       <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
     </div>
-    <div class="gps-list" id="gpsHistory"></div>
+    <div class="gps-list" id="gpsHistory"><div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div></div>
   </div>
   </div>
 </div>
@@ -3068,22 +3068,26 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
           if(gpsSelected&&gpsSelected.length===1){
             var one=names.filter(function(n){return String(n).toUpperCase()===gpsSelected[0]})[0];
             if(one){histRep.value=one;loadHistory();}
+          }else{
+            histRep.value='';
+            histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';
           }
         });
       });
       paintGpsFilterText(names.length);
     }
     var cur=histRep.value;
-    histRep.innerHTML=names.map(function(n){
-      return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';
-    }).join('');
+    histRep.innerHTML='<option value=""'+(!cur?' selected':'')+'>Pilih nama</option>'
+      +names.map(function(n){
+        return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';
+      }).join('');
   }
   function loadHistory(){
     var u=user(); if(!u||typeof sbRpc!=='function')return;
     if(u.role!=='admin')return;
     var rep=histRep.value;
     var dateStr=histDate.value||todayWib();
-    if(!rep){histEl.innerHTML='<div class="gps-row">Pilih SPG dulu.</div>';return}
+    if(!rep){histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';return}
     histEl.innerHTML='<div class="gps-row">Memuat riwayat GPS '+esc(rep)+' '+esc(dateStr)+'…</div>';
     var month=dateStr.slice(0,7),day=Number(dateStr.slice(8,10));
     var pointsP=sbRpc('gps_history',{p_id:u.id,p_pin_hash:u.hash,p_date:dateStr,p_rep:rep})
@@ -3194,6 +3198,8 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     Array.prototype.forEach.call(cbs,function(cb){cb.checked=on});
     gpsSelected=on?null:[];
     paintGpsFilterText(cbs.length);
+    if(histRep)histRep.value='';
+    if(histEl)histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';
     loadList();
   }
   var fAll=document.getElementById('gpsFilterAll'),fNone=document.getElementById('gpsFilterNone');
@@ -3213,6 +3219,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   if(btn)btn.addEventListener('click',captureManual);
   document.getElementById('gpsRefresh').addEventListener('click',function(){flush();loadList()});
   if(histBtn)histBtn.addEventListener('click',loadHistory);
+  if(histRep)histRep.addEventListener('change',loadHistory);
   var histToday=document.getElementById('gpsHistToday');
   if(histToday)histToday.addEventListener('click',function(){histDate.value=todayWib();loadHistory()});
   if(histDate&&!histDate.value)histDate.value=todayWib();
