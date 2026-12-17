@@ -338,6 +338,10 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .chat-mention-list[hidden]{display:none}
 .chat-mention-btn{border:1px solid #b9cf96;background:#eef5e2;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;color:#33451c}
+#chatToast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#075e54;color:#fff;border-radius:14px;padding:12px 16px;max-width:min(92vw,440px);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.4}
+#chatToast[hidden]{display:none}
+#chatToast b{display:block;font-size:14.5px}
+#chatToast .chat-toast-body{opacity:.92;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 
 <style>
@@ -551,6 +555,7 @@ table .num,table td.num{text-align:right}
   </div>
 </div>
 
+<div id="chatToast" hidden role="alert"></div>
 <div id="chatPhotoViewer" hidden><button type="button" id="chatPhotoClose" aria-label="Tutup foto">✕</button><img id="chatPhotoBig" alt="Foto chat"></div>
 
 <div class="wrap" id="dashWrap" hidden>
@@ -3441,7 +3446,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
       sendBtn=document.getElementById('chatSend'),statusEl=document.getElementById('chatStatus'),
       titleEl=document.getElementById('chatTitle'),camBtn=document.getElementById('chatCam'),
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
-      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList');
+      bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),toastEl=document.getElementById('chatToast');
   if(!btn||!modal)return;
   var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false;
   function me(){return window.SESSION_USER||null}
@@ -3768,6 +3773,61 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     camInput.value='';
     sendPhoto(f);
   });
+  /* Notifikasi dalam aplikasi: mention @nama/@semua + DM masuk.
+     Grup biasa tanpa tag cukup badge. App tertutup total butuh
+     push FCM di APK (belum di v1). */
+  var seenAlerts={},alertsSeeded=false,toastTimer=null,toastRoom=null,toastSender=null;
+  function beep(){
+    try{
+      var ctx=beep.ctx||(beep.ctx=new (window.AudioContext||window.webkitAudioContext)());
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=880;g.gain.value=0.08;
+      o.connect(g);g.connect(ctx.destination);
+      o.start();o.stop(ctx.currentTime+0.18);
+    }catch(e){}
+    try{if(navigator.vibrate)navigator.vibrate([120,60,120])}catch(e){}
+  }
+  function showToast(alert){
+    var title=alert.kind==='mention'
+      ? alert.sender_name+' menyebut kamu di Forum Discussion'
+      : alert.sender_name+' mengirim pesan';
+    toastEl.innerHTML='<b>'+esc(title)+'</b><span class="chat-toast-body">'+esc(alert.body||'')+'</span>';
+    toastEl.hidden=false;
+    toastRoom=alert.room;toastSender=alert;
+    beep();
+    if(document.hidden&&window.Notification&&Notification.permission==='granted'){
+      try{new Notification(title,{body:alert.body||'',tag:'chat-'+alert.id})}catch(e){}
+    }
+    clearTimeout(toastTimer);
+    toastTimer=setTimeout(function(){toastEl.hidden=true},8000);
+  }
+  toastEl.addEventListener('click',function(){
+    toastEl.hidden=true;
+    if(!me())return;
+    if(toastRoom==='grup'){room='grup';roomLabel='Forum Discussion'}
+    else if(toastSender){room=toastRoom;roomLabel=toastSender.sender_name}
+    lastSig='';setOpen(true);
+  });
+  function loadAlerts(){
+    if(!me())return;
+    rpc('chat_alerts',creds()).then(function(rows){
+      rows=Array.isArray(rows)?rows:[];
+      var fresh=rows.filter(function(r){return !seenAlerts[r.id]});
+      rows.forEach(function(r){seenAlerts[r.id]=1});
+      if(!fresh.length){alertsSeeded=true;return}
+      /* jangan toast untuk room yang sedang dibuka */
+      fresh=fresh.filter(function(r){return modal.hidden||r.room!==room});
+      if(fresh.length)showToast(fresh[0]);
+      alertsSeeded=true;
+    }).catch(function(){});
+  }
+  btn.addEventListener('click',function(){
+    if(window.Notification&&Notification.permission==='default'){
+      try{Notification.requestPermission()}catch(e){}
+    }
+  });
+  setInterval(loadAlerts,15000);
+  setTimeout(loadAlerts,3500);
   setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
   setInterval(loadUnread,30000);
   setTimeout(loadUnread,2500);
