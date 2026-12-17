@@ -344,6 +344,14 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-form textarea{flex:1 1 auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:none;min-height:44px;max-height:110px;background:#fff;color:var(--ink)}
 .chat-status{font-size:12.5px;color:var(--muted);margin-top:6px;min-height:16px}
 .chat-cam{flex:0 0 auto;min-width:52px;font-size:20px;line-height:1}
+#chatCamView{position:fixed;inset:0;z-index:1200;background:#000;display:flex;flex-direction:column}
+#chatCamView[hidden]{display:none!important}
+#chatCamVideo{flex:1 1 auto;width:100%;height:100%;object-fit:cover;background:#000}
+#chatCamVideo.mirror{transform:scaleX(-1)}
+.chat-cam-bar{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;padding:14px 22px calc(18px + env(safe-area-inset-bottom));background:#000}
+.chat-cam-side{width:52px;height:52px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:22px}
+#chatCamShoot{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000}
+.chat-cam-hint{flex:0 0 auto;color:#fff;text-align:center;font-size:13px;padding:8px 16px 0;background:#000}
 .chat-photo{display:block;max-width:240px;width:100%;border-radius:10px;cursor:pointer;margin-bottom:4px}
 .chat-photo-wrap{position:relative;display:block;max-width:240px}
 .chat-photo-wrap .chat-photo{margin-bottom:0}
@@ -573,6 +581,15 @@ table .num,table td.num{text-align:right}
     <div class="chat-form">
       <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera">📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
+<div id="chatCamView" hidden>
+  <div class="chat-cam-hint">Kamera langsung — foto dari galeri tidak bisa. Timestamp + alamat GPS otomatis terbakar di foto.</div>
+  <video id="chatCamVideo" autoplay playsinline muted></video>
+  <div class="chat-cam-bar">
+    <button type="button" class="chat-cam-side" id="chatCamCancel" aria-label="Batal">✕</button>
+    <button type="button" id="chatCamShoot" aria-label="Jepret foto"></button>
+    <button type="button" class="chat-cam-side" id="chatCamFlip" aria-label="Ganti kamera depan/belakang">🔄</button>
+  </div>
+</div>
       <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea>
       <button type="button" class="btn" id="chatSend">Kirim</button>
     </div>
@@ -3754,9 +3771,10 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
   }
   function drawStamped(img,maxSide,lines){
-    var scale=Math.min(1,maxSide/Math.max(img.naturalWidth,img.naturalHeight));
-    var w=Math.max(1,Math.round(img.naturalWidth*scale)),
-        h=Math.max(1,Math.round(img.naturalHeight*scale));
+    var sw=img.naturalWidth||img.videoWidth||img.width,sh=img.naturalHeight||img.videoHeight||img.height;
+    var scale=Math.min(1,maxSide/Math.max(sw,sh));
+    var w=Math.max(1,Math.round(sw*scale)),
+        h=Math.max(1,Math.round(sh*scale));
     var c=document.createElement('canvas');c.width=w;c.height=h;
     var x=c.getContext('2d');x.drawImage(img,0,0,w,h);
     var fs=Math.max(14,Math.round(w*0.030)),pad=Math.round(fs*0.55);
@@ -3785,16 +3803,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     });
     return c;
   }
-  function sendPhoto(file){
-    if(!file||!me()||camBtn.disabled)return;
-    if(file.type&&file.type.indexOf('image/')!==0){
-      statusEl.textContent='File itu bukan foto.';return;
-    }
-    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto + lokasi GPS…';
-    var takenAt=new Date();
-    var url=URL.createObjectURL(file),img=new Image();
-    img.onload=function(){
-      URL.revokeObjectURL(url);
+  function sendPhotoSource(img,takenAt){
       gpsAddress().then(function(address){
       try{
         var lines=[me().name||'',stampText(takenAt),address]
@@ -3822,7 +3831,16 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
         camBtn.disabled=false;
       }
       });
-    };
+  }
+  function sendPhoto(file){
+    if(!file||!me()||camBtn.disabled)return;
+    if(file.type&&file.type.indexOf('image/')!==0){
+      statusEl.textContent='File itu bukan foto.';return;
+    }
+    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto + lokasi GPS…';
+    var takenAt=new Date();
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){URL.revokeObjectURL(url);sendPhotoSource(img,takenAt)};
     img.onerror=function(){
       URL.revokeObjectURL(url);
       statusEl.textContent='Foto tidak bisa dibaca.';
@@ -3830,6 +3848,53 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     };
     img.src=url;
   }
+  /* Kamera in-app (getUserMedia): viewfinder full layar di dalam chat,
+     jepret dari stream langsung — tidak ada jalur galeri sama sekali.
+     Atribut capture pada input file diabaikan WebView APK sehingga
+     membuka galeri; input itu hanya fallback bila getUserMedia
+     benar-benar tidak tersedia di perangkat/browser. */
+  var camView=document.getElementById('chatCamView'),
+      camVideo=document.getElementById('chatCamVideo'),
+      camStream=null,camFacing='environment';
+  function stopCam(){
+    if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
+    camVideo.srcObject=null;camView.hidden=true;
+  }
+  function startCam(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+      statusEl.textContent='Kamera langsung tidak tersedia di browser ini, memakai kamera bawaan HP…';
+      camInput.click();return;
+    }
+    statusEl.textContent='Membuka kamera…';
+    navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing,width:{ideal:1920},height:{ideal:1080}},audio:false})
+    .then(function(stream){
+      camStream=stream;camVideo.srcObject=stream;
+      camVideo.classList.toggle('mirror',camFacing==='user');
+      camView.hidden=false;statusEl.textContent='';
+      return camVideo.play();
+    }).catch(function(err){
+      stopCam();
+      statusEl.textContent='Kamera tidak bisa dibuka ('+((err&&err.name)||'ditolak')+'). Izinkan akses kamera untuk aplikasi/browser ini, lalu coba lagi. Di APK versi sekarang izin kamera belum tersedia — buka aplikasi dari browser HP untuk foto kamera langsung, atau tunggu versi APK berikutnya.';
+    });
+  }
+  document.getElementById('chatCamCancel').addEventListener('click',stopCam);
+  document.getElementById('chatCamFlip').addEventListener('click',function(){
+    camFacing=(camFacing==='environment')?'user':'environment';
+    if(camStream){camStream.getTracks().forEach(function(t){t.stop()});camStream=null}
+    startCam();
+  });
+  document.getElementById('chatCamShoot').addEventListener('click',function(){
+    if(!camStream||!camVideo.videoWidth||camBtn.disabled)return;
+    var takenAt=new Date();
+    var c=document.createElement('canvas');
+    c.width=camVideo.videoWidth;c.height=camVideo.videoHeight;
+    var x=c.getContext('2d');
+    if(camFacing==='user'){x.translate(c.width,0);x.scale(-1,1)}
+    x.drawImage(camVideo,0,0,c.width,c.height);
+    stopCam();
+    camBtn.disabled=true;statusEl.textContent='Menyiapkan foto + lokasi GPS…';
+    sendPhotoSource(c,takenAt);
+  });
   function hideMentions(){mentionEl.hidden=true;mentionEl.innerHTML=''}
   function showMentions(){
     var pos=input.selectionStart||input.value.length;
@@ -3857,7 +3922,7 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
   }
   input.addEventListener('input',showMentions);
   input.addEventListener('click',showMentions);
-  camBtn.addEventListener('click',function(){if(me())camInput.click()});
+  camBtn.addEventListener('click',function(){if(me()&&!camBtn.disabled)startCam()});
   camInput.addEventListener('change',function(){
     var f=camInput.files&&camInput.files[0];
     camInput.value='';
