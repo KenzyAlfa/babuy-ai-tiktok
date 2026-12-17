@@ -242,6 +242,19 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .pjp-day b{font-size:15px;line-height:1.15}
 .pjp-day .pjp-date{font-size:17px}
 .pjp-red{color:var(--red)}
+.live-pjp{margin:18px 0 4px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;overflow:hidden}
+.live-pjp table{width:100%;border-collapse:collapse;table-layout:fixed}
+.live-pjp th,.live-pjp td{border:1px solid #9aa39a;padding:6px 8px;font-size:13px;line-height:1.35;word-break:break-word;vertical-align:top;text-align:left}
+.live-pjp .lp-title{font-weight:800;font-size:15px}
+.live-pjp .lp-head th{background:#d9e6f2;font-weight:800}
+.live-pjp .lp-live{color:var(--muted);font-size:11px;font-weight:700;margin-top:8px}
+.live-pjp td.duty{font-weight:700}
+.live-pjp td.duty-pagi,.live-pjp td.duty-so{background:#c6efce}
+.live-pjp td.duty-middle{background:#ffeb9c}
+.live-pjp td.duty-siang{background:#fff2cc}
+.live-pjp td.duty-off,.live-pjp td.duty-cuti,.live-pjp td.duty-eo,.live-pjp td.duty-skd{background:#ffc7ce;color:#c00000;font-weight:800}
+.live-pjp td.store-off{color:#c00000}
+@media(max-width:560px){.live-pjp{padding:10px}.live-pjp th,.live-pjp td{font-size:11.5px;padding:5px 6px}}
 .pjp-holiday{font-size:11px;font-weight:700;color:var(--muted);min-height:14px}
 .pjp-day label{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--muted);margin-top:3px}
 .pjp-day select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;width:100%}
@@ -476,6 +489,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
       <p class="data-status" id="dataStatus" role="status">Memuat data terbaru…</p>
     </div>
   </div>
+
+  <section class="live-pjp" id="livePjpCard" aria-label="Live PJP Update Utilization" hidden>
+    <div id="livePjpBody"><p class="pjp-status">Memuat Live PJP hari ini…</p></div>
+  </section>
 
   <section class="kpis" id="kpis"></section>
 
@@ -2364,6 +2381,82 @@ function lockedMsg(rep,m){return 'PJP '+rep+' bulan '+pjpMonthLabel(m)+' sudah t
     renderReview();
   });
   if(reviewMonthEl)reviewMonthEl.addEventListener('change',loadReview);
+
+
+  /* Live PJP / Update Utilization di halaman utama aplikasi.
+     Tanggal aktif Asia/Jakarta, data pjp_list bulan berjalan.
+     Admin melihat semua Representative; non-admin hanya datanya
+     sendiri sesuai izin server pjp_list. */
+  var livePjpLoadedFor='';
+  function jakartaNow(){
+    var parts={};
+    new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date()).forEach(function(x){parts[x.type]=x.value});
+    return parts;
+  }
+  function titleName(n){return String(n||'').toLowerCase().replace(/(^|\s)\S/g,function(c){return c.toUpperCase()})}
+  function dutyLabel(sh){
+    var m={'PAGI':'Pagi','MIDDLE':'Middle','SIANG':'Siang','OFF':'Off','CUTI':'Cuti','EO':'EO','SO':'SO','SKD':'SKD','IZIN':'Izin'};
+    return m[norm(sh)]||String(sh||'-');
+  }
+  function renderLivePjp(){
+    var body=document.getElementById('livePjpBody');
+    if(!body||!window.SESSION_USER) return;
+    var now=jakartaNow();
+    var month=now.year+'-'+now.month, day=parseInt(now.day,10);
+    var card=document.getElementById('livePjpCard');if(!isAdmin()){if(card)card.hidden=true;return}if(card)card.hidden=false;
+    var reps=Object.keys(coverage).sort();
+    var data=(serverData[month]||{});
+    var rows=[],present=0,onDuty=0,cOff=0,cEo=0,cIzin=0,cSkd=0,cCuti=0,vacant=0;
+    reps.forEach(function(rep){
+      var e=(data[rep]||{})[day];
+      if(!e||!e.shift){vacant++;rows.push({rep:rep,store:'-',shift:'-'});return}
+      present++;
+      var sh=norm(e.shift);
+      if(sh==='PAGI'||sh==='MIDDLE'||sh==='SIANG'||sh==='SO')onDuty++;
+      else if(sh==='OFF')cOff++;
+      else if(sh==='EO')cEo++;
+      else if(sh==='IZIN')cIzin++;
+      else if(sh==='SKD')cSkd++;
+      else if(sh==='CUTI')cCuti++;
+      var store=e.store||((sh==='OFF'||sh==='CUTI'||sh==='EO'||sh==='SKD'||sh==='IZIN')?dutyLabel(e.shift):'-');
+      rows.push({rep:rep,store:store,shift:e.shift});
+    });
+    var total=reps.length||1;
+    var pct=function(x){return Math.round(x/total*100)};
+    var dateLabel=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+    var html='<table><tbody>'
+      +'<tr><td class="lp-title" colspan="3">Update Utilization</td></tr>'
+      +'<tr><td colspan="3">Hari Tgl : '+escHtml(dateLabel)+'</td></tr>'
+      +'<tr><td colspan="3">TL : Rizki Ramadhany</td></tr>'
+      +'<tr><td colspan="3">Region : Area West</td></tr>'
+      +'<tr><td colspan="3">Jumlah SPG : '+present+'/'+total+' = '+pct(present)+'%</td></tr>'
+      +'<tr><td colspan="3">Jumlah SPG On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
+      +'<tr><td colspan="3">Reason : '+vacant+' Vacant, '+onDuty+' On Duty, '+cOff+' Off, '+cEo+' EO, '+cIzin+' Izin, '+cSkd+' SKD, '+cCuti+' Cuti</td></tr>'
+      +'<tr class="lp-head"><th style="width:34%">Nama SPG</th><th style="width:44%">Toko</th><th style="width:22%">Duty</th></tr>';
+    rows.forEach(function(r){
+      var sh=norm(r.shift);
+      var cls=sh==='-'?'':' duty duty-'+sh.toLowerCase();
+      var storeCls=(sh==='OFF'||sh==='CUTI'||sh==='EO'||sh==='SKD')?' class="store-off"':'';
+      html+='<tr><td>'+escHtml(titleName(r.rep))+'</td><td'+storeCls+'>'+escHtml(r.store)+'</td><td class="'+cls.trim()+'">'+escHtml(dutyLabel(r.shift))+'</td></tr>';
+    });
+    html+='</tbody></table><div class="lp-live">Live • '+escHtml(dateLabel)+' • diperbarui '+escHtml(now.hour)+'.'+escHtml(now.minute)+' WIB</div>';
+    body.innerHTML=html;
+  }
+  function loadLivePjp(){
+    if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c)c.hidden=true;return}
+    var now=jakartaNow(),month=now.year+'-'+now.month;
+    refreshCoverage().then(function(){return loadServer(month)}).then(function(){renderLivePjp()});
+  }
+  setInterval(function(){
+    var wrap=document.getElementById('dashWrap');
+    if(!window.SESSION_USER||!wrap||wrap.hidden) return;
+    var key=SESSION_USER.id+'|'+jakartaNow().year+'-'+jakartaNow().month+'-'+jakartaNow().day;
+    if(livePjpLoadedFor!==key){livePjpLoadedFor=key;loadLivePjp()}
+  },1000);
+  setInterval(function(){
+    var wrap=document.getElementById('dashWrap');
+    if(window.SESSION_USER&&wrap&&!wrap.hidden)loadLivePjp();
+  },5*60*1000);
 
   saveBtn.addEventListener('click',function(){
     if(!window.SESSION_USER){setStatus('Sesi login tidak ada. Keluar lalu masuk lagi memakai ID User masing-masing.');return}
