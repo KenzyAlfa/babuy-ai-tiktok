@@ -424,6 +424,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .legend div span{display:flex;align-items:center;gap:8px;min-width:0;text-align:left}
 .legend div b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:560px){.legend div{gap:8px;padding:3px 4px}.chart-tip{min-width:104px}}
+.ach-scope{font-size:11px;opacity:.75}
 </style>
 
 <style>
@@ -761,47 +762,7 @@ table .num,table td.num{text-align:right}
 
   <section class="kpis" id="kpis"></section>
 
-  <main class="grid">
-    <div class="stack">
-      <section class="card">
-        <h2>Sales by Product Group <span>(Pcs)</span></h2>
-        <div class="donut-wrap"><div id="donut" style="width:52%"></div><div class="legend" id="donutLegend" style="flex:1"></div></div>
-      </section>
-      <section class="card">
-        <h2>Top 10 Store <span>(Pcs)</span></h2>
-        <div class="hbars" id="byStore"></div>
-        <p class="note" id="byStoreNote" style="margin:10px 0 0"></p>
-      </section>
-    </div>
-
-    <div class="stack">
-      <section class="card">
-        <h2>Monthly Sales <span>(Pcs)</span></h2>
-        <div id="monthlyChart"></div>
-        <p class="note" id="monthlyNote" style="margin:10px 0 0"></p>
-      </section>
-      <section class="card">
-        <h2>Sales Trend <span id="trendTitle">— pcs per minggu</span></h2>
-        <div id="dailyChart"></div>
-        <p class="note" id="dailyNote" style="margin:10px 0 0"></p>
-      </section>
-      <section class="card">
-        <h2>Top 10 Account <span>(Pcs)</span></h2>
-        <div class="hbars" id="byChain"></div>
-        <p class="note" id="byChainNote" style="margin:10px 0 0"></p>
-      </section>
-      <section class="card">
-        <h2>Top Products <span>(Pcs)</span></h2>
-        <div id="topProducts"></div>
-      </section>
-    </div>
-
-    <div class="stack">
-      <section class="card">
-        <h2>Sales by SPG <span>(Pcs)</span></h2>
-        <div class="hbars" id="bySpg"></div>
-      </section>
-      <section class="card">
+<section class="card" style="margin-top:12px">
         <h2>Achievement vs Target <span>— Pringles + Kellogg</span></h2>
         <div id="achOverall" style="margin-bottom:12px"></div>
         <div id="achMonthWrap">
@@ -813,8 +774,50 @@ table .num,table td.num{text-align:right}
           <tr><th>SPG</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>
         </table></div>
       </section>
+
+  <main class="grid">
+    <div class="stack">
+<section class="card">
+        <h2>Sales by Product Group <span>(Pcs)</span></h2>
+        <div class="donut-wrap"><div id="donut" style="width:52%"></div><div class="legend" id="donutLegend" style="flex:1"></div></div>
+      </section>
+<section class="card">
+        <h2>Sales by SPG <span>(Pcs)</span></h2>
+        <div class="hbars" id="bySpg"></div>
+      </section>
+    </div>
+
+    <div class="stack">
+<section class="card">
+        <h2>Monthly Sales <span>(Pcs)</span></h2>
+        <div id="monthlyChart"></div>
+        <p class="note" id="monthlyNote" style="margin:10px 0 0"></p>
+      </section>
+<section class="card">
+        <h2>Sales Trend <span id="trendTitle">— pcs per minggu</span></h2>
+        <div id="dailyChart"></div>
+        <p class="note" id="dailyNote" style="margin:10px 0 0"></p>
+      </section>
+    </div>
+
+    <div class="stack">
+<section class="card">
+        <h2>Top 10 Store <span>(Pcs)</span></h2>
+        <div class="hbars" id="byStore"></div>
+        <p class="note" id="byStoreNote" style="margin:10px 0 0"></p>
+      </section>
+<section class="card">
+        <h2>Top 10 Account <span>(Pcs)</span></h2>
+        <div class="hbars" id="byChain"></div>
+        <p class="note" id="byChainNote" style="margin:10px 0 0"></p>
+      </section>
     </div>
   </main>
+
+<section class="card" style="margin-top:12px">
+        <h2>Top Products <span>(Pcs)</span></h2>
+        <div id="topProducts"></div>
+      </section>
 
   <section class="card fd-card">
     <h2>Free Display <span>— Pringles &amp; Kellogg: target vs aktual jumlah display per store</span></h2>
@@ -1985,14 +1988,15 @@ function render(){
     }
     return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3"/></svg>'+delta+"</div>";
   }
+  var achScope=(achC?achC.order.length:0)+" SPG dipilih \u2022 "+selMonths.map(monthName).join(", ")+(f.stores?" \u2022 "+f.stores.length+" toko dipilih":" \u2022 Semua toko")+(f.week?" \u2022 Minggu "+f.week:"");
   var kpis=[
     ["Total SPG", Object.keys(spgSet).length],
     ["Store Coverage", Object.keys(storeSet).length],
     ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
     ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
     ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", kpiTrend(seriesFor("best"),false,pairFor("best"))],
-    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achP"),true,pairFor("achP"))],
-    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
+    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achP"),true,pairFor("achP"))],
+    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
     ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", kpiTrend(seriesFor("share"),true,pairFor("share"))]
   ];
   var KPI_ICON={"Total SPG":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
