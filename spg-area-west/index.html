@@ -515,7 +515,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
 .kpi-spark polyline{filter:drop-shadow(0 2px 1.5px rgba(11,122,75,.45))}
 .kpi-spark .spark-pt{fill:#fff;stroke:#0b7a4b;stroke-width:1.6}
 .kpi-spark .spark-end{fill:#0b7a4b;stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-@media(max-width:560px){.hbar .track{height:13px}}
+@media(max-width:680px){.hbar .track{height:13px}.kpi small{padding-right:40px;min-height:40px}}
 </style>
 </head>
 <body>
@@ -724,7 +724,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
       </div>
       <div class="ms">
         <span class="ms-label">Representative Name</span>
-        <button type="button" class="ms-btn" id="btnSpg" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text">Semua Sales Representative</span><span class="ms-caret" aria-hidden="true">▾</span></button>
+        <button type="button" class="ms-btn" id="btnSpg" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text">Semua Sales Promotion Representative</span><span class="ms-caret" aria-hidden="true">▾</span></button>
         <div class="ms-panel" hidden>
           <div class="ms-actions"><button type="button" data-ms="spg" data-ms-act="all">Pilih semua</button><button type="button" data-ms="spg" data-ms-act="none">Hapus semua</button></div>
           <div class="ms-list" id="msSpg"></div>
@@ -802,9 +802,9 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
           <h3 class="ach-sub">Target &amp; Pencapaian per Bulan</h3>
           <div class="tablewrap"><table id="achMonthTable"></table></div>
         </div>
-        <h3 class="ach-sub" id="achSpgHead">Per Sales Representative per Grup Produk <span>— periode terpilih</span></h3>
+        <h3 class="ach-sub" id="achSpgHead">Per Sales Promotion Representative per Grup Produk <span>— periode terpilih</span></h3>
         <div class="tablewrap"><table id="achTable">
-          <tr><th id="achThRep">Sales Representative</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>
+          <tr><th id="achThRep">Sales Promotion Representative</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>
         </table></div>
       </section>
 
@@ -815,7 +815,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
         <div class="donut-wrap"><div id="donut" style="width:52%"></div><div class="legend" id="donutLegend" style="flex:1"></div></div>
       </section>
 <section class="card">
-        <h2 id="salesByRepTitle">Sales by Sales Representative <span>(Pcs)</span></h2>
+        <h2 id="salesByRepTitle">Sales by Sales Promotion Representative <span>(Pcs)</span></h2>
         <div class="hbars" id="bySpg"></div>
       </section>
     </div>
@@ -857,11 +857,11 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
     <div id="fdSummary"></div>
     <div class="fd-grid">
       <div>
-        <h3 class="ach-sub" id="fdHeadP">Free Display Pringles <span>— per Sales Representative &amp; store</span></h3>
+        <h3 class="ach-sub" id="fdHeadP">Free Display Pringles <span>— per Sales Promotion Representative &amp; store</span></h3>
         <div class="tablewrap"><table class="fd-table" id="fdTableP"></table></div>
       </div>
       <div>
-        <h3 class="ach-sub" id="fdHeadK">Free Display Kellogg <span>— per Sales Representative &amp; store</span></h3>
+        <h3 class="ach-sub" id="fdHeadK">Free Display Kellogg <span>— per Sales Promotion Representative &amp; store</span></h3>
         <div class="tablewrap"><table class="fd-table" id="fdTableK"></table></div>
       </div>
     </div>
@@ -1076,11 +1076,11 @@ var SESSION_KEY="spg_session";
 var EMPLOYEE_SESSION_VERSION=2; /* naikkan untuk memaksa karyawan login ulang; super admin tidak terpengaruh */
 var ADMIN_USERS=[];     /* daftar user terakhir dari server (Panel Admin & "Lihat dashboard") */
 
-function roleLabel(u){ return u.role==="admin"?"Super Admin":"Sales Representative"; }
+function roleLabel(u){ return u.role==="admin"?"Super Admin":"Sales Promotion Representative"; }
 function roleLabelAdmin(u){ return u.role==="admin"?"Super Admin":"SPG"; } /* daftar user di Panel Admin (super-admin) tetap SPG */
 /* Label peran untuk teks bersama karyawan+super-admin: dashboard super-admin = "SPG",
-   tampilan karyawan = "Sales Representative" (Rizki, 19 Des 2026 06:31 WIB). */
-function repNoun(){ var eff=VIEW_USER||SESSION_USER; return (eff&&eff.role==="admin")?"SPG":"Sales Representative"; }
+   tampilan karyawan = "Sales Promotion Representative" (keputusan final Rizki, 19 Des 2026 06:33 WIB). */
+function repNoun(){ var eff=VIEW_USER||SESSION_USER; return (eff&&eff.role==="admin")?"SPG":"Sales Promotion Representative"; }
 function applyRepLabels(){
   var noun=repNoun();
   if(typeof MS!=="undefined"&&MS.spg){ MS.spg.allLabel="Semua "+noun; MS.spg.noun=noun; }
@@ -1809,7 +1809,7 @@ if(btnMapResetEl) btnMapResetEl.addEventListener("click",resetMapView);
    sel[v]!==false berarti tercentang; nilai baru otomatis tercentang. */
 var MS={
   month:{listId:"msMonth",btnId:"btnMonth",values:[],sel:{},allLabel:"Semua Bulan",noun:"bulan",fmt:function(v){return monthName(v)}},
-  spg:{listId:"msSpg",btnId:"btnSpg",values:[],sel:{},allLabel:"Semua Sales Representative",noun:"Sales Representative",fmt:function(v){return v}},
+  spg:{listId:"msSpg",btnId:"btnSpg",values:[],sel:{},allLabel:"Semua Sales Promotion Representative",noun:"Sales Promotion Representative",fmt:function(v){return v}},
   product:{listId:"msProduct",btnId:"btnProduct",values:[],sel:{},allLabel:"Semua Produk",noun:"produk",fmt:function(v){return v}},
   store:{listId:"msStore",btnId:"btnStore",values:[],sel:{},allLabel:"Semua Toko",noun:"toko",fmt:function(v){return v}}
 };
@@ -2048,7 +2048,7 @@ function render(){
     ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
     ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", kpiTrend(seriesFor("share"),true,pairFor("share"))]
   ];
-  var KPI_ICON={"Total SPG":"👥","Total Sales Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
+  var KPI_ICON={"Total SPG":"👥","Total Sales Promotion Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
   document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
