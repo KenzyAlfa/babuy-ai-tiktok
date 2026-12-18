@@ -3786,9 +3786,15 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     return true;
   }
   var wasGated=false;
+  function inNativeApp(){
+    /* Gerbang versi hanya untuk APK. Di browser biasa tidak ada sinyal
+       versi native — itu BUKAN versi lama, jangan dikunci (bug lock
+       website 19 Des 2026: karyawan terkunci banner update di browser). */
+    return !!window.AndroidApp||/DashboardKaryawan\//.test(navigator.userAgent);
+  }
   function applyGate(){
     var u=window.SESSION_USER;
-    var gated=!!u&&u.role!=='admin'&&!versionOk(nativeVersion());
+    var gated=!!u&&u.role!=='admin'&&inNativeApp()&&!versionOk(nativeVersion());
     window.__UPDATE_GATE_LOCKED=gated;
     var banner=document.getElementById('updateGateBanner');
     if(banner){
