@@ -415,7 +415,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chart-tip .tp-pct{display:block;font-size:14px;font-weight:700;color:#063d2e}
 .chart-tip .tp-pcs{display:block;font-size:12px;color:#5b6b63}
 .chart-tip.on{opacity:1}
-[data-tip]{cursor:pointer}circle[data-seg]{transition:stroke-width .25s ease,filter .25s ease}circle[data-seg].seg-on{stroke-width:34;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
+[data-tip]{cursor:pointer}circle[data-seg]{transition:stroke-width .25s ease,filter .25s ease}circle[data-seg].seg-on{stroke-width:38px !important;filter:drop-shadow(0 3px 4px rgba(0,0,0,.35))}
 
 .chart-tip{min-width:118px;text-align:left}
 .chart-tip b,.chart-tip .tp-pct,.chart-tip .tp-pcs{display:block;text-align:left}
@@ -2000,7 +2000,7 @@ function render(){
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
  function show(t,x,y){tip.innerHTML='<b></b><span class="tp-pct"></span><span class="tp-pcs"></span>';tip.querySelector('b').textContent=t.split('|')[0];tip.querySelector('.tp-pct').textContent=t.split('|')[1];tip.querySelector('.tp-pcs').textContent=t.split('|')[2];tip.classList.add('on');var w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';tip.style.top=Math.max(6,y-38)+'px'}
- function lift(n){document.querySelectorAll('circle.seg-on').forEach(function(c){c.classList.remove('seg-on')});if(n&&n.dataset.seg){document.querySelectorAll('circle[data-seg]').forEach(function(c){if(c.dataset.seg===n.dataset.seg)c.classList.add('seg-on')})}}
+ function lift(n){document.querySelectorAll('circle.seg-on').forEach(function(c){c.classList.remove('seg-on');c.style.strokeWidth='';c.style.filter=''});if(n&&n.dataset.seg){document.querySelectorAll('circle[data-seg]').forEach(function(c){if(c.dataset.seg===n.dataset.seg){c.classList.add('seg-on');c.style.strokeWidth='38px';c.style.filter='drop-shadow(0 4px 5px rgba(0,0,0,.4))'}})}}
  function hide(){tip.classList.remove('on');lift(null)}
  el.addEventListener('mousemove',function(e){var n=e.target.closest?e.target.closest('[data-tip]'):null;n?(show(n.dataset.tip,e.clientX,e.clientY),lift(n)):hide()});
  el.addEventListener('mouseleave',hide);
@@ -2011,7 +2011,7 @@ function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBoun
     var tip=p[0]+'|'+pct(v/totP*100)+'|'+fmt(v)+' pcs';var tipT=p[0]+' — '+fmt(v)+' pcs ('+pct(v/totP*100)+')';
     segs+='<circle cx="70" cy="70" r="52" fill="none" stroke="'+p[1]+'" stroke-width="26" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)" data-seg="'+esc(p[0])+'" data-tip="'+esc(tip)+'"></circle>';
     off+=frac*circ;});
-  bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="0 0 140 140">'+segs+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg>';
+  bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="-8 -8 156 156">'+segs+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg>';
   document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){var tip=p[0]+'|'+pct(byProd[p[0]]/totP*100)+'|'+fmt(byProd[p[0]])+' pcs';var tipT=p[0]+' — '+fmt(byProd[p[0]])+' pcs ('+pct(byProd[p[0]]/totP*100)+')';return '<div data-seg="'+esc(p[0])+'" data-tip="'+esc(tip)+'"><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
   var storeAgg=aggBy(rows,3);
   barList("byStore", storeAgg.slice(0,10), "alt");
