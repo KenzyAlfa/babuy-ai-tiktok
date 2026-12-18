@@ -601,15 +601,15 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
 <div class="modal-gate" id="adminModal" hidden>
   <div class="modal-card">
     <div class="modal-head"><h2>Panel Admin</h2><button type="button" class="modal-close" data-close="adminModal" aria-label="Tutup panel admin">✕</button></div>
-    <p class="sub" style="margin:0 0 14px">Semua akun tersimpan di server dan berlaku di semua perangkat. Daftarkan Sales Representative baru lewat formulir di bawah, atau kelola pengguna yang sudah terdaftar.</p>
-    <h3 style="margin:0 0 8px;font-size:16px">Daftarkan Sales Representative baru</h3>
+    <p class="sub" style="margin:0 0 14px">Semua akun tersimpan di server dan berlaku di semua perangkat. Daftarkan SPG baru lewat formulir di bawah, atau kelola pengguna yang sudah terdaftar.</p>
+    <h3 style="margin:0 0 8px;font-size:16px">Daftarkan SPG baru</h3>
     <form id="createUserForm">
       <label class="field">ID User<input id="cuId" type="text" autocomplete="off" placeholder="ID untuk login" required></label>
       <label class="field">Nama lengkap<input id="cuName" type="text" autocomplete="off" placeholder="Harus sama persis dengan nama Representative di laporan" required></label>
-      <label class="field">PIN awal<input id="cuPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="PIN awal untuk Sales Representative ini" required></label>
+      <label class="field">PIN awal<input id="cuPin" type="password" inputmode="numeric" autocomplete="new-password" placeholder="PIN awal untuk SPG ini" required></label>
       <p class="msg-err" id="cuErr" hidden></p>
       <p class="msg-ok" id="cuOk" hidden></p>
-      <button type="submit" class="btn" style="width:100%;min-height:42px">Daftarkan Sales Representative</button>
+      <button type="submit" class="btn" style="width:100%;min-height:42px">Daftarkan SPG</button>
     </form>
     <p class="login-note" style="margin:10px 0 16px">Akun baru langsung tersimpan di server dan bisa dipakai login dari perangkat mana pun.</p>
     <h3 style="margin:0 0 8px;font-size:16px">Pengguna terdaftar</h3>
@@ -644,7 +644,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
       <div class="gps-list" id="gpsList"></div>
     </div>
     <div class="gps-hist-controls">
-      <select id="gpsHistRep" aria-label="Pilih Sales Representative riwayat GPS"><option value="" selected>Pilih nama</option></select>
+      <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"><option value="" selected>Pilih nama</option></select>
       <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
       <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
       <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
@@ -804,7 +804,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
         </div>
         <h3 class="ach-sub" id="achSpgHead">Per Sales Representative per Grup Produk <span>— periode terpilih</span></h3>
         <div class="tablewrap"><table id="achTable">
-          <tr><th>Sales Representative</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>
+          <tr><th id="achThRep">Sales Representative</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>
         </table></div>
       </section>
 
@@ -815,7 +815,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
         <div class="donut-wrap"><div id="donut" style="width:52%"></div><div class="legend" id="donutLegend" style="flex:1"></div></div>
       </section>
 <section class="card">
-        <h2>Sales by Sales Representative <span>(Pcs)</span></h2>
+        <h2 id="salesByRepTitle">Sales by Sales Representative <span>(Pcs)</span></h2>
         <div class="hbars" id="bySpg"></div>
       </section>
     </div>
@@ -857,11 +857,11 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
     <div id="fdSummary"></div>
     <div class="fd-grid">
       <div>
-        <h3 class="ach-sub">Free Display Pringles <span>— per Sales Representative &amp; store</span></h3>
+        <h3 class="ach-sub" id="fdHeadP">Free Display Pringles <span>— per Sales Representative &amp; store</span></h3>
         <div class="tablewrap"><table class="fd-table" id="fdTableP"></table></div>
       </div>
       <div>
-        <h3 class="ach-sub">Free Display Kellogg <span>— per Sales Representative &amp; store</span></h3>
+        <h3 class="ach-sub" id="fdHeadK">Free Display Kellogg <span>— per Sales Representative &amp; store</span></h3>
         <div class="tablewrap"><table class="fd-table" id="fdTableK"></table></div>
       </div>
     </div>
@@ -1077,6 +1077,20 @@ var EMPLOYEE_SESSION_VERSION=2; /* naikkan untuk memaksa karyawan login ulang; s
 var ADMIN_USERS=[];     /* daftar user terakhir dari server (Panel Admin & "Lihat dashboard") */
 
 function roleLabel(u){ return u.role==="admin"?"Super Admin":"Sales Representative"; }
+function roleLabelAdmin(u){ return u.role==="admin"?"Super Admin":"SPG"; } /* daftar user di Panel Admin (super-admin) tetap SPG */
+/* Label peran untuk teks bersama karyawan+super-admin: dashboard super-admin = "SPG",
+   tampilan karyawan = "Sales Representative" (Rizki, 19 Des 2026 06:31 WIB). */
+function repNoun(){ var eff=VIEW_USER||SESSION_USER; return (eff&&eff.role==="admin")?"SPG":"Sales Representative"; }
+function applyRepLabels(){
+  var noun=repNoun();
+  if(typeof MS!=="undefined"&&MS.spg){ MS.spg.allLabel="Semua "+noun; MS.spg.noun=noun; }
+  var el;
+  el=document.getElementById("achSpgHead"); if(el) el.innerHTML="Per "+noun+" per Grup Produk <span>— periode terpilih</span>";
+  el=document.getElementById("achThRep"); if(el) el.textContent=noun;
+  el=document.getElementById("salesByRepTitle"); if(el) el.innerHTML="Sales by "+noun+" <span>(Pcs)</span>";
+  el=document.getElementById("fdHeadP"); if(el) el.innerHTML="Free Display Pringles <span>— per "+noun+" &amp; store</span>";
+  el=document.getElementById("fdHeadK"); if(el) el.innerHTML="Free Display Kellogg <span>— per "+noun+" &amp; store</span>";
+}
 function saveSession(){
   try{
     if(SESSION_USER) localStorage.setItem(SESSION_KEY,JSON.stringify(SESSION_USER));
@@ -1186,6 +1200,7 @@ function applyScope(){
   if(!VIEW_USER) VIEW_USER=SESSION_USER;
   var eff=VIEW_USER;
   LOCK_SPG=(eff&&eff.role==="spg")?eff.name:null;
+  applyRepLabels();
   if(typeof MS!=="undefined"&&typeof renderMsList==="function") renderMsList("spg");
   var btn=document.getElementById("btnSpg");
   if(btn) btn.disabled=!!LOCK_SPG;
@@ -1260,7 +1275,7 @@ function buildAdminList(){
     box.innerHTML=users.map(function(u,i){
       var isSelf=SESSION_USER&&u.id===SESSION_USER.id;
       return '<div class="admin-user">'
-        +'<div class="admin-user-head"><span><b>'+esc(u.name)+'</b> <span class="role">ID: '+esc(u.id)+' • '+roleLabel(u)+'</span></span>'
+        +'<div class="admin-user-head"><span><b>'+esc(u.name)+'</b> <span class="role">ID: '+esc(u.id)+' • '+roleLabelAdmin(u)+'</span></span>'
         +'<span style="display:flex;gap:6px;flex-wrap:wrap">'
         +(isSelf?"":'<button type="button" class="btn secondary" data-impersonate="'+esc(u.id)+'">Lihat dashboard</button>')
         +'<button type="button" class="btn secondary" data-reset="'+i+'">Reset PIN</button>'
@@ -1436,16 +1451,16 @@ function initAuth(){
     var err=document.getElementById("cuErr"), ok=document.getElementById("cuOk");
     var btn=cuForm.querySelector("button[type=submit]");
     err.hidden=true; ok.hidden=true;
-    function cfail(m){ err.textContent=m; err.hidden=false; if(btn){ btn.disabled=false; btn.textContent="Daftarkan Sales Representative"; } }
+    function cfail(m){ err.textContent=m; err.hidden=false; if(btn){ btn.disabled=false; btn.textContent="Daftarkan SPG"; } }
     if(!cid||!cname){ cfail("Isi ID User dan nama lengkap dulu."); return; }
     if(cpin.length<3){ cfail("PIN awal terlalu pendek — pakai minimal 3 karakter."); return; }
     if(btn){ btn.disabled=true; btn.textContent="Mendaftarkan…"; }
     sha256Hex(cpin).then(function(h){
       return sbRpc("admin_create_user",{p_admin_id:SESSION_USER.id,p_admin_hash:SESSION_USER.hash,p_id:cid,p_name:cname,p_pin_hash:h,p_role:"spg"});
     }).then(function(okRes){
-      if(btn){ btn.disabled=false; btn.textContent="Daftarkan Sales Representative"; }
+      if(btn){ btn.disabled=false; btn.textContent="Daftarkan SPG"; }
       if(okRes!==true){ cfail("Pendaftaran ditolak server — ID \""+cid+"\" mungkin sudah dipakai. Coba ID lain."); return; }
-      ok.textContent="Sales Representative baru terdaftar di server: "+cname+" (ID: "+cid+"). Akun ini sudah bisa dipakai login dari perangkat mana pun dengan PIN awal yang barusan dibuat.";
+      ok.textContent="SPG baru terdaftar di server: "+cname+" (ID: "+cid+"). Akun ini sudah bisa dipakai login dari perangkat mana pun dengan PIN awal yang barusan dibuat.";
       ok.hidden=false;
       cuForm.reset();
       buildAdminList();
@@ -1765,7 +1780,7 @@ function renderMap(rows){
   listEl.innerHTML=geoNames.map(function(n,i){
     var g=STORE_GEO[n], a=agg[n];
     var spgs=Object.keys(a.spg).sort().join(", ");
-    return '<button type="button" class="store-row" data-i="'+i+'"><span class="pin-num">'+(i+1)+'</span><span class="store-info"><b>'+esc(n)+'</b><small>'+esc(g.addr)+", "+esc(g.city)+'</small><small>Sales Representative: '+esc(spgs)+'</small></span><span class="store-pcs"><b>'+fmt(a.pcs)+'</b><small>pcs</small></span></button>';
+    return '<button type="button" class="store-row" data-i="'+i+'"><span class="pin-num">'+(i+1)+'</span><span class="store-info"><b>'+esc(n)+'</b><small>'+esc(g.addr)+", "+esc(g.city)+'</small><small>'+repNoun()+': '+esc(spgs)+'</small></span><span class="store-pcs"><b>'+fmt(a.pcs)+'</b><small>pcs</small></span></button>';
   }).join("")||'<p class="note" style="margin:0">Tidak ada store untuk filter ini.</p>';
   listEl.querySelectorAll(".store-row").forEach(function(row){
     row.addEventListener("click",function(){
@@ -2022,9 +2037,9 @@ function render(){
     }
     return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-end" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+"</div>";
   }
-  var achScope=(achC?achC.order.length:0)+" Sales Representative dipilih \u2022 "+selMonths.map(monthName).join(", ")+(f.stores?" \u2022 "+f.stores.length+" toko dipilih":" \u2022 Semua toko")+(f.week?" \u2022 Minggu "+f.week:"");
+  var achScope=(achC?achC.order.length:0)+" "+repNoun()+" dipilih \u2022 "+selMonths.map(monthName).join(", ")+(f.stores?" \u2022 "+f.stores.length+" toko dipilih":" \u2022 Semua toko")+(f.week?" \u2022 Minggu "+f.week:"");
   var kpis=[
-    ["Total Sales Representative", Object.keys(spgSet).length],
+    ["Total "+repNoun(), Object.keys(spgSet).length],
     ["Store Coverage", Object.keys(storeSet).length],
     ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
     ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
@@ -2033,7 +2048,7 @@ function render(){
     ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
     ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", kpiTrend(seriesFor("share"),true,pairFor("share"))]
   ];
-  var KPI_ICON={"Total Sales Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
+  var KPI_ICON={"Total SPG":"👥","Total Sales Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
   document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
@@ -2164,7 +2179,7 @@ function renderAch(f){
   var mWrap=document.getElementById("achMonthWrap"), mTbl=document.getElementById("achMonthTable"), spgHead=document.getElementById("achSpgHead");
   tbl.style.display=""; mWrap.style.display=""; spgHead.style.display="";
   var c=achCalc();
-  var spgHeadRow='<tr><th>Sales Representative</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>';
+  var spgHeadRow='<tr><th>'+repNoun()+'</th><th>Grup Produk</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Ach.</th><th style="min-width:100px"></th></tr>';
   if(!c||!c.order.length){
     box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement:</strong> — dari target — pcs</span><b>—</b></div>'
       +'<div class="achdetail"><div>Pringles: —</div><div>Kellogg: —</div><div>Tertinggi: —</div></div>';
@@ -2238,7 +2253,7 @@ function fdCalc(){
 function fdBar(p){var bc=p>=80?"":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div>'}
 function fdTableRows(b){
   if(!b||!b.rows.length) return "";
-  var html='<tr><th>Sales Representative</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:90px"></th></tr>';
+  var html='<tr><th>'+repNoun()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:90px"></th></tr>';
   b.spgOrder.forEach(function(spg){
     var rows=b.rows.filter(function(r){return r.spg===spg});
     rows.forEach(function(r,i){
@@ -2269,7 +2284,7 @@ function renderFd(f){
     return '<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>'+name+':</strong> '+fmt(b.tot.a)+' dari target '+fmt(b.tot.t)+' display</span><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></div>'+fdBar(p)+'</div>';
   }
   var mLbl=c.monthIds.length===1?monthName(c.monthIds[0]):c.monthIds.map(function(id){return monthName(id)}).join(" + ");
-  sum.innerHTML='<p class="note" style="margin:0 0 8px">Periode data free display: <strong>'+esc(mLbl)+'</strong> — mengikuti filter Bulan, Sales Representative, Store &amp; Grup Produk di atas.</p><div class="fd-sum">'+sumLine("Free Display Pringles",c.P)+sumLine("Free Display Kellogg",c.K)+'</div>';
+  sum.innerHTML='<p class="note" style="margin:0 0 8px">Periode data free display: <strong>'+esc(mLbl)+'</strong> — mengikuti filter Bulan, '+repNoun()+', Store &amp; Grup Produk di atas.</p><div class="fd-sum">'+sumLine("Free Display Pringles",c.P)+sumLine("Free Display Kellogg",c.K)+'</div>';
   tP.innerHTML=!c.P?'<tr><td class="note" colspan="6">Grup Pringles tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.P)||'<tr><td class="note" colspan="6">Tidak ada data free display Pringles untuk filter ini.</td></tr>');
   tK.innerHTML=!c.K?'<tr><td class="note" colspan="6">Grup Kellogg tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.K)||'<tr><td class="note" colspan="6">Tidak ada data free display Kellogg untuk filter ini.</td></tr>');
   note.textContent=baseNote;
@@ -2986,10 +3001,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       +'<tr><td colspan="3">Hari Tgl : '+escHtml(dateLabel)+'</td></tr>'
       +'<tr><td colspan="3">TL : Rizki Ramadhany</td></tr>'
       +'<tr><td colspan="3">Region : Area West</td></tr>'
-      +'<tr><td colspan="3">Jumlah Sales Representative : '+present+'/'+total+' = '+pct(present)+'%</td></tr>'
-      +'<tr><td colspan="3">Jumlah Sales Representative On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
+      +'<tr><td colspan="3">Jumlah SPG : '+present+'/'+total+' = '+pct(present)+'%</td></tr>'
+      +'<tr><td colspan="3">Jumlah SPG On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
       +'<tr><td colspan="3">Reason : '+vacant+' Vacant, '+onDuty+' On Duty, '+cOff+' Off, '+cEo+' EO, '+cIzin+' Izin, '+cSkd+' SKD, '+cCuti+' Cuti</td></tr>'
-      +'<tr class="lp-head"><th style="width:34%">Nama Sales Representative</th><th style="width:44%">Toko</th><th style="width:22%">Duty</th></tr>';
+      +'<tr class="lp-head"><th style="width:34%">Nama SPG</th><th style="width:44%">Toko</th><th style="width:22%">Duty</th></tr>';
     if(!rows.length)html+='<tr><td colspan="3">Centang minimal satu nama pada filter Representative Name untuk melihat Live PJP.</td></tr>';
     rows.forEach(function(r){
       var sh=norm(r.shift);
