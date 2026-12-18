@@ -484,6 +484,39 @@ table .num,table td.num{text-align:right}
 .login-card{box-shadow:0 18px 48px rgba(0,20,80,.16)}
 @media(max-width:680px){.kpis{grid-template-columns:repeat(2,1fr);gap:10px}.kpi b{font-size:21px}.brand-strip{gap:6px}.user-actions .btn{flex:1;justify-content:center;white-space:nowrap;font-size:13px;padding:7px 10px}}
 </style>
+<style id="chart-3d-20261219">
+/* ===== Chart 3D (19 Des 2026): murni CSS/SVG, tanpa library. Data & logika tidak berubah. ===== */
+.hbars{gap:11px}
+.hbar .row{margin-bottom:9px}
+.hbar .track{height:15px;overflow:visible;margin-right:6px;border-radius:3px;background:linear-gradient(180deg,#e6e3d0,#f4f2e6);box-shadow:inset 0 2px 4px rgba(60,55,30,.30),inset 0 -1px 0 #fff}
+.hbar .fill{position:relative;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),var(--brown);box-shadow:0 3px 5px rgba(60,40,20,.28);transition:filter .15s ease}
+.hbar.alt .fill{background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),var(--brown2)}
+.hbar.olive .fill{background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),var(--olive-d)}
+.hbar:hover .fill{filter:brightness(1.09)}
+.achbar{height:11px;overflow:visible;margin:6px 6px 2px 0;border-radius:3px;background:linear-gradient(180deg,#e6e3d0,#f4f2e6);box-shadow:inset 0 2px 4px rgba(60,55,30,.30),inset 0 -1px 0 #fff}
+.achbar i{position:relative;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),var(--olive-d);box-shadow:0 2px 4px rgba(40,45,25,.28)}
+.achbar i.low{background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),#d8a03c}
+.achbar i.under{background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),var(--red)}
+.kpi-bar{height:8px;overflow:visible;margin:13px 6px 5px 0;background:linear-gradient(180deg,#d5e1ec,#eef3f8);box-shadow:inset 0 2px 3px rgba(18,35,58,.28),inset 0 -1px 0 #fff}
+.kpi-bar i{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 45%,rgba(0,0,0,.16)),#e8a13a;box-shadow:0 2px 4px rgba(90,55,10,.30)}
+.kpi-bar i.low{background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 45%,rgba(0,0,0,.16)),#d23b2e}
+.kpi-bar i.full{background:linear-gradient(180deg,rgba(255,255,255,.45),rgba(255,255,255,0) 45%,rgba(0,0,0,.16)),#0b7a4b}
+/* Sisi atas (lebih terang) & sisi ujung (lebih gelap) untuk semua bar horizontal */
+.hbar .fill::before,.achbar i::before,.kpi-bar i::before{content:"";position:absolute;left:0;top:-5px;width:100%;height:5px;background:inherit;filter:brightness(1.38);transform:skewX(-45deg);transform-origin:0 100%;border-radius:1px}
+.hbar .fill::after,.achbar i::after,.kpi-bar i::after{content:"";position:absolute;top:0;right:calc(-1*min(5px,100%));width:min(5px,100%);height:100%;background:inherit;filter:brightness(.66);transform:skewY(-45deg);transform-origin:0 100%}
+/* Pie 3D: hover membesarkan permukaan atas saja, dinding kedalaman tetap */
+circle.seg-top{transition:stroke-width .25s ease,filter .25s ease}
+circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px rgba(0,0,0,.40))}
+.legend i,.tp-head i{box-shadow:inset -2px -2px 3px rgba(0,0,0,.35),inset 2px 2px 3px rgba(255,255,255,.50),0 2px 3px rgba(0,0,0,.25)}
+/* Bar vertikal SVG 3D + sparkline area */
+.bar3d{transition:filter .15s ease}
+.bar3d:hover{filter:brightness(1.08) drop-shadow(0 3px 3px rgba(0,0,0,.28))}
+.kpi-spark .spark-area{fill:rgba(11,122,75,.16);stroke:none}
+.kpi-spark polyline{filter:drop-shadow(0 2px 1.5px rgba(11,122,75,.45))}
+.kpi-spark .spark-pt{fill:#fff;stroke:#0b7a4b;stroke-width:1.6}
+.kpi-spark .spark-end{fill:#0b7a4b;stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+@media(max-width:560px){.hbar .track{height:13px}}
+</style>
 </head>
 <body>
 <div class="login-gate" id="loginGate">
@@ -1980,13 +2013,14 @@ function render(){
     var v=vals.filter(function(x){return isFinite(x)}); if(!v.length) return "";
     var min=Math.min.apply(null,v), max=Math.max.apply(null,v), range=(max-min)||1, W=120, H=30;
     var pts=v.map(function(x,i){return [(v.length===1?W/2:i/(v.length-1)*(W-8)+4), H-4-((x-min)/range)*(H-9)]});
-    var line=v.length>1?'<polyline points="'+pts.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ")+'"/>':"";
     var last=pts[pts.length-1], delta="";
+    var linePts=pts.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
+    var line=v.length>1?'<polygon class="spark-area" points="'+pts[0][0].toFixed(1)+","+(H-2)+" "+linePts+" "+last[0].toFixed(1)+","+(H-2)+'"/><polyline points="'+linePts+'"/>'+pts.map(function(q){return '<circle class="spark-pt" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="2.2"/>'}).join(""):"";
     if(pair){ var prev=pair[0], cur=pair[1];
       if(points){ var d=cur-prev; delta='<span class="kpi-delta '+(d>0.05?"up":d<-0.05?"down":"")+'">'+(d>0.05?"▲ ":d<-0.05?"▼ ":"")+pct(Math.abs(d))+" poin"+momLabel+"</span>"; }
       else if(prev){ var d2=(cur/prev-1)*100; delta='<span class="kpi-delta '+(d2>0.05?"up":d2<-0.05?"down":"")+'">'+(d2>0.05?"▲ ":d2<-0.05?"▼ ":"")+pct(Math.abs(d2))+momLabel+"</span>"; }
     }
-    return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3"/></svg>'+delta+"</div>";
+    return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-end" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+"</div>";
   }
   var achScope=(achC?achC.order.length:0)+" SPG dipilih \u2022 "+selMonths.map(monthName).join(", ")+(f.stores?" \u2022 "+f.stores.length+" toko dipilih":" \u2022 Semua toko")+(f.week?" \u2022 Minggu "+f.week:"");
   var kpis=[
@@ -2004,18 +2038,21 @@ function render(){
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
  function show(t,x,y){tip.innerHTML='<b></b><span class="tp-pct"></span><span class="tp-pcs"></span>';tip.querySelector('b').textContent=t.split('|')[0];tip.querySelector('.tp-pct').textContent=t.split('|')[1];tip.querySelector('.tp-pcs').textContent=t.split('|')[2];tip.classList.add('on');var w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';tip.style.top=Math.max(6,y-38)+'px'}
- function lift(n){document.querySelectorAll('circle.seg-on').forEach(function(c){c.classList.remove('seg-on');c.style.strokeWidth='';c.style.filter=''});if(n&&n.dataset.seg){document.querySelectorAll('circle[data-seg]').forEach(function(c){if(c.dataset.seg===n.dataset.seg){c.classList.add('seg-on');c.style.strokeWidth='80px';c.style.filter='drop-shadow(0 4px 5px rgba(0,0,0,.4))'}})}}
+ function lift(n){document.querySelectorAll('circle.seg-top.seg-on').forEach(function(c){c.classList.remove('seg-on');c.style.strokeWidth='';c.style.filter=''});if(n&&n.dataset.seg){document.querySelectorAll('circle.seg-top[data-seg]').forEach(function(c){if(c.dataset.seg===n.dataset.seg){c.classList.add('seg-on');c.style.strokeWidth='80px';c.style.filter='drop-shadow(0 5px 5px rgba(0,0,0,.4))'}})}}
  function hide(){tip.classList.remove('on');lift(null)}
  el.addEventListener('mousemove',function(e){var n=e.target.closest?e.target.closest('[data-tip]'):null;n?(show(n.dataset.tip,e.clientX,e.clientY),lift(n)):hide()});
  el.addEventListener('mouseleave',hide);
  el.addEventListener('click',function(e){var n=e.target.closest?e.target.closest('[data-tip]'):null;n?(show(n.dataset.tip,e.clientX,e.clientY),lift(n)):hide()});}
   var byProd={}; rows.forEach(function(r){byProd[r[2]]=(byProd[r[2]]||0)+r[5]});
-  var totP=Math.max(1,total), circ=2*Math.PI*35, off=0, segs="";
-  GROUPS.forEach(function(p){var v=byProd[p[0]]||0; if(!v)return; var frac=v/totP;
-    var tip=p[0]+'|'+pct(v/totP*100)+'|'+fmt(v)+' pcs';var tipT=p[0]+' — '+fmt(v)+' pcs ('+pct(v/totP*100)+')';
-    segs+='<circle cx="70" cy="70" r="35" fill="none" stroke="'+p[1]+'" stroke-width="70" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)" data-seg="'+esc(p[0])+'" data-tip="'+esc(tip)+'"></circle>';
-    off+=frac*circ;});
-  bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="-8 -8 156 156">'+segs+'</svg>';
+  var totP=Math.max(1,total), circ=2*Math.PI*35, segs="";
+  function shade3d(hex,f){var n=parseInt(hex.slice(1),16);return "rgb("+Math.min(255,Math.round((n>>16&255)*f))+","+Math.min(255,Math.round((n>>8&255)*f))+","+Math.min(255,Math.round((n&255)*f))+")"}
+  /* Pie 3D penuh (bukan donut): dinding kedalaman = salinan segmen digeser ke bawah
+     dengan warna lebih gelap; permukaan atas dimiringkan scaleY. Tooltip/legend/hover sama. */
+  for(var dy=14;dy>=0;dy-=2){var off=0;GROUPS.forEach(function(p){var v=byProd[p[0]]||0; if(!v)return; var frac=v/totP;
+    var tip=p[0]+'|'+pct(v/totP*100)+'|'+fmt(v)+' pcs';
+    segs+='<circle class="'+(dy===0?"seg-top":"seg-depth")+'" cx="70" cy="'+(70+dy)+'" r="35" fill="none" stroke="'+(dy===0?p[1]:shade3d(p[1],0.58))+'" stroke-width="70" stroke-dasharray="'+Math.max(1.2,frac*circ-1.5)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 '+(70+dy)+')" data-seg="'+esc(p[0])+'" data-tip="'+esc(tip)+'"></circle>';
+    off+=frac*circ;});}
+  bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="-10 -4 160 150" role="img" aria-label="Grafik pie 3D penjualan per grup produk"><ellipse cx="70" cy="136" rx="60" ry="7.5" fill="rgba(30,35,25,.20)"/><g transform="translate(70 64) scale(1 .84) translate(-70 -70)">'+segs+'<ellipse cx="46" cy="38" rx="30" ry="13" fill="rgba(255,255,255,.09)" transform="rotate(-24 46 38)" pointer-events="none"/></g></svg>';
   document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){var tip=p[0]+'|'+pct(byProd[p[0]]/totP*100)+'|'+fmt(byProd[p[0]])+' pcs';var tipT=p[0]+' — '+fmt(byProd[p[0]])+' pcs ('+pct(byProd[p[0]]/totP*100)+')';return '<div data-seg="'+esc(p[0])+'" data-tip="'+esc(tip)+'"><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
   var storeAgg=aggBy(rows,3);
   barList("byStore", storeAgg.slice(0,10), "alt");
@@ -2074,32 +2111,49 @@ function renderTrend(f,dayAgg){
   }
 }
 function barChart(items,alwaysLabel,aria){
-  var W=640,H=230,pl=6,pr=6,pt=38,pb=26, iw=W-pl-pr, ih=H-pt-pb;
+  var W=640,H=230,pl=6,pr=16,pt=38,pb=26, iw=W-pl-pr, ih=H-pt-pb;
   var maxV=Math.max.apply(null,items.map(function(x){return x.value}).concat([1]))*1.12;
-  var bw=iw/Math.max(1,items.length), bars="";
+  var bw=iw/Math.max(1,items.length), bars="", grid="";
+  for(var gi=1;gi<=3;gi++){var gy=pt+ih-ih*gi/4;grid+='<line x1="'+pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pr+8)+'" y2="'+gy.toFixed(1)+'" stroke="#e7e3d0" stroke-dasharray="3 4"/>'}
+  var floor='<polygon points="'+pl+','+(pt+ih)+' '+(W-pr)+','+(pt+ih)+' '+(W-pr+8)+','+(pt+ih-6)+' '+(pl+8)+','+(pt+ih-6)+'" fill="#e9e5d2"/>';
   items.forEach(function(x,i){
     var bh=x.value/maxV*ih, bx=pl+i*bw+bw*0.18, w=bw*0.64, y=pt+ih-bh;
-    bars+='<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="2" fill="#a9bd7f"><title>'+esc(x.title)+'</title></rect>';
-    if(x.value>0) bars+='<text class="vlabel" x="'+(bx+w/2).toFixed(1)+'" y="'+(y-4-(i%2?13:0))+'" text-anchor="middle">'+fmt(x.value)+'</text>';
+    var dx=Math.min(7,Math.max(2.5,w*0.32)), dy=dx*0.72;
+    if(bh>0.6){
+      bars+='<g class="bar3d"><title>'+esc(x.title)+'</title>'
+        +'<polygon points="'+(bx+w).toFixed(1)+','+y.toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(pt+ih-dy).toFixed(1)+' '+(bx+w).toFixed(1)+','+(pt+ih)+'" fill="#7f9a55"/>'
+        +'<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="url(#barGradOlive)"/>'
+        +'<polygon points="'+bx.toFixed(1)+','+y.toFixed(1)+' '+(bx+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w).toFixed(1)+','+y.toFixed(1)+'" fill="#c9dcab"/></g>';
+    }
+    if(x.value>0) bars+='<text class="vlabel" x="'+(bx+w/2+dx/2).toFixed(1)+'" y="'+(y-dy-4-(i%2?13:0)).toFixed(1)+'" text-anchor="middle">'+fmt(x.value)+'</text>';
     bars+='<text class="axis" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(x.label)+'</text>';
   });
-  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(aria)+'"><line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/>'+bars+'</svg>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(aria)+'"><defs><linearGradient id="barGradOlive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfd39b"/><stop offset=".45" stop-color="#a9bd7f"/><stop offset="1" stop-color="#8fa865"/></linearGradient></defs>'+grid+floor+bars+'<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/></svg>';
 }
 function monthlyChart(mt,selected){
   if(!mt.length) return '<p class="note">Tidak ada data.</p>';
-  var W=640,H=240,pl=10,pr=10,pt=40,pb=26, iw=W-pl-pr, ih=H-pt-pb;
+  var W=640,H=240,pl=10,pr=22,pt=40,pb=26, iw=W-pl-pr, ih=H-pt-pb;
   var maxV=Math.max.apply(null,mt.map(function(x){return x[1]}).concat([1]))*1.12;
-  var bw=iw/mt.length, bars="";
+  var bw=iw/mt.length, bars="", grid="";
+  for(var gi=1;gi<=3;gi++){var gy=pt+ih-ih*gi/4;grid+='<line x1="'+pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pr+11)+'" y2="'+gy.toFixed(1)+'" stroke="#e7e3d0" stroke-dasharray="3 4"/>'}
+  var floor='<polygon points="'+pl+','+(pt+ih)+' '+(W-pr)+','+(pt+ih)+' '+(W-pr+11)+','+(pt+ih-8)+' '+(pl+11)+','+(pt+ih-8)+'" fill="#e9e5d2"/>';
   mt.forEach(function(x,i){
     var bh=x[1]/maxV*ih, bx=pl+i*bw+bw*0.26, w=bw*0.48, y=pt+ih-bh;
-    var fill=(!selected||selected.indexOf(x[0])>=0)?"#7a4636":"#cbb49f";
-    bars+='<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+bh.toFixed(1)+'" rx="3" fill="'+fill+'"><title>'+monthName(x[0])+': '+fmt(x[1])+' pcs</title></rect>';
+    var sel=(!selected||selected.indexOf(x[0])>=0);
+    var grad=sel?"url(#barGradBrown)":"url(#barGradPale)", topC=sel?"#b08268":"#e6d6c3", sideC=sel?"#57301f":"#a98f73";
+    var dx=11, dy=8;
+    if(bh>0.6){
+      bars+='<g class="bar3d"><title>'+monthName(x[0])+': '+fmt(x[1])+' pcs</title>'
+        +'<polygon points="'+(bx+w).toFixed(1)+','+y.toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(pt+ih-dy).toFixed(1)+' '+(bx+w).toFixed(1)+','+(pt+ih)+'" fill="'+sideC+'"/>'
+        +'<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="'+grad+'"/>'
+        +'<polygon points="'+bx.toFixed(1)+','+y.toFixed(1)+' '+(bx+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w).toFixed(1)+','+y.toFixed(1)+'" fill="'+topC+'"/></g>';
+    }
     if(i>0&&mt[i-1][1]>0){var c=(x[1]-mt[i-1][1])/mt[i-1][1]*100;
-      bars+='<text x="'+(bx+w/2)+'" y="'+(y-20)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(c>=0?"#2f9e5f":"#d23b2e")+'">'+signedPct(c)+' MoM</text>';}
-    bars+='<text class="vlabel" x="'+(bx+w/2)+'" y="'+(y-6)+'" text-anchor="middle">'+fmt(x[1])+'</text>';
+      bars+='<text x="'+(bx+w/2+dx/2)+'" y="'+(y-dy-19)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(c>=0?"#2f9e5f":"#d23b2e")+'">'+signedPct(c)+' MoM</text>';}
+    bars+='<text class="vlabel" x="'+(bx+w/2+dx/2)+'" y="'+(y-dy-5)+'" text-anchor="middle">'+fmt(x[1])+'</text>';
     bars+='<text class="axis" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+monthName(x[0])+'</text>';
   });
-  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik penjualan bulanan September sampai Desember 2026"><line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/>'+bars+'</svg>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik penjualan bulanan September sampai Desember 2026"><defs><linearGradient id="barGradBrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a55"/><stop offset=".45" stop-color="#7a4636"/><stop offset="1" stop-color="#5f3527"/></linearGradient><linearGradient id="barGradPale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ddc9b4"/><stop offset=".45" stop-color="#cbb49f"/><stop offset="1" stop-color="#b39a7e"/></linearGradient></defs>'+grid+floor+bars+'<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/></svg>';
 }
 function barList(id,list,cls){
   var max=Math.max.apply(null,list.map(function(x){return x[1]}).concat([1]));
