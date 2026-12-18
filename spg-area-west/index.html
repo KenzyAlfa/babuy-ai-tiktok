@@ -2008,10 +2008,10 @@ function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBoun
   var totP=Math.max(1,total), circ=2*Math.PI*52, off=0, segs="";
   GROUPS.forEach(function(p){var v=byProd[p[0]]||0; if(!v)return; var frac=v/totP;
     var tip=p[0]+'|'+pct(v/totP*100)+'|'+fmt(v)+' pcs';var tipT=p[0]+' — '+fmt(v)+' pcs ('+pct(v/totP*100)+')';
-    segs+='<circle cx="70" cy="70" r="52" fill="none" stroke="'+p[1]+'" stroke-width="26" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)" data-tip="'+esc(tip)+'"><title>'+esc(tipT)+'</title></circle>';
+    segs+='<circle cx="70" cy="70" r="52" fill="none" stroke="'+p[1]+'" stroke-width="26" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)" data-tip="'+esc(tip)+'"></circle>';
     off+=frac*circ;});
   bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="0 0 140 140">'+segs+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg>';
-  document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){var tip=p[0]+'|'+pct(byProd[p[0]]/totP*100)+'|'+fmt(byProd[p[0]])+' pcs';var tipT=p[0]+' — '+fmt(byProd[p[0]])+' pcs ('+pct(byProd[p[0]]/totP*100)+')';return '<div data-tip="'+esc(tip)+'" title="'+esc(tipT)+'"><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
+  document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){var tip=p[0]+'|'+pct(byProd[p[0]]/totP*100)+'|'+fmt(byProd[p[0]])+' pcs';var tipT=p[0]+' — '+fmt(byProd[p[0]])+' pcs ('+pct(byProd[p[0]]/totP*100)+')';return '<div data-tip="'+esc(tip)+'"><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
   var storeAgg=aggBy(rows,3);
   barList("byStore", storeAgg.slice(0,10), "alt");
   document.getElementById("byStoreNote").textContent=storeAgg.length>10?("Menampilkan 10 dari "+storeAgg.length+" toko — 10 toko dengan penjualan tertinggi pada filter aktif."):(storeAgg.length?("Menampilkan semua "+storeAgg.length+" toko pada filter aktif."):"");
