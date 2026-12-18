@@ -410,6 +410,9 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 #chatToast[hidden]{display:none}
 #chatToast b{display:block;font-size:14.5px}
 #chatToast .chat-toast-body{opacity:.92;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chart-tip{position:fixed;z-index:9999;pointer-events:none;background:#063d2e;color:#fff;font-size:13px;font-weight:600;padding:7px 11px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.28);opacity:0;transition:opacity .12s;white-space:nowrap}
+.chart-tip.on{opacity:1}
+[data-tip]{cursor:pointer}
 </style>
 
 <style>
@@ -1984,13 +1987,20 @@ function render(){
   var KPI_ICON={"Total SPG":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
   document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
+function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
+ function show(t,x,y){tip.textContent=t;tip.classList.add('on');var w=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(x+14,innerWidth-w-6))+'px';tip.style.top=Math.max(6,y-38)+'px'}
+ function hide(){tip.classList.remove('on')}
+ el.addEventListener('mousemove',function(e){var n=e.target.closest?e.target.closest('[data-tip]'):null;n?show(n.dataset.tip,e.clientX,e.clientY):hide()});
+ el.addEventListener('mouseleave',hide);
+ el.addEventListener('click',function(e){var n=e.target.closest?e.target.closest('[data-tip]'):null;n?show(n.dataset.tip,e.clientX,e.clientY):hide()});}
   var byProd={}; rows.forEach(function(r){byProd[r[2]]=(byProd[r[2]]||0)+r[5]});
   var totP=Math.max(1,total), circ=2*Math.PI*52, off=0, segs="";
   GROUPS.forEach(function(p){var v=byProd[p[0]]||0; if(!v)return; var frac=v/totP;
-    segs+='<circle cx="70" cy="70" r="52" fill="none" stroke="'+p[1]+'" stroke-width="26" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)"/>';
+    var tip=p[0]+' — '+fmt(v)+' pcs ('+pct(v/totP*100)+')';
+    segs+='<circle cx="70" cy="70" r="52" fill="none" stroke="'+p[1]+'" stroke-width="26" stroke-dasharray="'+Math.max(0,frac*circ-2)+' '+circ+'" stroke-dashoffset="'+(-off)+'" transform="rotate(-90 70 70)" data-tip="'+esc(tip)+'"><title>'+esc(tip)+'</title></circle>';
     off+=frac*circ;});
-  document.getElementById("donut").innerHTML='<svg viewBox="0 0 140 140">'+segs+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg>';
-  document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){return '<div><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
+  bindChartTips(document.getElementById("donut"));bindChartTips(document.getElementById("donutLegend"));document.getElementById("donut").innerHTML='<svg viewBox="0 0 140 140">'+segs+'<circle cx="70" cy="70" r="38" fill="#fff"/></svg>';
+  document.getElementById("donutLegend").innerHTML=GROUPS.filter(function(p){return byProd[p[0]]}).map(function(p){var tip=p[0]+' — '+fmt(byProd[p[0]])+' pcs ('+pct(byProd[p[0]]/totP*100)+')';return '<div data-tip="'+esc(tip)+'" title="'+esc(tip)+'"><span><i style="background:'+p[1]+'"></i>'+esc(p[0])+'</span><b>'+pct(byProd[p[0]]/totP*100)+'</b></div>'}).join("")||'<p class="note">Tidak ada data.</p>';
   var storeAgg=aggBy(rows,3);
   barList("byStore", storeAgg.slice(0,10), "alt");
   document.getElementById("byStoreNote").textContent=storeAgg.length>10?("Menampilkan 10 dari "+storeAgg.length+" toko — 10 toko dengan penjualan tertinggi pada filter aktif."):(storeAgg.length?("Menampilkan semua "+storeAgg.length+" toko pada filter aktif."):"");
