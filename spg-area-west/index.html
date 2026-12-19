@@ -95,7 +95,7 @@ svg{width:100%;height:auto;display:block}
 html:fullscreen body{padding:0}
 html:fullscreen .wrap{max-width:none;border-radius:0;min-height:100vh;box-shadow:none}
 body.css-fs{overflow:hidden}
-body.css-fs .wrap{position:fixed;inset:0;z-index:999;max-width:none;border-radius:0;min-height:100vh;overflow-y:auto;box-shadow:none}
+body.css-fs .wrap{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:999;max-width:none;border-radius:0;min-height:100vh;overflow-y:auto;box-shadow:none}
 .top-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;min-width:0}
 .brand-strip{display:flex;flex-wrap:wrap;gap:6px 20px;align-items:center;justify-content:flex-end}
 .brand-strip img{height:36px;width:auto;flex:none}
@@ -171,7 +171,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .nogeo{margin-top:10px;font-size:12.5px;color:var(--muted);line-height:1.6}
 @media(max-width:900px){.map-flex{flex-direction:column}.map-box,.map-side{width:100%}#storeMap{height:340px}.store-list{max-height:330px}}
 /* ===== Login, bar pengguna, Pengaturan, Panel Admin ===== */
-.login-gate{position:fixed;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.login-gate{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2000;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 .login-logo{display:block;width:200px;max-width:60%;height:auto;margin:0 auto 22px}
 .login-watermark{margin:22px auto 0;font-size:13.5px;font-weight:700;color:rgba(38,48,20,.45);text-align:center}.credit-logo{display:block;width:64px;height:64px;object-fit:cover;border-radius:50%;margin:8px auto 0;box-shadow:0 2px 10px rgba(0,0,0,.18)}
 .login-gate[hidden]{display:none}
@@ -192,7 +192,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .imp-banner{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;background:#fdf3d7;border:1px solid #e3cf8f;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:14px;font-weight:600}
 .imp-banner[hidden]{display:none}
 .imp-banner .btn{min-height:34px;padding:6px 14px;font-size:13.5px}
-.modal-gate{position:fixed;inset:0;z-index:2100;background:rgba(34,37,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
+.modal-gate{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2100;background:rgba(34,37,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
 .modal-gate[hidden]{display:none}
 /* Anti-hang HP karyawan (19 Des 2026): saat panel Input/Review PJP terbuka, dashboard berat (chart 3D, backdrop-blur) di belakangnya tidak ikut digambar ulang. */
 /* Anti-crash HP karyawan (19 Des 2026): dashboard berat (chart 3D, peta,
@@ -201,7 +201,7 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
    lapisan cat dashboard dilepas dari memori. */
 body.pjp-open #dashWrap{display:none!important}
 body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.photo-viewer{position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}
+.photo-viewer{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}
 .photo-viewer[hidden]{display:none}
 .photo-viewer img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;object-fit:contain}
 .photo-viewer-close{position:fixed;top:14px;right:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.5);color:#fff;border-radius:999px;width:40px;height:40px;min-height:40px;font-size:16px;cursor:pointer;flex:none}
@@ -425,7 +425,7 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .chat-mention-list{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;background:#fff;padding:8px;border:1px solid #bcd9f2;border-radius:12px;box-shadow:0 -4px 16px rgba(0,0,0,.14);max-height:132px;overflow-y:auto;position:relative;z-index:5}
 .chat-mention-list[hidden]{display:none}
 .chat-mention-btn{border:1px solid #bcd9f2;background:#eaf4fc;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;color:#1c5d8a}
-#chatToast{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:10000;background:#2f7fb8;color:#fff;border-radius:14px;padding:12px 16px;max-width:min(92vw,440px);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.4}
+#chatToast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1500;background:#2f7fb8;color:#fff;border-radius:14px;padding:12px 16px;max-width:min(92vw,440px);box-shadow:0 8px 24px rgba(0,0,0,.3);cursor:pointer;font-size:14px;line-height:1.4}
 #chatToast[hidden]{display:none}
 #chatToast b{display:block;font-size:14.5px}
 #chatToast .chat-toast-body{opacity:.92;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -544,6 +544,14 @@ html.lite .hbar .fill,html.lite .achbar i,html.lite .kpi-bar i,html.lite .kpi,ht
 html.lite circle.seg-top.seg-on{filter:none!important}
 html.lite .bar3d:hover,html.lite .hbar:hover .fill{filter:none!important}
 html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!important}
+/* Anti-kedip panel PJP (19 Des 2026): saat panel terbuka tidak ada
+   transisi/animasi/blur yang mengecat ulang layar; scroll panel
+   memakai momentum touch WebView lama dan tidak menular ke body.
+   Savebar sticky di mode ringan jadi statis: sticky+scroll memaksa
+   repaint tiap frame di GPU lemah. */
+body.pjp-open *{transition:none!important;animation:none!important}
+.modal-gate{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+html.lite .pjp-savebar{position:static}
 /* Bug 5-9 (19 Des 2026): judul KPI tidak ketutup ikon, bar 1 orang tetap
    tampil, tabel ringkasan Review PJP muat tanpa scroll horizontal. */
 .kpi{min-width:0}
@@ -583,12 +591,33 @@ html.lite .hbar.olive .fill{background:#7f9a55}
    CPU <=4 core, WebView/Chrome <100, atau pernah crash panel PJP.
    Super-admin di browser desktop tidak kena; karyawan APK lemah kena. */
 (function(){
+  /* WebView lama (<Chrome 57) tidak punya String.padStart; render
+     Input/Review PJP memakainya untuk tanggal libur & bulan. Tanpa
+     ini klik Input PJP melempar error dan panel langsung tertutup. */
+  if(!String.prototype.padStart){
+    String.prototype.padStart=function(len,pad){
+      var s=String(this);pad=String(pad||' ');
+      while(s.length<len)s=pad+s;
+      return s.slice(-Math.max(len,s.length));
+    };
+  }
   try{
     var ua=navigator.userAgent||'';
     var chrome=(ua.match(/Chrome\/(\d+)/)||[])[1];
+    var nv=ua.match(/DashboardKaryawan\/(\d+)\.(\d+)\.(\d+)/);
+    var nativeOk=!!nv&&((+nv[1]>1)||(+nv[1]===1&&(+nv[2]>0||+nv[3]>=8)));
+    var inApp=!!window.AndroidApp||/DashboardKaryawan\//.test(ua)||/;\s*wv\)/.test(ua);
+    /* Mode ringan diperluas (19 Des 2026, laporan Dwi Rini panel
+       kedip-kedip): WebView Android selalu ringan, APK yang belum
+       terverifikasi v1.0.8+ ringan, Android RAM<=4GB ringan —
+       deteksi lama (RAM<=2/core<=4/Chrome<100) lolos di HP lemah
+       octa-core RAM 3-4GB sehingga panel tetap berat. */
     var lite=(navigator.deviceMemory&&navigator.deviceMemory<=2)
+      ||(/Android/i.test(ua)&&navigator.deviceMemory&&navigator.deviceMemory<=4)
       ||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)
-      ||(chrome&&Number(chrome)<100)
+      ||(chrome&&Number(chrome)<110)
+      ||(inApp&&!nativeOk)
+      ||/;\s*wv\)/.test(ua)
       ||!!localStorage.getItem('mars-pjp-open-guard');
     if(lite){document.documentElement.className+=' lite';window.__MARS_LITE=true;}
   }catch(e){}
@@ -2241,6 +2270,7 @@ function renderTopProducts(f){
   groups.forEach(function(g,i){barList("tpG"+i,g.items,"alt")});
 }
 function render(){
+  if(window.__MARS_PJP_OPEN){window.__MARS_DASH_RENDER_PENDING=true;return} /* panel PJP terbuka: dashboard tidak digambar ulang di belakangnya (anti-kedip 19 Des 2026), render ditunda sampai panel ditutup */
   updateSalesReportPeriod();
   if(!window.__dashUnlocked) return; /* dashboard tidak dirender sebelum login berhasil */
   var rows=filtered(), f=getFilters();
@@ -2763,7 +2793,11 @@ setTimeout(function(){try{render()}catch(e){}},60);
     return Math.floor(mins/60)+" jam lalu";
   }
   function renderStatus(){
-    if(statusOk&&!statusLoading)setStatus("diperbarui "+relLabel()+" • tarik ke bawah untuk memuat ulang");
+    if(window.__MARS_PJP_OPEN)return;
+    if(statusOk&&!statusLoading){
+      var t="diperbarui "+relLabel()+" • tarik ke bawah untuk memuat ulang";
+      if(!statusEl||statusEl.textContent!==t)setStatus(t);
+    }
   }
   function periodLabel(months,full){
     var names=full?MN_FULL:MN_SHORT;
@@ -2886,7 +2920,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
       return out;
     }catch(e){try{localStorage.removeItem(draftKey(rep,m))}catch(_){}return {}}
   }
-  function setStatus(msg){statusEl.textContent=msg}
+  function setStatus(msg){if(statusEl.textContent!==msg)statusEl.textContent=msg}
   function isLocked(rep,m){
     if(lockData[m]&&lockData[m][rep]) return true;
     /* Fallback sebelum SQL lock terpasang: PJP yang sudah ada di
@@ -2895,7 +2929,8 @@ setTimeout(function(){try{render()}catch(e){}},60);
   }
   function pjpMonthLabel(m){var p=String(m||'').split('-');var names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];return (names[parseInt(p[1],10)-1]||p[1]||'')+' '+(p[0]||'')}
 function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b class="pjp-red">EO '+c.EO+' kali</b> • <b class="pjp-red">OFF '+c.OFF+' kali</b> • <b>Hari Kerja '+c.kerja+' kali</b> • <b class="pjp-red">Cuti '+c.CUTI+' kali</b>'+(c.SKD?' • <b>SKD '+c.SKD+' kali</b>':'')}
-  function setStatusHtml(html){statusEl.innerHTML=html}
+  var lastStatusHtml='';
+  function setStatusHtml(html){if(lastStatusHtml!==html){lastStatusHtml=html;statusEl.innerHTML=html}}
   function holiday(y,m,d){return holidays[y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')]||''}
 
 
@@ -2925,8 +2960,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     el.innerHTML=summaryHtml(data);
   }
 
-  var renderToken=0;
-  function render(){
+  var renderToken=0,lastRenderSig='',lastRenderLocked=null,lastRepsSig='',lastCoverSig='';
+  function pjpData(rep,m){
+    var base=(serverData[m]&&serverData[m][rep])||{};
+    var draft=isLocked(rep,m)?{}:readDraft(rep,m);
+    var data={};Object.keys(base).forEach(function(k){data[k]=base[k]});Object.keys(draft).forEach(function(k){data[k]=draft[k]});
+    return data;
+  }
+  function pjpSig(rep,m){
+    return rep+'|'+m+'|'+(isLocked(rep,m)?1:0)+'|'+(coverage[rep]||[]).join(',')+'|'+JSON.stringify(pjpData(rep,m));
+  }
+  function render(doneCb){
     if(!window.SESSION_USER){setStatus('Silakan login dulu memakai ID User masing-masing.');return}
     if(!monthEl.value){
       var now=new Date(),nx=new Date(now.getFullYear(),now.getMonth()+1,1);
@@ -2935,18 +2979,19 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var mine=ownRep();
     var reps=isAdmin()?Object.keys(coverage):[mine];
     var cur=repSel.value;
-    repSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>'}).join('');
+    var repsSig=reps.join('|');
+    if(repsSig!==lastRepsSig){lastRepsSig=repsSig;repSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>'}).join('')}
     repSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:reps[0]);
     repSel.disabled=!isAdmin();
     var rep=currentRep(),m=monthEl.value;
     var stores=coverage[rep]||[];
-    coverEl.innerHTML=stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>';
+    var coverSig=stores.join('|');
+    if(coverSig!==lastCoverSig){lastCoverSig=coverSig;coverEl.innerHTML=stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>'}
     var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
     var days=new Date(y,mo,0).getDate();
     var locked=isLocked(rep,m);
-    var base=(serverData[m]&&serverData[m][rep])||{};
-    var draft=locked?{}:readDraft(rep,m);
-    var data={};Object.keys(base).forEach(function(k){data[k]=base[k]});Object.keys(draft).forEach(function(k){data[k]=draft[k]});
+    var data=pjpData(rep,m);
+    lastRenderSig=pjpSig(rep,m);lastRenderLocked=locked;
     var html='';
     for(var d=1;d<=days;d++){
       var v=data[d]||{},date=new Date(y,mo-1,d),hol=holiday(y,mo,d);
@@ -2962,15 +3007,30 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         +'<label>STORE</label><select data-day="'+d+'" data-kind="store"'+((WORK.indexOf(v.shift)>=0&&!locked)?'':' disabled')+'>'+storeOpts+'</select>'
         +'</div>';
     }
-    /* Render 31 kartu bertahap (10 per giliran) supaya HP memori kecil
-       tidak membeku/keluar sendiri saat panel dibuka. Save aktif hanya
-       sesudah semua tanggal tergambar. */
+    /* Render 31 kartu: mode ringan sekali gambar (satu paint, tanpa
+       kedip bertahap); mode normal bertahap 10 per giliran dengan
+       tinggi lama dipertahankan supaya scroll tidak melompat saat
+       isi diganti. Save aktif hanya sesudah semua tanggal tergambar. */
     var token=++renderToken;
-    var cards=html.split('<div class="pjp-day">').slice(1).map(function(c){return '<div class="pjp-day">'+c});
-    calEl.innerHTML='';
     saveBtn.disabled=true;
-    saveBtn.textContent=locked?'Sudah Terkunci':'Save PJP';
+    var saveLabel=locked?'Sudah Terkunci':'Save PJP';
+    if(saveBtn.textContent!==saveLabel)saveBtn.textContent=saveLabel;
     if(locked) setStatusHtml(lockedHtml(data));
+    function finishRender(){
+      updateInputSummary();
+      saveBtn.disabled=locked;
+      clearOpenGuard();
+      if(doneCb)doneCb();
+    }
+    if(window.__MARS_LITE){
+      calEl.innerHTML=html;
+      finishRender();
+      return;
+    }
+    var cards=html.split('<div class="pjp-day">').slice(1).map(function(c){return '<div class="pjp-day">'+c});
+    var prevH=calEl.offsetHeight;
+    if(prevH)calEl.style.minHeight=prevH+'px';
+    calEl.innerHTML='';
     var idx=0;
     (function step(){
       if(token!==renderToken)return;
@@ -2978,9 +3038,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       for(var n=0;n<10&&idx<cards.length;n++,idx++)frag+=cards[idx];
       calEl.insertAdjacentHTML('beforeend',frag);
       if(idx<cards.length){setTimeout(step,0);return}
-      updateInputSummary();
-      saveBtn.disabled=locked;
-      clearOpenGuard();
+      calEl.style.minHeight='';
+      finishRender();
     })();
   }
 
@@ -3038,12 +3097,32 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function afterLoad(ok){
     var rep=currentRep(),m=monthEl.value;
-    if(isLocked(rep,m)){try{localStorage.removeItem(draftKey(rep,m))}catch(e){} render();return}
-    if(!Object.keys(readDraft(rep,m)).length) render();
-    setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
+    var locked=isLocked(rep,m);
+    if(locked)try{localStorage.removeItem(draftKey(rep,m))}catch(e){}
+    /* Anti-kedip (19 Des 2026): data server yang sama dengan yang
+       sudah tergambar TIDAK menggambar ulang panel — render kedua
+       inilah yang membuat panel Dwi Rini kedip, scroll melompat,
+       dan select di bawah jari diganti sehingga klik terasa mati.
+       Render ulang hanya bila status kunci berubah atau isi memang
+       berubah dan karyawan belum mulai mengisi. */
+    var changed=(locked!==lastRenderLocked)||(!pjpDirty&&pjpSig(rep,m)!==lastRenderSig);
+    if(changed&&!modal.hidden){
+      var keepScroll=modal.scrollTop;
+      render(function(){modal.scrollTop=keepScroll});
+    }
+    if(!locked)setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
   }
 
-  function setDashHidden(open){try{document.body.classList.toggle('pjp-open',!!open)}catch(e){}}
+  function setDashHidden(open){
+    try{
+      document.body.classList.toggle('pjp-open',!!open);
+      window.__MARS_PJP_OPEN=!!open;
+      if(!open&&window.__MARS_DASH_RENDER_PENDING){
+        window.__MARS_DASH_RENDER_PENDING=false;
+        if(typeof window.render==='function')setTimeout(function(){try{window.render()}catch(e){}},50);
+      }
+    }catch(e){}
+  }
   /* Penjaga anti crash-loop: tanda dipasang sebelum panel dibuka dan
      dihapus sesudah render selesai. Kalau aplikasi mati di tengah,
      tanda tertinggal -> saat dibuka lagi panel TIDAK dibuka otomatis,
@@ -3054,8 +3133,15 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function openGuardFresh(){try{var t=Number(localStorage.getItem(OPEN_GUARD)||0);return t&&(Date.now()-t)<5*60*1000}catch(e){return false}}
   function openSafe(){
     try{open()}catch(e){
-      clearOpenGuard();setDashHidden(false);
-      try{modal.hidden=true;document.body.style.overflow=''}catch(_){}
+      clearOpenGuard();
+      if(!modal.hidden){
+        /* Panel sudah terbuka: jangan ditutup lagi (klik terasa mati).
+           Tampilkan pesan di dalam panel, tombol tutup tetap bekerja. */
+        setDashHidden(true);
+        try{setStatus('Panel terbuka, tetapi sebagian isi gagal digambar di HP ini. Tutup panel ini lalu ketuk Input PJP sekali lagi. Draft Anda tetap aman.')}catch(_){}
+        return;
+      }
+      setDashHidden(false);
       alert('Panel Input PJP gagal dibuka di HP ini. Tutup aplikasi, hapus cache Dashboard Karyawan di Pengaturan HP, lalu buka lagi. Draft Anda tetap aman.');
     }
   }
@@ -3068,11 +3154,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     modal.hidden=false;
     document.body.style.overflow='hidden';
     setDashHidden(true);
-    render();
-    if(st.scroll)modal.scrollTop=st.scroll;
+    render(function(){if(st.scroll)modal.scrollTop=st.scroll});
     uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep()});
     setStatus('Memuat coveran dan PJP dari server…');
-    refreshCoverage().then(function(){return loadAll(monthEl.value)}).then(function(ok){afterLoad(ok);if(st.scroll)modal.scrollTop=st.scroll});
+    refreshCoverage().then(function(){return loadAll(monthEl.value)}).then(function(ok){afterLoad(ok)});
   }
   var pjpDirty=false;
   function close(){
@@ -3214,8 +3299,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function openReviewSafe(){
     try{openReview()}catch(e){
-      clearOpenGuard();setDashHidden(false);
-      try{if(reviewModal)reviewModal.hidden=true;document.body.style.overflow=''}catch(_){}
+      clearOpenGuard();
+      if(reviewModal&&!reviewModal.hidden){
+        setDashHidden(true);
+        try{reviewStatusEl.textContent='Panel terbuka, tetapi sebagian isi gagal digambar di HP ini. Tutup panel ini lalu ketuk Review PJP sekali lagi.'}catch(_){}
+        return;
+      }
+      setDashHidden(false);
       alert('Panel Review PJP gagal dibuka di HP ini. Tutup aplikasi, hapus cache Dashboard Karyawan di Pengaturan HP, lalu buka lagi.');
     }
   }
@@ -3413,20 +3503,20 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     body.innerHTML=html;
   }
   function loadLivePjp(){
-    if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c)c.hidden=true;var f=document.getElementById('livePjpFilter');if(f)f.hidden=true;return}
+    if(!window.SESSION_USER||!isAdmin()||typeof sbRpc!=='function'){var c=document.getElementById('livePjpCard');if(c&&!c.hidden)c.hidden=true;var f=document.getElementById('livePjpFilter');if(f&&!f.hidden)f.hidden=true;return}
     liveInitDate();
     var month=liveSelMonth;
     refreshCoverage().then(function(){return loadServer(month)}).then(function(){renderLivePjp()});
   }
   setInterval(function(){
     var wrap=document.getElementById('dashWrap');
-    if(!window.SESSION_USER||!isAdmin()||!wrap||wrap.hidden) return;
+    if(!window.SESSION_USER||!isAdmin()||!wrap||wrap.hidden||window.__MARS_PJP_OPEN) return;
     var key=SESSION_USER.id+'|'+jakartaNow().year+'-'+jakartaNow().month+'-'+jakartaNow().day;
     if(livePjpLoadedFor!==key){livePjpLoadedFor=key;loadLivePjp()}
   },1000);
   setInterval(function(){
     var wrap=document.getElementById('dashWrap');
-    if(window.SESSION_USER&&wrap&&!wrap.hidden)loadLivePjp();
+    if(window.SESSION_USER&&wrap&&!wrap.hidden&&!window.__MARS_PJP_OPEN)loadLivePjp();
   },5*60*1000);
   var liveRepsEl=document.getElementById('livePjpReps');
   if(liveRepsEl)liveRepsEl.addEventListener('change',function(e){
@@ -3744,7 +3834,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   window.__marsGpsAnalyze=analyzeHistory;
 
-  function paintNet(){netEl.textContent=navigator.onLine?'Online':'Offline — tersimpan di HP'}
+  function paintNet(){var t=navigator.onLine?'Online':'Offline — tersimpan di HP';if(netEl.textContent!==t)netEl.textContent=t}
   function paintStatus(){
     var u=user(); if(!u)return;
     var q=queue(u),last=null;
@@ -3753,7 +3843,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(last)msg='Terakhir terkirim: '+fmtWib(last.checked_at)+(last.store_name?' • '+last.store_name:'')+(last.shift?' • '+last.shift:'')+'. ';
     if(q.length)msg+=q.length+' titik GPS menunggu terkirim (otomatis terkirim saat online).';
     if(!msg)msg='Belum ada titik GPS dari HP ini.';
-    statusEl.textContent=msg;
+    if(statusEl.textContent!==msg)statusEl.textContent=msg;
   }
   function sendOne(u,item){
     return sbRpc('gps_checkin',{p_id:u.id,p_pin_hash:u.hash,p_client_id:item.client_id,
@@ -4213,8 +4303,11 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   var shownFor='';
   setInterval(function(){
     var u=user();
-    card.hidden=!u||u.role!=='admin';
-    if(gpsBtnTab)gpsBtnTab.hidden=!u||u.role!=='admin';
+    /* Tulis DOM hanya bila berubah: menulis hidden yang sama tiap
+       1 detik memaksa style/paint ulang di WebView lemah (kedip). */
+    var hideGps=!u||u.role!=='admin';
+    if(card.hidden!==hideGps)card.hidden=hideGps;
+    if(gpsBtnTab&&gpsBtnTab.hidden!==hideGps)gpsBtnTab.hidden=hideGps;
     if(gpsModal&&(!u||u.role!=='admin')&&!gpsModal.hidden)setGpsModal(false);
     if(u&&shownFor!==u.id){
       shownFor=u.id;denied=false;
@@ -4245,10 +4338,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
 (function(){
   function nativeVersion(){
     try{
-      if(window.AndroidApp&&window.AndroidApp.getVersion)
-        return String(window.AndroidApp.getVersion());
+      if(window.AndroidApp&&window.AndroidApp.getVersion){
+        var gv=String(window.AndroidApp.getVersion()).match(/(\d+\.\d+\.\d+)/);
+        if(gv)return gv[1];
+      }
     }catch(e){}
-    var m=navigator.userAgent.match(/DashboardKaryawan\/(\d+\.\d+\.\d+)\s*$/);
+    var m=navigator.userAgent.match(/DashboardKaryawan\/(\d+\.\d+\.\d+)/);
     return m?m[1]:null;
   }
   function versionOk(v){
@@ -4258,7 +4353,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     for(var i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false}
     return true;
   }
-  var wasGated=false;
+  var wasGated=false,gateApplied=null;
   function inNativeApp(){
     /* Gerbang versi hanya untuk APK. Di browser biasa tidak ada sinyal
        versi native — itu BUKAN versi lama, jangan dikunci (bug lock
@@ -4266,10 +4361,25 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     return !!window.AndroidApp||/DashboardKaryawan\//.test(navigator.userAgent);
   }
   function applyGate(){
-    if(!inNativeApp()&&!wasGated){window.__UPDATE_GATE_LOCKED=false;var b0=document.getElementById('updateGateBanner');if(b0&&b0.style.display!=='none'){b0.hidden=true;b0.style.display='none'}return}
+    if(!inNativeApp()&&!wasGated){window.__UPDATE_GATE_LOCKED=false;if(gateApplied!==false){gateApplied=false;var b0=document.getElementById('updateGateBanner');if(b0&&b0.style.display!=='none'){b0.hidden=true;b0.style.display='none'}}return}
     var u=window.SESSION_USER;
     var gated=!!u&&u.role!=='admin'&&inNativeApp()&&!versionOk(nativeVersion());
     window.__UPDATE_GATE_LOCKED=gated;
+    /* Anti-kedip (19 Des 2026): pemeriksaan tiap 1 detik tetap jalan,
+       tetapi DOM hanya ditulis saat status gerbang berubah. Menulis
+       banner.hidden/style.display yang sama tiap detik + menutup
+       semua modal tiap detik membuat panel PJP kedip dan tidak bisa
+       diklik/digeser di WebView lemah (Dwi Rini, APK belum
+       terverifikasi). Modal yang baru terbuka saat terkunci tetap
+       ditutup, tanpa menulis ulang yang sudah tertutup. */
+    if(gated===gateApplied){
+      if(gated)document.querySelectorAll('.modal-gate,.photo-viewer,#chatToast,#chatReadInfo,#chatPhotoViewer,#chatCamView').forEach(function(el){
+        if(el.id!=='loginGate'&&!el.hidden)el.hidden=true;
+      });
+      wasGated=gated;
+      return;
+    }
+    gateApplied=gated;
     var banner=document.getElementById('updateGateBanner');
     if(banner){
       if(gated&&banner.parentElement!==document.body)document.body.appendChild(banner);
@@ -4298,7 +4408,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     document.addEventListener(ev,function(e){
       if(!window.__UPDATE_GATE_LOCKED)return;
       var banner=document.getElementById('updateGateBanner');
-      if(banner&&banner.contains(e.target))return;
+      /* Jangan telan klik bila banner tidak terlihat: karyawan harus
+         selalu melihat alasan terkunci, bukan tombol yang terasa mati. */
+      if(!banner||banner.hidden||banner.style.display==='none')return;
+      if(banner.contains(e.target))return;
       e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
     },true);
   });
@@ -4387,8 +4500,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function totalUnread(){var t=0;for(var k in unread)t+=unread[k];return t}
   function totalMentions(){var t=0;for(var k in mentions)t+=mentions[k];return t}
+  var lastBadgeSig='';
   function paintBadge(){
     var t=me()?totalUnread():0,mn=me()?totalMentions():0;
+    var sig=t+'|'+mn+'|'+room+'|'+JSON.stringify(unread)+'|'+JSON.stringify(mentions);
+    if(sig===lastBadgeSig)return;
+    lastBadgeSig=sig;
     badge.hidden=!t;
     badge.textContent=(mn?'@ ':'')+(t>99?'99+':String(t));
     badge.classList.toggle('mention',!!mn);
@@ -5022,7 +5139,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       rows=Array.isArray(rows)?rows:[];
       var fresh=rows.filter(function(r){return !seenAlerts[r.id]});
       rows.forEach(function(r){seenAlerts[r.id]=1});
-      if(!fresh.length){alertsSeeded=true;return}
+      /* Muatan pertama sesudah login/buka aplikasi: alert lama hanya
+         ditandai terbaca, TIDAK di-toast. Toast lama menutupi tombol
+         Input PJP di bar atas sehingga ketukan karyawan tertelan
+         toast/chat setiap aplikasi dibuka lagi (19 Des 2026). */
+      if(!alertsSeeded){alertsSeeded=true;return}
+      if(!fresh.length)return
       /* jangan toast untuk room yang sedang dibuka */
       fresh=fresh.filter(function(r){return modal.hidden||r.room!==room});
       if(fresh.length)showToast(fresh[0]);
@@ -5050,13 +5172,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       statusEl.textContent='Notifikasi diblokir di pengaturan HP/browser: aktifkan izin notifikasi agar muncul di status bar.';
     }
   });
-  setInterval(loadAlerts,10000);
+  /* Saat panel PJP terbuka chat diam (anti-kedip 19 Des 2026):
+     toast/badge/presence tidak mengecat ulang layar di belakang
+     panel; alert yang masuk tetap ditandai belum terbaca dan
+     di-toast sesudah panel ditutup. Heartbeat tetap jalan. */
+  setInterval(function(){if(!window.__MARS_PJP_OPEN)loadAlerts()},10000);
   setTimeout(loadAlerts,3500);
-  setInterval(function(){if(!modal.hidden&&me())loadMsgs(false)},5000);
-  setInterval(loadUnread,30000);
+  setInterval(function(){if(!modal.hidden&&me()&&!window.__MARS_PJP_OPEN)loadMsgs(false)},5000);
+  setInterval(function(){if(!window.__MARS_PJP_OPEN)loadUnread()},30000);
   setInterval(heartbeat,30000);
   setTimeout(heartbeat,3000);
-  setInterval(function(){if(!modal.hidden)loadPresence()},15000);
+  setInterval(function(){if(!modal.hidden&&!window.__MARS_PJP_OPEN)loadPresence()},15000);
   document.addEventListener('visibilitychange',function(){
     if(document.hidden){saveDraft();saveRoomState(!modal.hidden)}
     else{
@@ -5075,6 +5201,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(restoreDone)return;
     if(!me()){if(++restoreTries>40)restoreDone=true;return}
     restoreDone=true;
+    var pjpM=document.getElementById('pjpInputModal'),revM=document.getElementById('pjpReviewModal');
+    if((pjpM&&!pjpM.hidden)||(revM&&!revM.hidden))return; /* panel PJP prioritas, chat tidak menumpuk di atasnya */
     var k=roomStateKey(),raw=null;
     if(k)try{raw=localStorage.getItem(k)}catch(e){}
     if(!raw)return;
