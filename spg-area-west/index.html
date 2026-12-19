@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1250-pjp-risa"/>
+<meta name="mars-build" content="20261219-1315-audit"/>
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -281,6 +281,13 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .pjp-day select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;width:100%}
 .pjp-day select:disabled{opacity:.45}
 .pjp-savebar{position:sticky;bottom:-22px;background:var(--panel);border-top:1px solid var(--line);padding:14px 0 4px;margin-top:16px}
+#pjpInputModal .modal-card,#pjpReviewModal .modal-card{padding-bottom:110px}
+.modal-gate .modal-head{position:sticky;top:-22px;z-index:20;background:var(--panel,#fff);padding:10px 0}
+#btnChat{overflow:visible;white-space:nowrap}
+.chat-badge{max-width:44px;overflow:hidden;text-overflow:ellipsis}
+.ach-scope{display:block;overflow-wrap:anywhere;word-break:break-word}
+.kpi-card,.stat{min-width:0;overflow:hidden}
+.brand img,.brand-logo img{max-height:44px;width:auto;object-fit:contain}
 .pjp-savebar .btn{width:100%;min-height:48px;font-size:16px}
 .pjp-status{font-weight:700;color:var(--muted);margin:10px 0 0;line-height:1.45}
 .pjp-summary{margin:18px 0 4px}
@@ -650,7 +657,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1250-pjp-risa';
+  window.__MARS_BUILD='20261219-1315-audit';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -902,7 +909,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
         </div>
       </div>
       <label>Periode
-        <select id="fWeek">
+        <select id="fWeek" title="Periode minggu aktif setelah memilih satu bulan. Semua Bulan menampilkan semua tanggal.">
           <option value="">Semua Tanggal</option>
         </select>
       </label>
@@ -1451,7 +1458,7 @@ function tryRestoreSession(){
   var u=null;
   try{ u=JSON.parse(raw); }catch(e){}
   if(!u||!u.id||!u.hash) return;
-  if(!u.loginAt||(Date.now()-u.loginAt)>SESSION_MAX_AGE_MS){
+  if((u.role!=="admin"&&u.role!=="spg")||!u.loginAt||u.loginAt>Date.now()+5*60*1000||(Date.now()-u.loginAt)>SESSION_MAX_AGE_MS){
     try{ localStorage.removeItem(SESSION_KEY); }catch(e){}
     return;
   }
@@ -1498,7 +1505,7 @@ function buildAdminList(){
         var u=findAdminUser(b.getAttribute("data-impersonate"));
         if(!u) return;
         VIEW_USER=u;
-        document.getElementById("adminModal").hidden=true; setModalScrollLock();
+        document.getElementById("adminModal").hidden=true; if(typeof setModalScrollLock==="function")setModalScrollLock(); else {document.body.style.overflow="";document.documentElement.style.overflow=""}
         applyScope();
         if(typeof render==="function") render();
         window.scrollTo(0,0);
@@ -1595,7 +1602,7 @@ function initAuth(){
   /* Kunci scroll halaman belakang saat modal Pengaturan / Panel Admin terbuka,
      supaya scroll hanya menggerakkan isi modal (modal sendiri tetap bisa
      di-scroll lewat overflow-y:auto pada .modal-gate). */
-  function setModalScrollLock(){
+  window.setModalScrollLock=function setModalScrollLock(){
     var anyOpen=false;
     ["settingsModal","adminModal"].forEach(function(mid){
       var mm=document.getElementById(mid);
@@ -1630,9 +1637,10 @@ function initAuth(){
   if(pvClose) pvClose.addEventListener("click",closePhotoViewer);
   var pvWrap=document.getElementById("photoViewer");
   if(pvWrap) pvWrap.addEventListener("click",function(e){ if(e.target===pvWrap) closePhotoViewer(); });
+  document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;["settingsModal","adminModal"].forEach(function(mid){var m=document.getElementById(mid);if(m&&!m.hidden){m.hidden=true;setModalScrollLock()}})});
   var setBtn=document.getElementById("btnSettings");
   if(setBtn) setBtn.addEventListener("click",function(){
-    var m=document.getElementById("settingsModal"); if(m){m.hidden=false;setModalScrollLock();}
+    var m=document.getElementById("settingsModal"); if(m){["pinOld","pinNew","pinNew2"].forEach(function(id){var el=document.getElementById(id);if(el)el.type="password"});m.hidden=false;setModalScrollLock();}
   });
   var admBtn=document.getElementById("btnAdmin");
   if(admBtn) admBtn.addEventListener("click",function(){
@@ -2769,11 +2777,13 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape")closeMsPanel
 (function(){
   var st=marsUiGet();
   if(st.filters)Object.keys(MS).forEach(function(k){if(st.filters[k])MS[k].restored=st.filters[k]});
+  else window.__MARS_DEFAULT_MONTH=true;
   if(st.week)restoredWeek=st.week;
   if(st.dateFrom)document.getElementById("fDateFrom").value=st.dateFrom;
   if(st.dateTo)document.getElementById("fDateTo").value=st.dateTo;
 })();
 buildMonthOptions();
+if(window.__MARS_DEFAULT_MONTH&&MS.month.values.length){var _now=new Date(),_cur=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0');var _pick=MS.month.values.indexOf(_cur)>=0?_cur:MS.month.values[MS.month.values.length-1];MS.month.values.forEach(function(v){MS.month.sel[v]=(v===_pick)});renderMsList('month');buildWeekOptions()}
 fillFilters();
 /* Render pertama ditunda sekejap: dashboard masih di balik login gate dan unlockDashboard() me-render lagi, jadi render sinkron di sini hanya memblokir main thread HP karyawan (ANR 19 Des 2026). */
 setTimeout(function(){try{render()}catch(e){}},60);
@@ -2886,7 +2896,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
       statusOk=false; statusLoading=false;
-      setStatus(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman tampil — tarik ke bawah untuk mencoba lagi.");
+      setStatus(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman (s.d. 13 Des 2026) tampil — tarik ke bawah untuk mencoba lagi.");
     }).then(function(){
       if(btnR)btnR.disabled=false;
     });
@@ -2911,7 +2921,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
   var WORK=['Pagi','Middle','Siang'];
   var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIYANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
   var holidays={'2026-01-01':'Libur Nasional — Tahun Baru 2026 Masehi','2026-01-16':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W.','2026-02-16':'Cuti Bersama — Tahun Baru Imlek 2577 Kongzili','2026-02-17':'Libur Nasional — Tahun Baru Imlek 2577 Kongzili','2026-03-18':'Cuti Bersama — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-19':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-20':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-21':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-22':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-23':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-24':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-04-03':'Libur Nasional — Wafat Yesus Kristus','2026-04-05':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2026-05-01':'Libur Nasional — Hari Buruh Internasional','2026-05-14':'Libur Nasional — Kenaikan Yesus Kristus','2026-05-15':'Cuti Bersama — Kenaikan Yesus Kristus','2026-05-27':'Libur Nasional — Idul Adha 1447 Hijriah','2026-05-28':'Cuti Bersama — Idul Adha 1447 Hijriah','2026-05-31':'Libur Nasional — Hari Raya Waisak 2570 BE','2026-06-01':'Libur Nasional — Hari Lahir Pancasila','2026-06-16':'Libur Nasional — 1 Muharam Tahun Baru Islam 1448 Hijriah','2026-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2026-08-25':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2026-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2026-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-01-01':'Libur Nasional — Tahun Baru 2027 Masehi','2027-01-05':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah','2027-02-05':'Cuti Bersama — Tahun Baru Imlek 2578 Kongzili','2027-02-06':'Libur Nasional — Tahun Baru Imlek 2578 Kongzili','2027-03-08':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1949)','2027-03-09':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-10':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-11':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-12':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-15':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-25':'Cuti Bersama — Wafat Yesus Kristus','2027-03-26':'Libur Nasional — Wafat Yesus Kristus','2027-03-28':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2027-05-01':'Libur Nasional — Hari Buruh Internasional','2027-05-06':'Libur Nasional — Kenaikan Yesus Kristus','2027-05-17':'Libur Nasional — Idul Adha 1448 Hijriah','2027-05-18':'Cuti Bersama — Idul Adha 1448 Hijriah','2027-05-19':'Cuti Bersama — Hari Raya Waisak 2571 BE','2027-05-20':'Libur Nasional — Hari Raya Waisak 2571 BE','2027-06-01':'Libur Nasional — Hari Lahir Pancasila','2027-06-06':'Libur Nasional — 1 Muharam Tahun Baru Islam 1449 Hijriah','2027-08-15':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2027-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2027-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2027-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-12-26':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah'};
-  var serverData={};var serverLoaded={};var lockData={};var lockLoaded={};
+  var serverData={};var serverLoaded={};var lockData={};var lockLoaded={};var pjpLoading=false;var reviewLoading=false;
   var modal=document.getElementById('pjpInputModal');
   var repSel=document.getElementById('pjpRep');
   var monthEl=document.getElementById('pjpMonth');
@@ -2921,6 +2931,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
   var saveBtn=document.getElementById('pjpSave');
   if(!modal||!repSel||!monthEl||!calEl) return;
 
+  function displayName(n){return n==='RIRIN YULIYANTI'?'Ririn Yulianti':String(n).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
   function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function norm(v){return String(v||'').trim().toUpperCase()}
   function isAdmin(){return !!(window.SESSION_USER&&SESSION_USER.role==='admin')}
@@ -3027,16 +3038,16 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var reps=isAdmin()?Object.keys(coverage):[mine];
     var cur=repSel.value;
     var repsSig=reps.join('|');
-    if(repsSig!==lastRepsSig){lastRepsSig=repsSig;repSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(n)+'</option>'}).join('')}
+    if(repsSig!==lastRepsSig){lastRepsSig=repsSig;repSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(displayName(n))+'</option>'}).join('')}
     repSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:reps[0]);
     repSel.disabled=!isAdmin();
     var rep=currentRep(),m=monthEl.value;
     var stores=coverage[rep]||[];
     var coverSig=stores.join('|');
-    if(coverSig!==lastCoverSig){lastCoverSig=coverSig;coverEl.innerHTML=stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>'}
+    if(coverSig!==lastCoverSig){lastCoverSig=coverSig;coverEl.innerHTML=(stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>')+'<p class="note" style="width:100%;margin:6px 0 0">Pilih SHIFT Pagi/Middle/Siang dulu, baru STORE bisa dipilih. OFF/CUTI/EO/SO/SKD tidak perlu store.</p>'}
     var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
     var days=new Date(y,mo,0).getDate();
-    var locked=isLocked(rep,m);
+    var locked=isLocked(rep,m);var loading=pjpLoading&&!serverLoaded[m];
     var data=pjpData(rep,m);
     lastRenderSig=pjpSig(rep,m);lastRenderLocked=locked;
     var html='';
@@ -3050,8 +3061,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         +'<b class="pjp-date'+(red?' pjp-red':'')+'">Tanggal '+d+'</b>'
         +'<b class="'+(red?'pjp-red':'')+'">'+escHtml(date.toLocaleDateString('id-ID',{weekday:'long'}))+'</b>'
         +'<span class="pjp-holiday">'+escHtml(holText)+'</span>'
-        +'<label>SHIFT</label><select data-day="'+d+'" data-kind="shift" class="'+((v.shift==='EO'||v.shift==='OFF'||v.shift==='CUTI')?'pjp-red':'')+'"'+(locked?' disabled':'')+'>'+shiftOpts+'</select>'
-        +'<label>STORE</label><select data-day="'+d+'" data-kind="store"'+((WORK.indexOf(v.shift)>=0&&!locked)?'':' disabled')+'>'+storeOpts+'</select>'
+        +'<label>SHIFT</label><select data-day="'+d+'" data-kind="shift" class="'+((v.shift==='EO'||v.shift==='OFF'||v.shift==='CUTI')?'pjp-red':'')+'"'+(locked||loading?' disabled':'')+'>'+shiftOpts+'</select>'
+        +'<label>STORE</label><select data-day="'+d+'" data-kind="store"'+((WORK.indexOf(v.shift)>=0&&!locked&&!loading)?'':' disabled')+'>'+storeOpts+'</select>'
         +'</div>';
     }
     /* Render 31 kartu: mode ringan sekali gambar (satu paint, tanpa
@@ -3060,12 +3071,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
        isi diganti. Save aktif hanya sesudah semua tanggal tergambar. */
     var token=++renderToken;
     saveBtn.disabled=true;
-    var saveLabel=locked?'Sudah Terkunci':'Save PJP';
+    var saveLabel=locked?'Sudah Terkunci':(loading?'Memuat…':'Save PJP');
     if(saveBtn.textContent!==saveLabel)saveBtn.textContent=saveLabel;
     if(locked) setStatusHtml(lockedHtml(data));
     function finishRender(){
       updateInputSummary();
-      saveBtn.disabled=locked;
+      saveBtn.disabled=locked||loading;
       clearOpenGuard();
       if(doneCb)doneCb();
     }
@@ -3135,7 +3146,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         var rep=Object.keys(coverage).filter(function(k){return norm(k)===norm(r.representative_name)})[0]||r.representative_name;
         byRep[rep]=r;
       });
-      lockData[m]=byRep;lockLoaded[m]=true;
+      lockData[m]=Object.assign({},lockData[m]||{},byRep);lockLoaded[m]=true;
       return true;
     }).catch(function(){return false});
   }
@@ -3206,15 +3217,16 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var nextM=nxD.getFullYear()+'-'+String(nxD.getMonth()+1).padStart(2,'0');
       if(!monthEl.value||monthEl.value<nextM)monthEl.value=nextM;
     }
+    if(!isAdmin()){monthEl.min=monthEl.value;monthEl.max=monthEl.value}else{monthEl.removeAttribute('min');monthEl.removeAttribute('max')}
     if(st.rep)repSel.value=st.rep;
     setOpenGuard();
     modal.hidden=false;
     document.body.style.overflow='hidden';
     setDashHidden(true);
-    render(function(){if(st.scroll)modal.scrollTop=st.scroll});
+    modal.scrollTop=0;pjpLoading=!serverLoaded[monthEl.value];render(function(){modal.scrollTop=0});
     uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep()});
     setStatus('Memuat coveran dan PJP dari server…');
-    refreshCoverage().then(function(){return loadAll(monthEl.value)}).then(function(ok){afterLoad(ok)});
+    refreshCoverage().then(function(){return loadAll(monthEl.value)}).then(function(ok){pjpLoading=false;afterLoad(ok);render()});
   }
   var pjpDirty=false;
   function close(){
@@ -3234,8 +3246,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   document.getElementById('pjpInputClose').addEventListener('click',close);
   modal.addEventListener('click',function(e){if(e.target===modal)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close()});
-  repSel.addEventListener('change',function(){uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});render();loadAll(monthEl.value).then(afterLoad)});
-  monthEl.addEventListener('change',function(){uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});render();if(!isLocked(currentRep(),monthEl.value))setStatus('Memuat PJP bulan ini dari server…');loadAll(monthEl.value).then(afterLoad)});
+  repSel.addEventListener('change',function(){uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});pjpLoading=!serverLoaded[monthEl.value];render();loadAll(monthEl.value).then(function(ok){pjpLoading=false;afterLoad(ok);render()})});
+  monthEl.addEventListener('change',function(){
+    if(!isAdmin()){var nd=new Date(),nx=new Date(nd.getFullYear(),nd.getMonth()+1,1),nm=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');if(monthEl.value!==nm){monthEl.value=nm;setStatus('Karyawan hanya bisa input PJP bulan depan ('+pjpMonthLabel(nm)+'). Bulan dikembalikan otomatis.');}}
+    uiSavePart('pjpInput',{rep:currentRep(),month:monthEl.value});pjpLoading=!serverLoaded[monthEl.value];render();if(!isLocked(currentRep(),monthEl.value))setStatus('Memuat PJP bulan ini dari server…');loadAll(monthEl.value).then(function(ok){pjpLoading=false;afterLoad(ok);render()})});
   calEl.addEventListener('change',function(e){
     if(isLocked(currentRep(),monthEl.value)){render();return}
     var sel=e.target;
@@ -3272,12 +3286,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function renderReviewChecks(){
     if(!reviewRepsEl)return;
     if(!isAdmin()){
-      reviewRepsEl.innerHTML='<div class="pjp-rep-locked">'+escHtml(ownRep()||'-')+'</div>';
+      reviewRepsEl.innerHTML='<div class="pjp-rep-locked">'+escHtml(displayName(ownRep()||'-'))+'</div>';
       return;
     }
     var sel=reviewReps();
     var html='<div class="pjp-rep-checks">'+Object.keys(coverage).map(function(n){
-      return '<label class="pjp-rep-check"><input type="checkbox" data-review-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'>'+escHtml(n)+'</label>';
+      return '<label class="pjp-rep-check"><input type="checkbox" data-review-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'>'+escHtml(displayName(n))+'</label>';
     }).join('')+'</div>'
       +'<div class="pjp-rep-actions"><button type="button" id="pjpReviewAll">Pilih semua</button><button type="button" id="pjpReviewNone">Hapus semua</button></div>';
     reviewRepsEl.innerHTML=html;
@@ -3323,6 +3337,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       :'Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.';
     renderReviewChecks();
     var reps=reviewReps(),m=reviewMonthEl.value;
+    if(reviewLoading){reviewSummaryEl.innerHTML='<p class="note">Memuat PJP dari server…</p>';reviewListEl.innerHTML='';reviewStatusEl.textContent='Memuat PJP dari server…';return}
     reviewSummaryEl.innerHTML=summaryMultiHtml(reps,m);
     if(!reps.length){
       reviewListEl.innerHTML='';
@@ -3347,9 +3362,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     }
   }
   function loadReview(){
-    renderReview();
+    reviewLoading=!serverLoaded[reviewMonthEl.value];renderReview();
     reviewStatusEl.textContent='Memuat PJP dari server…';
-    refreshCoverage().then(function(){return loadAll(reviewMonthEl.value)}).then(function(){renderReview()});
+    refreshCoverage().then(function(){return loadAll(reviewMonthEl.value)}).then(function(){reviewLoading=false;renderReview()});
   }
   function saveReviewState(open){
     uiSavePart('pjpReview',{open:!!open,month:reviewMonthEl?reviewMonthEl.value:'',
@@ -3376,7 +3391,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       st.selected.forEach(function(n){reviewSelected[n]=true});
     }
     setOpenGuard();
-    reviewModal.hidden=false;
+    reviewModal.hidden=false;reviewModal.scrollTop=0;
     document.body.style.overflow='hidden';
     setDashHidden(true);
     saveReviewState(true);
@@ -4630,7 +4645,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       return String(a.name||'').localeCompare(String(b.name||''),'id');
     });
     if(!list.length){
-      html+='<span class="chat-dm-empty">'+(contactsState==='err'?'Daftar anggota belum bisa dimuat. Tutup lalu buka lagi chat.':'Memuat daftar anggota…')+'</span>';
+      html+='<span class="chat-dm-empty">'+(contactsState==='err'?'Daftar anggota belum bisa dimuat. Tutup lalu buka lagi chat.':(contactsState==='ok'?'Belum ada anggota lain untuk DM.':'Memuat daftar anggota…'))+'</span>';
     }else{
       html+=list.map(function(c){
         var r=dmRoom(c.id),active=r===room,on=false;
@@ -5226,7 +5241,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   btn.addEventListener('click',function(){
     if(window.Notification&&Notification.permission==='default'){
       try{Notification.requestPermission().then(function(p){
-        if(p!=='granted')statusEl.textContent='Izin notifikasi belum diberikan: notifikasi status bar tidak akan muncul.';
+        if(p!=='granted'&&contactsState!=='err')statusEl.textContent='Izin notifikasi belum diberikan: notifikasi status bar tidak akan muncul.';
       })}catch(e){}
     }else if(window.Notification&&Notification.permission==='denied'){
       statusEl.textContent='Notifikasi diblokir di pengaturan HP/browser: aktifkan izin notifikasi agar muncul di status bar.';
