@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-2252-hapus-kunjungan-per-orang"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261220-audit-malam-fix"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -289,7 +289,8 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .pjp-day select{border:1px solid var(--line);background:#fff;border-radius:9px;padding:0 8px;font:inherit;font-size:13px;font-weight:700;color:var(--ink);min-height:40px;width:100%}
 .pjp-day select:disabled{opacity:.45}
 .pjp-savebar{position:sticky;bottom:-22px;background:var(--panel);border-top:1px solid var(--line);padding:14px 0 4px;margin-top:16px}
-#pjpInputModal .modal-card,#pjpReviewModal .modal-card{padding-bottom:110px}
+.pjp-cal{margin-bottom:8px}
+#pjpInputModal .modal-card,#pjpReviewModal .modal-card{padding-bottom:170px}
 .modal-gate .modal-head{position:sticky;top:-22px;z-index:20;background:var(--panel,#fff);padding:10px 0}
 #btnChat{overflow:visible;white-space:nowrap}
 .chat-badge{max-width:44px;overflow:hidden;text-overflow:ellipsis}
@@ -324,7 +325,7 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .pjp-summary-scroll .pjp-summary-table{border:0;min-width:560px}
 .pjp-summary-table td.pjp-summary-name{text-align:left;font-size:14px;white-space:nowrap}
 .pjp-review-rep-head{margin:18px 0 0;font-size:17px}
-@media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px}}
+@media(max-width:680px){.pjp-controls{grid-template-columns:1fr}.pjp-cal{grid-template-columns:repeat(auto-fill,minmax(138px,1fr))}#pjpInputModal{padding:10px 8px}#pjpInputModal .modal-card{padding:16px 12px 170px}}
 
 
 /* ===== Chat ala Telegram (17 Des 2026) ===== */
@@ -681,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-2252-hapus-kunjungan-per-orang';
+  window.__MARS_BUILD='20261220-audit-malam-fix';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -813,7 +814,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   <div class="gps-card" id="gpsCard" hidden>
     <div class="ms" style="margin:12px 0">
       <span class="ms-label">Representative Name</span>
-      <button type="button" class="ms-btn" id="gpsFilterBtn" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text" id="gpsFilterText">Semua Nama</span><span class="ms-caret" aria-hidden="true">▾</span></button>
+      <button type="button" class="ms-btn" id="gpsFilterBtn" aria-haspopup="true" aria-expanded="false"><span class="ms-btn-text" id="gpsFilterText">Pilih nama</span><span class="ms-caret" aria-hidden="true">▾</span></button>
       <div class="ms-panel" id="gpsFilterPanel" hidden>
         <div class="ms-actions"><button type="button" id="gpsFilterAll">Pilih semua</button><button type="button" id="gpsFilterNone">Hapus semua</button></div>
         <div class="ms-list" id="gpsFilterReps"></div>
@@ -850,7 +851,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
       <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera" hidden>📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
       <div class="chat-input-wrap"><div class="chat-input-mirror" id="chatInputMirror" aria-hidden="true"></div><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea></div>
-      <button type="button" class="btn" id="chatSend">Kirim</button>
+      <button type="button" class="btn" id="chatSend" disabled>Kirim</button>
     </div>
     <div class="chat-mention-list" id="chatMentionList" hidden></div>
     <div class="chat-status" id="chatStatus"></div>
@@ -1443,7 +1444,7 @@ function applyScope(){
   if(imp){
     var impersonating=!!(SESSION_USER&&VIEW_USER&&VIEW_USER.id!==SESSION_USER.id);
     imp.hidden=!impersonating;
-    if(impersonating) document.getElementById("impName").textContent=VIEW_USER.name;
+    if(impersonating) document.getElementById("impName").textContent=String(VIEW_USER.name||"").replace(/Yuliyanti/g,"Yulianti").replace(/YULIYANTI/g,"YULIANTI");
   }
 }
 function unlockDashboard(){
@@ -1990,7 +1991,37 @@ function monthName(id){var p=id.split("-");return MN_FULL[parseInt(p[1],10)-1]+"
 function monthShort(id){var p=id.split("-");return MN_SHORT[parseInt(p[1],10)-1]+" "+p[0]}
 function fmtDate(ds){var p=ds.split("-");return parseInt(p[2],10)+" "+MN_SHORT[parseInt(p[1],10)-1]+" "+p[0]}
 function weekOf(dateStr){var d=parseInt(dateStr.slice(8,10),10); return d<=7?1:d<=14?2:d<=21?3:4}
-function src(){return DATA}
+/* Koreksi alokasi Periode Desember 2026 (audit 20 Des 2026):
+   brand non-Pringles/Kellogg pada data Mars masuk sebagai satu baris
+   kumulatif 1-13 Des bertanggal 13 Des, sedangkan website punya data
+   harian 1-17 Des untuk brand yang sama (total per rep/grup/store
+   persis sama). Tanpa koreksi, filter Minggu 1 kehilangan 2.338 pcs
+   dan Minggu 2 kelebihan 2.338 pcs. Tabel di bawah = [pcs lump
+   13 Des, pcs bagian Minggu 1 (tgl 1-7) menurut data harian
+   website] per REP|GRUP|STORE. Baris lump dipecah dua di src():
+   bagian Minggu 1 bertanggal 7 Des, sisanya tetap 13 Des. Total
+   pcs per rep/grup/store/bulan TIDAK berubah. Guard pcs persis:
+   bila file rows diperbarui (data harian asli / lump berubah),
+   koreksi otomatis tidak berlaku. */
+var LUMP_ALLOC_20261213={"DIAN AGUSTIN|DOUBLEMINT|AEON MALL BSD CITY":[40,7],"DIAN AGUSTIN|DOUBLEMINT|HARI HARI BINTARO":[16,0],"DIAN AGUSTIN|M&M'S|AEON MALL BSD CITY":[170,100],"DIAN AGUSTIN|M&M'S|HARI HARI BINTARO":[57,42],"DIAN AGUSTIN|SNICKERS|AEON MALL BSD CITY":[108,87],"DIAN AGUSTIN|SNICKERS|HARI HARI BINTARO":[1269,568],"DIAN AGUSTIN|SUGUS|AEON MALL BSD CITY":[136,108],"DIAN AGUSTIN|SUGUS|HARI HARI BINTARO":[118,78],"DWI RINI|DOUBLEMINT|THE FOODHALL BINTARO XCHANGE":[11,6],"DWI RINI|M&M'S|SUPER INDO CILEDUG":[33,8],"DWI RINI|M&M'S|THE FOODHALL BINTARO XCHANGE":[36,21],"DWI RINI|SNICKERS|SUPER INDO CILEDUG":[33,8],"DWI RINI|SNICKERS|THE FOODHALL BINTARO XCHANGE":[53,34],"DWI RINI|SUGUS|SUPER INDO CILEDUG":[51,12],"DWI RINI|SUGUS|THE FOODHALL BINTARO XCHANGE":[55,31],"ELITA TRIANA SARI|DOUBLEMINT|GRANDLUCKY - RADIO DALAM":[5,5],"ELITA TRIANA SARI|M&M'S|GRANDLUCKY - RADIO DALAM":[60,45],"ELITA TRIANA SARI|M&M'S|PRIMO SUPERMARKET CILANDAK TOWN SQUARE":[110,60],"ELITA TRIANA SARI|M&M'S|RANCH MARKET PIM 5":[29,18],"ELITA TRIANA SARI|SNICKERS|GRANDLUCKY - RADIO DALAM":[61,41],"ELITA TRIANA SARI|SNICKERS|PRIMO SUPERMARKET CILANDAK TOWN SQUARE":[70,46],"ELITA TRIANA SARI|SNICKERS|RANCH MARKET PIM 5":[52,32],"ELITA TRIANA SARI|SUGUS|GRANDLUCKY - RADIO DALAM":[53,33],"ELITA TRIANA SARI|SUGUS|PRIMO SUPERMARKET CILANDAK TOWN SQUARE":[36,21],"JENI DIRA YANA|DOUBLEMINT|BRASTAGI SUPERMARKET CEMARA":[18,5],"JENI DIRA YANA|DOUBLEMINT|BRASTAGI SUPERMARKET GATSU":[8,2],"JENI DIRA YANA|DOUBLEMINT|BRASTAGI SUPERMARKET TIARA":[8,4],"JENI DIRA YANA|M&M'S|BRASTAGI SUPERMARKET CEMARA":[48,17],"JENI DIRA YANA|M&M'S|BRASTAGI SUPERMARKET GATSU":[29,10],"JENI DIRA YANA|M&M'S|BRASTAGI SUPERMARKET TIARA":[54,28],"JENI DIRA YANA|SNICKERS|BRASTAGI SUPERMARKET CEMARA":[68,29],"JENI DIRA YANA|SNICKERS|BRASTAGI SUPERMARKET GATSU":[67,20],"JENI DIRA YANA|SNICKERS|BRASTAGI SUPERMARKET TIARA":[83,37],"JENI DIRA YANA|SUGUS|BRASTAGI SUPERMARKET CEMARA":[38,13],"JENI DIRA YANA|SUGUS|BRASTAGI SUPERMARKET GATSU":[20,6],"JENI DIRA YANA|SUGUS|BRASTAGI SUPERMARKET TIARA":[29,7],"NANDINA OKTAVIANI|DOUBLEMINT|HARI HARI CILEDUG":[15,8],"NANDINA OKTAVIANI|DOUBLEMINT|THE FOODHALL LIPPO MALL PURI":[14,5],"NANDINA OKTAVIANI|M&M'S|FARMERS MARKET GREEN SEDAYU MALL":[5,5],"NANDINA OKTAVIANI|M&M'S|HARI HARI CILEDUG":[58,33],"NANDINA OKTAVIANI|M&M'S|THE FOODHALL LIPPO MALL PURI":[58,24],"NANDINA OKTAVIANI|SNICKERS|FARMERS MARKET GREEN SEDAYU MALL":[11,11],"NANDINA OKTAVIANI|SNICKERS|HARI HARI CILEDUG":[308,98],"NANDINA OKTAVIANI|SNICKERS|THE FOODHALL LIPPO MALL PURI":[113,31],"NANDINA OKTAVIANI|SUGUS|HARI HARI CILEDUG":[53,26],"NANDINA OKTAVIANI|SUGUS|THE FOODHALL LIPPO MALL PURI":[55,26],"RIRIN YULIANTI|DOUBLEMINT|HARI HARI FATMAWATI":[1,1],"RIRIN YULIANTI|M&M'S|HARI HARI FATMAWATI":[32,21],"RIRIN YULIANTI|M&M'S|LOTTE KUNINGAN CITY":[7,0],"RIRIN YULIANTI|SNICKERS|HARI HARI FATMAWATI":[280,119],"RIRIN YULIANTI|SNICKERS|HYPERMART LIPPO MALL KEMANG":[21,9],"RIRIN YULIANTI|SNICKERS|LOTTE KUNINGAN CITY":[16,3],"RIRIN YULIANTI|SUGUS|HARI HARI FATMAWATI":[23,12],"RIRIN YULIANTI|SUGUS|HYPERMART LIPPO MALL KEMANG":[19,8],"RIRIN YULIANTI|SUGUS|LOTTE KUNINGAN CITY":[8,3],"RISA AMELIA|M&M'S|LOTTE MART GANDARIA CITY":[40,29],"RISA AMELIA|M&M'S|TIP TOP CIPUTAT":[4,0],"RISA AMELIA|M&M'S|TIP TOP DEPOK":[51,27],"RISA AMELIA|SNICKERS|LOTTE MART GANDARIA CITY":[54,40],"RISA AMELIA|SNICKERS|TIP TOP CIPUTAT":[19,0],"RISA AMELIA|SNICKERS|TIP TOP DEPOK":[24,24],"RISA AMELIA|SUGUS|LOTTE MART GANDARIA CITY":[19,19],"RISA AMELIA|SUGUS|TIP TOP CIPUTAT":[20,0],"RISNA YANTI|DOUBLEMINT|YOGYA MEKARWANGI":[9,2],"RISNA YANTI|DOUBLEMINT|YOGYA SUMBERSARI JUNCTION":[10,3],"RISNA YANTI|DOUBLEMINT|YOGYA SUNDA":[11,4],"RISNA YANTI|M&M'S|YOGYA MEKARWANGI":[11,2],"RISNA YANTI|M&M'S|YOGYA SUMBERSARI JUNCTION":[23,5],"RISNA YANTI|M&M'S|YOGYA SUNDA":[5,2],"RISNA YANTI|SNICKERS|YOGYA MEKARWANGI":[18,3],"RISNA YANTI|SNICKERS|YOGYA SUMBERSARI JUNCTION":[35,7],"RISNA YANTI|SNICKERS|YOGYA SUNDA":[23,9],"RISNA YANTI|SUGUS|YOGYA MEKARWANGI":[24,7],"RISNA YANTI|SUGUS|YOGYA SUNDA":[32,14],"YULIANA RAHMAN|DOUBLEMINT|THE FOODHALL PLAZA SENAYAN":[7,3],"YULIANA RAHMAN|M&M'S|RANCH MARKET PLAZA SENAYAN":[4,0],"YULIANA RAHMAN|M&M'S|SUPER INDO MAMPANG":[4,0],"YULIANA RAHMAN|M&M'S|THE FOODHALL PLAZA SENAYAN":[17,10],"YULIANA RAHMAN|SNICKERS|RANCH MARKET PLAZA SENAYAN":[53,4],"YULIANA RAHMAN|SNICKERS|SUPER INDO MAMPANG":[3,0],"YULIANA RAHMAN|SNICKERS|THE FOODHALL PLAZA SENAYAN":[213,90],"YULIANA RAHMAN|SUGUS|SUPER INDO MAMPANG":[11,0],"YULIANA RAHMAN|SUGUS|THE FOODHALL PLAZA SENAYAN":[12,2]};
+var _srcCacheFor=null,_srcCache=null;
+function src(){
+  if(_srcCacheFor===DATA&&_srcCache)return _srcCache;
+  var out=[];
+  DATA.forEach(function(r){
+    if(r[0]==="2026-12-13"&&r[2]!=="Pringles"&&r[2]!=="Kellogg"){
+      var a=LUMP_ALLOC_20261213[(r[1]+"|"+r[2]+"|"+r[3]).toUpperCase()];
+      if(a&&a[0]===r[5]&&a[1]>=0&&a[1]<=r[5]){
+        if(a[1]>0)out.push(["2026-12-07",r[1],r[2],r[3],r[4],a[1]]);
+        if(a[1]<r[5])out.push([r[0],r[1],r[2],r[3],r[4],r[5]-a[1]]);
+        return;
+      }
+    }
+    out.push(r);
+  });
+  _srcCacheFor=DATA;_srcCache=out;
+  return out;
+}
 /* Koordinat (lat/long) & alamat 30 store dari data Sep–Nov 2026 — dicari dari alamat masing-masing store. */
 var STORE_GEO={
 "AEON Mall BSD City":{lat:-6.30502017,lng:106.64275758,addr:"AEON Mall BSD City, Jl. BSD Raya Utama",city:"Kabupaten Tangerang"},
@@ -2189,6 +2220,9 @@ function renderMap(rows){
   if(!(eff&&eff.role==="admin"))return; /* karyawan: tanpa peta, Pencapaian berakhir di Free Display */
   var agg={};
   rows.forEach(function(r){var a=agg[r[3]]; if(!a){a=agg[r[3]]={pcs:0,spg:{}}} a.pcs+=r[5]; a.spg[r[1]]=1});
+  /* Store 0 pcs pada filter aktif tidak tampil sebagai pin/coverage
+     (sama seperti website). */
+  Object.keys(agg).forEach(function(n){if(!(agg[n].pcs>0))delete agg[n]});
   var names=Object.keys(agg).sort(function(a,b){return agg[b].pcs-agg[a].pcs});
   var geoNames=names.filter(function(n){return STORE_GEO[n]});
   var noGeo=names.filter(function(n){return !STORE_GEO[n]});
@@ -2311,7 +2345,7 @@ function applyFilters(rows,except){
   });
 }
 function filtered(){return applyFilters(src(),null)}
-function aggBy(rows,idx){var m={};rows.forEach(function(r){m[r[idx]]=(m[r[idx]]||0)+r[5]});return Object.entries(m).sort(function(a,b){return b[1]-a[1]})}
+function aggBy(rows,idx){var m={};rows.forEach(function(r){m[r[idx]]=(m[r[idx]]||0)+r[5]});return Object.entries(m).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]})}
 function monthTotals(rows){
   var m={}; rows.forEach(function(r){var k=r[0].slice(0,7); m[k]=(m[k]||0)+r[5]});
   return Object.keys(m).sort().map(function(k){return [k,m[k]]});
@@ -2429,8 +2463,9 @@ function render(){
   if(!window.__dashUnlocked) return; /* dashboard tidak dirender sebelum login berhasil */
   var rows=filtered(), f=getFilters();
   var total=rows.reduce(function(s,r){return s+r[5]},0);
-  var spgSet={},storeSet={};
-  rows.forEach(function(r){spgSet[r[1]]=1;storeSet[r[3]]=1});
+  var spgSet={},storePcs={};
+  rows.forEach(function(r){spgSet[r[1]]=1;storePcs[r[3]]=(storePcs[r[3]]||0)+r[5]});
+  var storeSet={};Object.keys(storePcs).forEach(function(s){if(storePcs[s]>0)storeSet[s]=1});
   var dayAgg={}; rows.forEach(function(r){dayAgg[r[0]]=(dayAgg[r[0]]||0)+r[5]});
   var activeDays=Object.keys(dayAgg).length;
   var best=["",0]; Object.keys(dayAgg).forEach(function(d){if(dayAgg[d]>best[1])best=[d,dayAgg[d]]});
@@ -2638,7 +2673,7 @@ function renderAch(f){
     mRows+='<tr class="mhead"><td colspan="5">'+monthName(id)+'</td></tr>'
       +(c.useP?grow("Pringles",pm.ap,pm.tp,""):"")
       +(c.useK?grow("Kellogg",pm.ak,pm.tk,""):"")
-      +grow("<b>Total</b>",pm.ap+pm.ak,pm.tp+pm.tk,"tot");
+      +grow("<b>Total</b>",pm.ap+pm.ak,Math.round(pm.tp)+Math.round(pm.tk),"tot");
   });
   mTbl.innerHTML='<tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:110px"></th></tr>'
     +(mRows||'<tr><td colspan="5" class="note">Tidak ada data target untuk pilihan filter saat ini.</td></tr>');
@@ -2798,9 +2833,38 @@ function refreshStoreFilter(){
     renderMsList("store");
   }
 }
+/* Roster Representative mengikuti bulan terpilih (audit 20 Des
+   2026): Sep 9 nama termasuk Annisa tanpa Jeni, Okt-Des 9 aktif;
+   semua bulan terpilih = gabungan 10 nama. Pilihan "semua nama"
+   roster sebelumnya terbawa ke roster baru; pilihan sebagian
+   dipertahankan apa adanya (nama baru tidak otomatis tercentang).
+   Karyawan terkunci tetap dirinya (renderMsList mengunci centang). */
+function spgRosterValues(){
+  var months=msIsAll("month")?null:msSelected("month");
+  var names={};
+  src().forEach(function(r){
+    if(months&&months.length&&months.indexOf(r[0].slice(0,7))<0)return;
+    names[r[1]]=1;
+  });
+  var vals=Object.keys(names).sort();
+  var lock=lockSpgName();
+  if(lock&&vals.indexOf(lock)<0){vals.push(lock);vals.sort()}
+  return vals;
+}
+function refreshSpgRoster(){
+  var m=MS.spg,vals=spgRosterValues();
+  var prev=m.values.slice(),prevSel=m.sel;
+  var wasAll=prev.length>0&&prev.every(function(v){return prevSel[v]});
+  m.values=vals;m.sel={};
+  vals.forEach(function(v){
+    m.sel[v]=m.restored?(m.restored==="ALL"?true:m.restored.indexOf(v)>=0)
+      :(wasAll?true:(Object.prototype.hasOwnProperty.call(prevSel,v)?!!prevSel[v]:false));
+  });
+  renderMsList("spg");
+}
 function fillFilters(){
   var s=src();
-  msSetValues("spg", Array.from(new Set(s.map(function(r){return r[1]}))).sort());
+  refreshSpgRoster();
   msSetValues("product", Array.from(new Set(s.map(function(r){return r[2]}))).sort());
   msSetValues("store", scopedStoreValues(Array.from(new Set(s.map(function(r){return r[3]}))).sort()));
 }
@@ -2830,6 +2894,7 @@ function resetFiltersToDefault(){
   var wk=document.getElementById("fWeek"); if(wk)wk.value="";
   var df=document.getElementById("fDateFrom"), dt=document.getElementById("fDateTo");
   if(df)df.value=""; if(dt)dt.value="";
+  refreshSpgRoster();
   Object.keys(MS).forEach(function(k){renderMsList(k)});
   buildWeekOptions();
   closeMsPanels();
@@ -2846,8 +2911,8 @@ document.addEventListener("change",function(e){
     MS[key].restored=null;
     MS[key].sel[t.value]=t.checked;
     updateMsBtn(key);
+    if(key==="month"){buildWeekOptions();refreshSpgRoster()}
     filterSave();
-    if(key==="month") buildWeekOptions();
     render();
   }
 });
@@ -2858,8 +2923,8 @@ document.addEventListener("click",function(e){
     MS[key].restored=null;
     MS[key].values.forEach(function(v){MS[key].sel[v]=all});
     renderMsList(key);
+    if(key==="month"){buildWeekOptions();refreshSpgRoster()}
     filterSave();
-    if(key==="month") buildWeekOptions();
     render();
     return;
   }
@@ -3104,18 +3169,27 @@ setTimeout(function(){try{render()}catch(e){}},60);
     return fetchJson(BASE+"meta.json").then(function(meta){
       /* Satu file gagal (jaringan jelek) tidak menggagalkan semua:
          bulan lain tetap dimuat dan tersimpan ke cache. */
-      var jobs=meta.months.map(function(m){return fetchJson(BASE+"rows-"+m+".json").catch(function(){return[]})});
+      var jobs=meta.months.map(function(m){return fetchJson(BASE+"rows-"+m+".json").catch(function(){return null})});
       jobs.push(fetchJson(BASE+"ach.json").catch(function(){return null}));
       jobs.push(fetchJson(BASE+"prod.json").catch(function(){return null}));
       return Promise.all(jobs).then(function(res){
-        var rows=[];
-        meta.months.forEach(function(m,i){rows=rows.concat(res[i])});
+        /* File rows-<bulan>.json yang gagal/kosong TIDAK menimpa bulan
+           itu dengan []: baris bulan tersebut dari data yang sedang
+           tampil (tertanan/cache) dipertahankan. Bila bulan gagal dan
+           tidak ada data lama, hasil dianggap parsial dan tidak
+           disimpan ke cache perangkat. */
+        var rows=[],partial=false;
+        meta.months.forEach(function(m,i){
+          if(Array.isArray(res[i])&&res[i].length){rows=rows.concat(res[i]);return}
+          var old=DATA.filter(function(r){return r[0].slice(0,7)===m});
+          if(old.length)rows=rows.concat(old);else partial=true;
+        });
         var ach=res[res.length-2];
-        return {DATA:rows,ACH_BY_MONTH:ach?ach.ACH_BY_MONTH:ACH_BY_MONTH,FD_DATA:ach?ach.FD_DATA:FD_DATA,PROD_DATA:res[res.length-1]||PROD_DATA,updated:meta.updated};
+        return {DATA:rows,ACH_BY_MONTH:ach?ach.ACH_BY_MONTH:ACH_BY_MONTH,FD_DATA:ach?ach.FD_DATA:FD_DATA,PROD_DATA:res[res.length-1]||PROD_DATA,updated:meta.updated,_partial:partial};
       });
     }).then(function(d){
       if(!d.DATA||!d.DATA.length)throw new Error("data kosong");
-      applyData(d);dashCacheSave(d);cacheApplied=false;
+      applyData(d);if(!d._partial)dashCacheSave(d);cacheApplied=false;
       lastLoadedAt=Date.now(); statusOk=true; statusLoading=false; renderStatus();
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
@@ -3183,6 +3257,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
     var out=Object.keys(coverage).filter(function(n){
       return m<='2026-09'?n!=='JENI DIRA YANA':n!=='ANNISA SALSABILA';
     });
+    if(m<='2026-09'&&out.indexOf('ANNISA SALSABILA')<0)out.push('ANNISA SALSABILA');
     submitted.forEach(function(n){if(out.indexOf(n)<0)out.push(n)});
     return out.sort();
   }
@@ -3279,6 +3354,26 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
 
   var renderToken=0,lastRenderSig='',lastRenderLocked=null,lastRepsSig='',lastCoverSig='';
+  var pjpRenderLocked=false,pjpRenderLoading=false;
+  /* Save hanya aktif bila SEMUA kartu terisi valid: shift terisi,
+     shift kerja (Pagi/Middle/Siang) ada store. OFF/CUTI/EO/SO/SKD
+     tanpa store tetap valid (aturan existing). */
+  function pjpAllValid(){
+    var shifts=calEl.querySelectorAll('select[data-kind="shift"]');
+    if(!shifts.length)return false;
+    for(var i=0;i<shifts.length;i++){
+      var v=shifts[i].value;
+      if(!v||v==='-')return false;
+      if(WORK.indexOf(v)>=0){
+        var st=calEl.querySelector('select[data-kind="store"][data-day="'+shifts[i].getAttribute('data-day')+'"]');
+        if(!st||!st.value||st.value==='-')return false;
+      }
+    }
+    return true;
+  }
+  function updateSaveState(){
+    saveBtn.disabled=pjpRenderLocked||pjpRenderLoading||!currentRep()||!pjpAllValid();
+  }
   function pjpData(rep,m){
     var base=(serverData[m]&&serverData[m][rep])||{};
     var draft=isLocked(rep,m)?{}:readDraft(rep,m);
@@ -3322,6 +3417,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
     var days=new Date(y,mo,0).getDate();
     var locked=isLocked(rep,m);var loading=pjpLoading&&!serverLoaded[m];
+    pjpRenderLocked=locked;pjpRenderLoading=loading;
     var data=pjpData(rep,m);
     lastRenderSig=pjpSig(rep,m);lastRenderLocked=locked;
     var html='';
@@ -3350,7 +3446,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(locked) setStatusHtml(lockedHtml(data));
     function finishRender(){
       updateInputSummary();
-      saveBtn.disabled=locked||loading;
+      updateSaveState();
       clearOpenGuard();
       if(doneCb)doneCb();
     }
@@ -3541,6 +3637,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     pjpDirty=true;
     collectDraft();
     updateInputSummary();
+    updateSaveState();
     setStatus('Draft tersimpan di perangkat ini. Tekan Save PJP supaya masuk server dan website PJP Karyawan — Save hanya bisa 1 kali dalam bulan yang sama, sesudah itu terkunci dan tidak bisa revisi.');
   });
 
@@ -3590,7 +3687,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!reps.length)return '<h3>Ringkasan PJP</h3><p class="pjp-summary-note">Pilih nama dulu untuk melihat ringkasan dan review PJP.</p>';
     var rows=reps.map(function(rep){
       var c=summaryCounts((serverData[m]&&serverData[m][rep])||{});
-      return '<tr><td class="pjp-summary-name">'+escHtml(rep)+'</td><td class="pjp-red">'+c.EO+' kali</td><td class="pjp-red">'+c.OFF+' kali</td><td class="pjp-red">'+c.CUTI+' kali</td><td>'+c.kerja+' kali</td><td>'+c.SKD+' kali</td></tr>';
+      return '<tr><td class="pjp-summary-name">'+escHtml(displayName(rep))+'</td><td class="pjp-red">'+c.EO+' kali</td><td class="pjp-red">'+c.OFF+' kali</td><td class="pjp-red">'+c.CUTI+' kali</td><td>'+c.kerja+' kali</td><td>'+c.SKD+' kali</td></tr>';
     }).join('');
     /* Total kunjungan per store semua representative terfilter
        (Rizki 19 Des 2026 22:16 WIB): karyawan reps hanya dirinya,
@@ -3649,7 +3746,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       return;
     }
     reviewListEl.innerHTML=reps.map(function(rep){
-      return '<h4 class="pjp-review-rep-head">'+escHtml(rep)+'</h4><div class="pjp-review-list">'+reviewCardsHtml(rep,m)+'</div>';
+      return '<h4 class="pjp-review-rep-head">'+escHtml(displayName(rep))+'</h4><div class="pjp-review-list">'+reviewCardsHtml(rep,m)+'</div>';
     }).join('');
     var totalFilled=0,lockedCount=0;
     reps.forEach(function(rep){
@@ -3658,9 +3755,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     });
     if(reps.length===1){
       var rep=reps[0];
-      if(isLocked(rep,m))reviewStatusEl.textContent='PJP '+rep+' bulan '+pjpMonthLabel(m)+': '+totalFilled+' tanggal terisi, sudah terkunci.';
-      else if(totalFilled)reviewStatusEl.textContent='PJP '+rep+' bulan '+pjpMonthLabel(m)+': '+totalFilled+' tanggal terisi.';
-      else reviewStatusEl.textContent='PJP '+rep+' bulan '+pjpMonthLabel(m)+' belum ada di server. Isi lewat tombol Input PJP.';
+      if(isLocked(rep,m))reviewStatusEl.textContent='PJP '+displayName(rep)+' bulan '+pjpMonthLabel(m)+': '+totalFilled+' tanggal terisi, sudah terkunci.';
+      else if(totalFilled)reviewStatusEl.textContent='PJP '+displayName(rep)+' bulan '+pjpMonthLabel(m)+': '+totalFilled+' tanggal terisi.';
+      else reviewStatusEl.textContent='PJP '+displayName(rep)+' bulan '+pjpMonthLabel(m)+' belum ada di server. Isi lewat tombol Input PJP.';
     }else{
       reviewStatusEl.textContent='PJP bulan '+pjpMonthLabel(m)+': '+reps.length+' nama terpilih, total '+totalFilled+' tanggal terisi, '+lockedCount+' sudah terkunci.';
     }
@@ -3672,10 +3769,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!reviewMonthEl.value){var _now=new Date();reviewMonthEl.value=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0');}
     var m=reviewMonthEl.value,hadCache=pjpCacheHydrate(m);
     reviewLoading=!serverLoaded[m]&&!hadCache;renderReview();
-    reviewStatusEl.textContent=hadCache&&!serverLoaded[m]?'Data terakhir tampil — menunggu jaringan untuk sinkron…':'Memuat PJP dari server…';
+    if(reviewReps().length)reviewStatusEl.textContent=hadCache&&!serverLoaded[m]?'Data terakhir tampil — menunggu jaringan untuk sinkron…':'Memuat PJP dari server…';
+    else reviewStatusEl.textContent='Pilih nama untuk melihat Review PJP.';
     refreshCoverage().then(function(){return loadAll(m)}).then(function(ok){
       reviewLoading=false;renderReview();
-      if(!ok&&hadCache)reviewStatusEl.textContent='Jaringan bermasalah — Review PJP dari data terakhir, sinkron otomatis saat jaringan stabil.';
+      if(!ok&&hadCache&&reviewReps().length)reviewStatusEl.textContent='Jaringan bermasalah — Review PJP dari data terakhir, sinkron otomatis saat jaringan stabil.';
+      else if(!reviewReps().length)reviewStatusEl.textContent='Pilih nama untuk melihat Review PJP.';
     });
   }
   function saveReviewState(open){
@@ -3803,7 +3902,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var data=serverData[liveSelMonth];
     if(serverLoaded[liveSelMonth]&&data&&Object.keys(data).length)
       return Object.keys(data).sort();
-    return Object.keys(coverage).sort();
+    return rosterForMonth(liveSelMonth);
   }
   function liveSelReps(){
     var all=liveAllReps();
@@ -3818,10 +3917,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var all=liveAllReps(),sel=liveSelReps();
     var list=document.getElementById('livePjpReps');
     if(list)list.innerHTML=all.map(function(n){
-      return '<label class="ms-item"><input type="checkbox" data-live-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'><span>'+escHtml(titleName(n))+'</span></label>';
+      return '<label class="ms-item"><input type="checkbox" data-live-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'><span>'+escHtml(displayName(n))+'</span></label>';
     }).join('');
     var txt=document.getElementById('livePjpFilterText');
-    if(txt)txt.textContent=!sel.length?'Tidak ada nama dipilih':(sel.length===all.length?'Semua Nama':(sel.length===1?titleName(sel[0]):sel.length+' nama dipilih'));
+    if(txt)txt.textContent=!sel.length?'Tidak ada nama dipilih':(sel.length===all.length?'Semua Nama':(sel.length===1?displayName(sel[0]):sel.length+' nama dipilih'));
     var btn=document.getElementById('livePjpFilterBtn');
     if(btn)btn.classList.toggle('active',sel.length!==all.length);
     renderLiveDateFilter();
@@ -3871,7 +3970,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var html='<table><tbody>'
       +'<tr><td class="lp-title" colspan="3">Update Utilization</td></tr>'
       +'<tr><td colspan="3">Hari Tgl : '+escHtml(dateLabel)+'</td></tr>'
-      +'<tr><td colspan="3">TL : Rizki Ramadhany</td></tr>'
+      +'<tr><td colspan="3">Lead Of Team Sales Promotion : Rizki Ramadhany</td></tr>'
       +'<tr><td colspan="3">Region : Area West</td></tr>'
       +'<tr><td colspan="3">Jumlah SPG : '+present+'/'+total+' = '+pct(present)+'%</td></tr>'
       +'<tr><td colspan="3">Jumlah SPG On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
@@ -3882,7 +3981,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var sh=norm(r.shift);
       var cls=sh==='-'?'':' duty duty-'+sh.toLowerCase();
       var storeCls=(sh==='OFF'||sh==='CUTI'||sh==='EO'||sh==='SKD')?' class="store-off"':'';
-      html+='<tr><td>'+escHtml(titleName(r.rep))+'</td><td'+storeCls+'>'+escHtml(r.store)+'</td><td class="'+cls.trim()+'">'+escHtml(dutyLabel(r.shift))+'</td></tr>';
+      html+='<tr><td>'+escHtml(displayName(r.rep))+'</td><td'+storeCls+'>'+escHtml(r.store)+'</td><td class="'+cls.trim()+'">'+escHtml(dutyLabel(r.shift))+'</td></tr>';
     });
     html+='</tbody></table><div class="lp-live">'+(isToday?('Live • '+escHtml(dateLabel)+' • diperbarui '+escHtml(now.hour)+'.'+escHtml(now.minute)+' WIB'):('Tanggal terpilih • '+escHtml(dateLabel)))+'</div>';
     body.innerHTML=html;
@@ -3944,14 +4043,14 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var data=collectDraft();
     var parts=m.split('-'),days=new Date(Number(parts[0]),Number(parts[1]),0).getDate(),entries=[];
     for(var d=1;d<=days;d++){var v=data[d];if(v)entries.push({day:d,shift:v.shift,store:v.store||''})}
-    if(!entries.length){setStatus('Isi minimal satu tanggal dulu, lalu tekan Save PJP.');return}
+    if(entries.length<days){setStatus('Lengkapi semua tanggal dulu ('+entries.length+' dari '+days+' terisi), lalu tekan Save PJP.');updateSaveState();return}
     var bad=entries.filter(function(e){return WORK.indexOf(e.shift)>=0&&!e.store})[0];
     if(bad){setStatus('Tanggal '+bad.day+': SHIFT '+bad.shift+' wajib pilih STORE dari coveran Anda.');return}
-    if(!window.confirm('Save PJP '+rep+' bulan '+pjpMonthLabel(m)+' ('+entries.length+' dari '+days+' tanggal terisi)?\n\nInput hanya bisa 1 kali dalam bulan yang sama. Setelah Save, PJP terkunci dan TIDAK BISA DIREVISI. Pastikan sudah lengkap dan benar.')){setStatus('Save dibatalkan. Periksa lagi PJP Anda — Save hanya bisa 1 kali dalam bulan yang sama.');return}
+    if(!window.confirm('Save PJP '+displayName(rep)+' bulan '+pjpMonthLabel(m)+' ('+entries.length+' dari '+days+' tanggal terisi)?\n\nInput hanya bisa 1 kali dalam bulan yang sama. Setelah Save, PJP terkunci dan TIDAK BISA DIREVISI. Pastikan sudah lengkap dan benar.')){setStatus('Save dibatalkan. Periksa lagi PJP Anda — Save hanya bisa 1 kali dalam bulan yang sama.');return}
     function queueSave(){
       if(window.MarsOutbox)MarsOutbox.add({key:'pjp:'+rep+':'+m,type:'pjp',rep:rep,month:m,entries:entries,ts:Date.now()});
       setStatus('Jaringan bermasalah — Save PJP masuk antrean, menunggu jaringan dan akan terkirim otomatis. Draft aman di perangkat ini, jangan input ulang.');
-      saveBtn.disabled=false;
+      updateSaveState();
     }
     if(navigator.onLine===false){queueSave();return}
     saveBtn.disabled=true;setStatus('Menyimpan ke server…');
@@ -3975,7 +4074,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       }
       if(!code){queueSave();return}
       setStatus(code===404?'Server PJP belum diaktifkan. Draft aman tersimpan di perangkat ini — hubungi Rizki, lalu tekan Save PJP lagi.':(msg?'Gagal simpan ke server: '+msg+' Draft aman tersimpan di perangkat ini.':'Gagal simpan ke server. Draft aman tersimpan di perangkat ini, coba Save PJP lagi.'));
-    }).then(function(){if(!isLocked(rep,m))saveBtn.disabled=false});
+    }).then(function(){if(!isLocked(rep,m))updateSaveState()});
   });
 
   document.addEventListener('mars-outbox-sent',function(ev){
@@ -4054,7 +4153,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       gpsBtnTab=document.getElementById('btnGps'),gpsModal=document.getElementById('gpsModal'),
       filterBtn=document.getElementById('gpsFilterBtn'),filterPanel=document.getElementById('gpsFilterPanel'),
       filterText=document.getElementById('gpsFilterText'),filterReps=document.getElementById('gpsFilterReps');
-  var gpsSelected=null; /* null = Semua Nama; array nama terpilih */
+  var gpsSelected=[]; /* mulai KOSONG "Pilih nama" (Rizki); null hanya bila admin eksplisit Pilih semua */
   function gpsUiSave(patch){
     if(typeof marsUiSet!=='function')return;
     var st=(typeof marsUiGet==='function')?marsUiGet():{};
@@ -4063,16 +4162,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     Object.keys(patch).forEach(function(k){out[k]=patch[k]});
     marsUiSet({gps:out});
   }
-  (function(){
-    var st=(typeof marsUiGet==='function')?marsUiGet():{};
-    var g=st.gps||{};
-    if(Array.isArray(g.selected))gpsSelected=g.selected.slice();
-    if(g.histRep&&histRep)histRep.setAttribute('data-restored-rep',g.histRep);
-    if(g.histDate&&histDate)histDate.value=g.histDate;
-  })();
+  /* Pilihan GPS lama TIDAK dipulihkan: setiap panel dibuka mulai
+     kosong "Pilih nama", riwayat tanpa nama/tanggal lama. */
   var gpsNamesCache='';
   function gpsFilterActive(){return gpsSelected!==null}
   function gpsNorm(name){return String(name==null?'':name).trim().replace(/\s+/g,' ').toUpperCase().replace(/YULIYANTI/g,'YULIANTI')}
+  function gpsDispName(name){return gpsNorm(name).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
   function gpsIsAdminName(name){
     var k=gpsNorm(name); if(!k)return true;
     if(k==='RIZKI'||k==='RIZKI RAMADHANY')return true;
@@ -4083,8 +4178,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function paintGpsFilterText(total){
     if(!filterText)return;
     if(!gpsFilterActive()||(total&&gpsSelected.length>=total))filterText.textContent='Semua Nama';
-    else if(!gpsSelected.length)filterText.textContent='Tidak ada nama dipilih';
-    else if(gpsSelected.length===1)filterText.textContent=gpsSelected[0];
+    else if(!gpsSelected.length)filterText.textContent='Pilih nama';
+    else if(gpsSelected.length===1)filterText.textContent=gpsDispName(gpsSelected[0]);
     else filterText.textContent=gpsSelected.length+' nama dipilih';
   }
   if(!card)return;
@@ -4373,7 +4468,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       if(!names.length){listEl.innerHTML='<div class="gps-row">'+(gpsFilterActive()&&!gpsSelected.length?'Tidak ada nama dipilih. Centang Representative Name dulu.':'Belum ada jadwal/check-in GPS hari ini.')+'</div>';return}
       listEl.innerHTML=names.map(function(k){
         var sched=todaySched[k],r=latest[k];
-        var head='<b>'+esc(sched?sched.representative_name:r.representative_name)+'</b>'
+        var head='<b>'+esc(gpsDispName(sched?sched.representative_name:r.representative_name))+'</b>'
           +(sched?' • '+esc(sched.shift||'')+(sched.store_name?' • '+esc(sched.store_name):''):'');
         if(!r)return '<div class="gps-row">'+head+'<br>⚠️ GPS belum aktif/belum izin hari ini</div>';
         var map='https://www.google.com/maps?q='+r.latitude+','+r.longitude;
@@ -4533,9 +4628,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     wrap.hidden=false;
     legend.innerHTML=names.map(function(k){
       var r=latest[k],nm=(schedMap[k]?schedMap[k].representative_name:(r?r.representative_name:k));
-      if(!r)return '<div class="gps-row">⚪ <b>'+esc(nm)+'</b> • GPS belum aktif/belum izin hari ini</div>';
+      if(!r)return '<div class="gps-row">⚪ <b>'+esc(gpsDispName(nm))+'</b> • GPS belum aktif/belum izin hari ini</div>';
       var stale=(Date.now()-new Date(r.checked_at).getTime())>120000;
-      return '<div class="gps-row">'+(stale?'⚪':'🔵')+' <b>'+esc(nm)+'</b> • '+esc(ageText(r.checked_at))
+      return '<div class="gps-row">'+(stale?'⚪':'🔵')+' <b>'+esc(gpsDispName(nm))+'</b> • '+esc(ageText(r.checked_at))
         +(stale?' • basi (aplikasi ditutup/GPS mati/internet putus)':' • live')+'</div>';
     }).join('');
     if(!pts.length){mapEl.innerHTML='<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:700;color:#777;padding:16px;text-align:center">Belum ada titik GPS hari ini dari nama terpilih.</div>';return}
@@ -4563,7 +4658,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var stale=(Date.now()-new Date(r.checked_at).getTime())>120000;
       var nm=(schedMap[k]?schedMap[k].representative_name:r.representative_name);
       return '<div class="gps-live-marker'+(stale?' stale':'')+'" style="left:'+xy[0].toFixed(2)+'%;top:'+xy[1].toFixed(2)+'%">'
-        +'<span class="gps-live-label">'+esc(nm)+'<br>'+esc(ageText(r.checked_at))+'</span>'
+        +'<span class="gps-live-label">'+esc(gpsDispName(nm))+'<br>'+esc(ageText(r.checked_at))+'</span>'
         +'<div class="gps-live-pin"></div></div>';
     }).join('')+'</div>'+MAP_CTL;
     attachMapZoom(mapEl,liveMapView);
@@ -4589,7 +4684,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       gpsNamesCache=cacheKey;
       filterReps.innerHTML=names.map(function(n){
         var checked=gpsNameSelected(n)?' checked':'';
-        return '<label class="ms-item"><input type="checkbox" class="gps-rep-check" value="'+esc(n)+'"'+checked+'><span>'+esc(n)+'</span></label>';
+        return '<label class="ms-item"><input type="checkbox" class="gps-rep-check" value="'+esc(n)+'"'+checked+'><span>'+esc(gpsDispName(n))+'</span></label>';
       }).join('');
       Array.prototype.forEach.call(filterReps.querySelectorAll('.gps-rep-check'),function(cb){
         cb.addEventListener('change',function(){
@@ -4610,13 +4705,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       });
       paintGpsFilterText(names.length);
     }
-    var cur=histRep.value||histRep.getAttribute('data-restored-rep')||'';
+    var cur=histRep.value||'';
     if(cur&&!names.some(function(n){return n===cur})){
       cur=names.filter(function(n){return gpsNorm(n)===gpsNorm(cur)})[0]||'';
     }
     histRep.innerHTML='<option value=""'+(!cur?' selected':'')+'>Pilih nama</option>'
       +names.map(function(n){
-        return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(n)+'</option>';
+        return '<option value="'+esc(n)+'"'+(n===cur?' selected':'')+'>'+esc(gpsDispName(n))+'</option>';
       }).join('');
   }
   function loadHistory(){
@@ -4625,7 +4720,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var rep=histRep.value;
     var dateStr=histDate.value||todayWib();
     if(!rep){histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';return}
-    histEl.innerHTML='<div class="gps-row">Memuat riwayat GPS '+esc(rep)+' '+esc(dateStr)+'…</div>';
+    histEl.innerHTML='<div class="gps-row">Memuat riwayat GPS '+esc(gpsDispName(rep))+' '+esc(dateStr)+'…</div>';
     var month=dateStr.slice(0,7),day=Number(dateStr.slice(8,10));
     var pointsP=sbRpc('gps_history',{p_id:u.id,p_pin_hash:u.hash,p_date:dateStr,p_rep:rep})
       .catch(function(e){
@@ -4645,7 +4740,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         if(r.day===day&&gpsNorm(r.representative_name)===gpsNorm(rep))sched=r;
       });
       var a=analyzeHistory(res[0]||[],sched,dateStr);
-      var html='<div class="gps-row"><b>Riwayat '+esc(rep)+' — '+esc(dateStr)+'</b>'
+      var html='<div class="gps-row"><b>Riwayat '+esc(gpsDispName(rep))+' — '+esc(dateStr)+'</b>'
         +(a.shift?' • Shift '+esc(a.shift):'')+(a.store?' • '+esc(a.store):'')
         +'<br>'+esc(a.status)
         +'<br>Total titik: '+a.points.length
@@ -4682,7 +4777,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
             +'<circle cx="0" cy="0" r="17" fill="#b3392e" stroke="#fff" stroke-width="4"/>'
             +'<text x="0" y="7" text-anchor="middle" font-size="21" font-weight="bold" fill="#fff">'+(i+1)+'</text></g>';
         }).join('');
-        var bg=gpsMapBg('Peta rute GPS '+esc(rep)+' '+esc(dateStr),centerLat,centerLng,zoom,W,H);
+        var bg=gpsMapBg('Peta rute GPS '+esc(gpsDispName(rep))+' '+esc(dateStr),centerLat,centerLng,zoom,W,H);
         html+='<div id="gpsHistMap" style="position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:10px">'
           +'<div class="gps-map-stage">'+bg+'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
           +'<polyline class="gps-hist-line" points="'+line+'" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>'
@@ -4748,6 +4843,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   if(fNone)fNone.addEventListener('click',function(){setAllGpsChecks(false)});
   function setGpsModal(open){
     if(!gpsModal)return;
+    if(open){
+      /* Setiap dibuka: filter GPS + riwayat mulai kosong
+         "Pilih nama", tanggal riwayat hari ini. */
+      gpsSelected=[];
+      if(filterReps)Array.prototype.forEach.call(filterReps.querySelectorAll('.gps-rep-check'),function(cb){cb.checked=false});
+      paintGpsFilterText(0);
+      if(histRep)histRep.value='';
+      if(histDate)histDate.value=todayWib();
+      if(histEl)histEl.innerHTML='<div class="gps-row">Pilih nama dulu untuk melihat linimasa.</div>';
+      gpsUiSave({selected:[],histRep:'',histDate:histDate?histDate.value:''});
+    }
     gpsModal.hidden=!open;
     document.body.style.overflow=open?'hidden':'';
     document.documentElement.style.overflow=open?'hidden':'';
@@ -4911,7 +5017,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
       bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),mirrorEl=document.getElementById('chatInputMirror'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
   if(!btn||!modal)return;
-  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false,readsRows=[],lastRows=[],contactsState='',dmSortedWithPresence=false;
+  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false,readsRows=[],lastRows=[],contactsState='',dmSortedWithPresence=false,chatSending=false;
+  function dispName(n){return String(n||'').replace(/Yuliyanti/g,'Yulianti').replace(/YULIYANTI/g,'YULIANTI')}
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
@@ -5006,6 +5113,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     return out;
   }
   function paintInputMirror(){
+    if(sendBtn)sendBtn.disabled=chatSending||!input.value.trim();
     if(!mirrorEl)return;
     var v=input.value;
     mirrorEl.innerHTML=v?highlightMentions(v)+(v.slice(-1)==='\n'?' ':''):'';
@@ -5043,7 +5151,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         var r=dmRoom(c.id),active=r===room,on=false;
         (presenceRows||[]).forEach(function(x){if(x.id===c.id)on=isOnline(x)});
         return '<button type="button" class="chat-room-btn chat-dm-btn'+(active?' active':'')+'" data-room="'+esc(r)+'" data-dm-id="'+esc(c.id)+'" data-dm-name="'+esc(c.name||'Chat pribadi')+'"'+(active?' aria-current="true"':'')+' title="Chat pribadi dengan '+esc(c.name||'')+'">'
-          +'<span class="chat-dm-dot'+(on?' on':'')+'" aria-hidden="true"></span>'+esc(c.name||c.id)
+          +'<span class="chat-dm-dot'+(on?' on':'')+'" aria-hidden="true"></span>'+esc(dispName(c.name||c.id))
           +(c.role==='admin'?'<span class="chat-dm-role">Admin</span>':'')
           +'<span class="chat-badge" hidden>0</span></button>';
       }).join('');
@@ -5083,7 +5191,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     function rows(list,showWhen){
       if(!list.length)return '<div class="chat-read-row"><span>\u2014</span></div>';
       return list.map(function(r){
-        return '<div class="chat-read-row"><span>'+(showWhen?'\u2713\u2713 ':'')+esc(r.name)+'</span>'
+        return '<div class="chat-read-row"><span>'+(showWhen?'\u2713\u2713 ':'')+esc(dispName(r.name))+'</span>'
           +(showWhen?'<span class="when">'+fmtDay(r.last_read_at)+' '+fmtTime(r.last_read_at)+'</span>':'')+'</div>';
       }).join('');
     }
@@ -5113,7 +5221,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var cap=(m.body&&m.body!=='Foto')?highlightMentions(m.body):'';
       var nameHtml='';
       if(!mine&&room==='grup'){
-        nameHtml='<button type="button" class="chat-name" data-sender-id="'+esc(m.sender_id)+'" data-sender-name="'+esc(m.sender_name)+'" style="color:'+nameColor(m.sender_name||'')+'" title="Chat pribadi dengan '+esc(m.sender_name)+'">'+esc(m.sender_name)+'</button>';
+        nameHtml='<button type="button" class="chat-name" data-sender-id="'+esc(m.sender_id)+'" data-sender-name="'+esc(m.sender_name)+'" style="color:'+nameColor(m.sender_name||'')+'" title="Chat pribadi dengan '+esc(dispName(m.sender_name))+'">'+esc(dispName(m.sender_name))+'</button>';
       }
       return '<div class="chat-row '+(mine?'me':'them')+'">'
         +'<div class="chat-bubble'+(hasPhoto?' has-photo':'')+'"'+(mine?' data-own-created="'+esc(m.created_at)+'" title="Ketuk untuk lihat siapa sudah membaca"':'')+'>'
@@ -5169,7 +5277,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       rpc('chat_reads_list',b).catch(function(){return readsRows})
     ]).then(function(res){
       readsRows=Array.isArray(res[1])?res[1]:[];
-      titleEl.textContent=roomLabel;
+      titleEl.textContent=dispName(roomLabel);
       paintMsgs((Array.isArray(res[0])?res[0]:[]).concat(queuedChatRows()),forceScroll);
       statusEl.textContent='';
       if(!modal.hidden)markRead();
@@ -5212,7 +5320,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       presenceRows.forEach(function(x){if(x.id===otherId)r=x});
       var onl=isOnline(r);
       presenceEl.innerHTML='<span class="dot'+(onl?'':' off')+'"></span><span>'
-        +esc(roomLabel)+' — '+(onl?'<b>online</b>':esc(lastSeenText(r)))+'</span>';
+        +esc(dispName(roomLabel))+' — '+(onl?'<b>online</b>':esc(lastSeenText(r)))+'</span>';
     }
     presenceEl.hidden=false;
   }
@@ -5272,9 +5380,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function send(){
     var body=input.value.trim();
-    if(!body||!me()||sendBtn.disabled)return;
+    if(!body||!me()||chatSending)return;
     if(navigator.onLine===false){queueChat(body,room);input.focus();return}
-    sendBtn.disabled=true;statusEl.textContent='Mengirim…';
+    chatSending=true;paintInputMirror();statusEl.textContent='Mengirim…';
     paintMsgs(lastRows.concat([{id:'pending',sender_id:me().id,sender_name:me().name,body:body,created_at:new Date().toISOString(),_pending:true}]),true);
     var sendRoom=room;
     var a=creds();a.p_room=sendRoom;a.p_body=body;
@@ -5288,7 +5396,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         paintMsgs(lastRows.filter(function(m){return !m._pending}),false);
         statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
       }else queueChat(body,sendRoom);
-    }).then(function(){sendBtn.disabled=false;input.focus()});
+    }).then(function(){chatSending=false;paintInputMirror();input.focus()});
   }
   sendBtn.addEventListener('click',send);
   document.addEventListener('mars-outbox-sent',function(ev){
@@ -5611,8 +5719,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function showToast(alert){
     var title=alert.kind==='mention'
-      ? alert.sender_name+' menyebut kamu di Forum Discussion'
-      : alert.sender_name+' mengirim pesan';
+      ? dispName(alert.sender_name)+' menyebut kamu di Forum Discussion'
+      : dispName(alert.sender_name)+' mengirim pesan';
     toastEl.innerHTML='<b>'+esc(title)+'</b><span class="chat-toast-body">'+esc(alert.body||'')+'</span>';
     toastEl.hidden=false;
     toastRoom=alert.room;toastSender=alert;
