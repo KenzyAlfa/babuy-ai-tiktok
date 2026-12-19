@@ -339,6 +339,18 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .chat-room-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;color:var(--ink);position:relative}
 .chat-room-btn.active{background:#3f8fd2;color:#fff;border-color:transparent}
 .chat-room-btn .chat-badge{top:-6px;right:-4px;min-width:17px;height:17px;font-size:10.5px}
+/* Daftar DM/anggota tampil saat chat dibuka (bug 10): mulai DM langsung
+   tanpa harus klik nama di Forum. Chip memakai badge unread yang sama. */
+#chatModal .chat-rooms{max-height:118px;padding:8px 2px 4px}
+.chat-dm-label{align-self:center;font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.chat-dm-empty{align-self:center;font-size:13px;color:var(--muted)}
+.chat-dm-btn{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.chat-dm-dot{width:8px;height:8px;border-radius:50%;background:#c3ced4;flex:0 0 auto}
+.chat-dm-dot.on{background:#2ecc71}
+.chat-room-btn.active .chat-dm-dot{background:rgba(255,255,255,.55)}
+.chat-room-btn.active .chat-dm-dot.on{background:#7dffb0}
+.chat-dm-role{font-size:10.5px;font-weight:800;background:#eaf4fc;color:#1c5d8a;border-radius:999px;padding:1px 7px}
+.chat-room-btn.active .chat-dm-role{background:rgba(255,255,255,.25);color:#fff}
 .chat-msgs{flex:1 1 auto;overflow-y:auto;background:linear-gradient(180deg,#d7e7c8 0%,#cfe3d3 45%,#c3dccf 100%);background-image:radial-gradient(rgba(255,255,255,.35) 1px,transparent 1.4px),linear-gradient(180deg,#d7e7c8,#c3dccf);background-size:22px 22px,100% 100%;border:0;border-radius:0;padding:14px 12px;min-height:0;display:flex;flex-direction:column;gap:5px}
 .chat-row{display:flex;flex-direction:column;max-width:84%}
 .chat-row.me{align-self:flex-end;align-items:flex-end}
@@ -532,6 +544,39 @@ html.lite .hbar .fill,html.lite .achbar i,html.lite .kpi-bar i,html.lite .kpi,ht
 html.lite circle.seg-top.seg-on{filter:none!important}
 html.lite .bar3d:hover,html.lite .hbar:hover .fill{filter:none!important}
 html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!important}
+/* Bug 5-9 (19 Des 2026): judul KPI tidak ketutup ikon, bar 1 orang tetap
+   tampil, tabel ringkasan Review PJP muat tanpa scroll horizontal. */
+.kpi{min-width:0}
+.kpi-ico{position:static;float:right;margin:0 0 4px 6px;width:28px;height:28px;font-size:14px;border-radius:8px}
+.kpi small{padding-right:0;overflow-wrap:normal;word-break:normal;line-height:1.25}
+.kpi b{display:block;clear:both}
+@media(min-width:681px){.kpi small{font-size:9.5px;letter-spacing:.35px;min-height:38px}}
+.hbar .row span:first-child{flex:1 1 auto;min-width:0}
+.hbar .row b{flex:none}
+.hbar .fill{display:block;height:100%;min-height:13px;background-color:#7a4636}
+.hbar.alt .fill{background-color:#96604c}
+.hbar.olive .fill{background-color:#7f9a55}
+.hbar-single .row span:first-child{white-space:normal;overflow:visible;text-overflow:clip;max-width:none;font-weight:700}
+.hbar-single .track{height:18px}
+html.lite .hbar .fill{background:#7a4636}
+html.lite .hbar.alt .fill{background:#96604c}
+html.lite .hbar.olive .fill{background:#7f9a55}
+.pjp-summary-scroll{overflow-x:hidden;max-width:100%}
+.pjp-summary-scroll .pjp-summary-table{min-width:0;width:100%;table-layout:fixed}
+.pjp-summary-scroll .pjp-summary-table th,.pjp-summary-scroll .pjp-summary-table td{padding:9px 4px;overflow-wrap:break-word}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(1),.pjp-summary-scroll .pjp-summary-table td:nth-child(1){width:28%}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(2),.pjp-summary-scroll .pjp-summary-table td:nth-child(2){width:12%}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(3),.pjp-summary-scroll .pjp-summary-table td:nth-child(3){width:12%}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(4),.pjp-summary-scroll .pjp-summary-table td:nth-child(4){width:13%}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(5),.pjp-summary-scroll .pjp-summary-table td:nth-child(5){width:22%}
+.pjp-summary-scroll .pjp-summary-table th:nth-child(6),.pjp-summary-scroll .pjp-summary-table td:nth-child(6){width:13%}
+.pjp-summary-scroll .pjp-summary-table td.pjp-summary-name{white-space:normal;overflow-wrap:break-word}
+@media(max-width:680px){
+.pjp-summary-scroll .pjp-summary-table th{font-size:10.5px;padding:8px 2px;letter-spacing:.02em}
+.pjp-summary-scroll .pjp-summary-table td{font-size:11.5px;padding:8px 2px;white-space:nowrap}
+.pjp-summary-scroll .pjp-summary-table td.pjp-summary-name{font-size:11.5px;white-space:normal}
+.kpi small{padding-right:0;min-height:40px}
+}
 </style>
 <script>
 /* Deteksi device lemah sebelum dashboard digambar: RAM <=2GB,
@@ -619,9 +664,9 @@ html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!import
     <p class="msg-ok" id="photoMsg" hidden></p>
     <h3 style="margin:0 0 8px;font-size:16px">Ganti PIN</h3>
     <form id="pinForm">
-      <label class="field">PIN lama<input id="pinOld" type="password" inputmode="numeric" autocomplete="current-password" required></label>
-      <label class="field">PIN baru<input id="pinNew" type="password" inputmode="numeric" autocomplete="new-password" required></label>
-      <label class="field">Ulangi PIN baru<input id="pinNew2" type="password" inputmode="numeric" autocomplete="new-password" required></label>
+      <label class="field">PIN lama<input id="pinOld" name="pin-lama" type="password" inputmode="numeric" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+      <label class="field">PIN baru<input id="pinNew" name="pin-baru" type="password" inputmode="numeric" autocomplete="new-password" autocapitalize="off" spellcheck="false" required></label>
+      <label class="field">Ulangi PIN baru<input id="pinNew2" name="pin-baru-ulangi" type="password" inputmode="numeric" autocomplete="new-password" autocapitalize="off" spellcheck="false" required></label>
       <p class="msg-err" id="pinErr" hidden></p>
       <p class="msg-ok" id="pinOk" hidden></p>
       <button type="submit" class="btn" style="width:100%;min-height:42px">Simpan PIN baru</button>
@@ -1279,6 +1324,7 @@ function applyScope(){
   LOCK_SPG=(eff&&eff.role==="spg")?eff.name:null;
   applyRepLabels();
   if(typeof MS!=="undefined"&&typeof renderMsList==="function") renderMsList("spg");
+  if(typeof refreshStoreFilter==="function") refreshStoreFilter(); /* Bug 2: dropdown Store karyawan hanya toko coverage-nya */
   var btn=document.getElementById("btnSpg");
   if(btn) btn.disabled=!!LOCK_SPG;
   var note=document.getElementById("spgLockNote");
@@ -2002,7 +2048,7 @@ var MS={
 };
 function msSelected(key){var m=MS[key];return m.values.filter(function(v){return m.sel[v]})}
 function msIsAll(key){var m=MS[key];return m.values.length>0&&m.values.every(function(v){return m.sel[v]})}
-function msResetAll(){Object.keys(MS).forEach(function(k){MS[k].sel={}})}
+function msResetAll(){Object.keys(MS).forEach(function(k){MS[k].values.forEach(function(v){MS[k].sel[v]=true})})}
 function msSetValues(key,vals){
   var m=MS[key]; var old=m.sel; m.values=vals.slice(); m.sel={};
   vals.forEach(function(v){
@@ -2143,22 +2189,43 @@ function achFor(){
   var c=achCalc(); if(!c||!c.order.length) return null;
   return {actual:c.tot.actual,target:c.tot.target,p:c.tot.p};
 }
+function topProductsPeriodActive(f){return !!((f.week&&f.months&&f.months.length)||f.dateFrom||f.dateTo)}
 function topProductsByGroup(f){
   /* Top 5 produk PER GRUP produk, dihitung ulang dari agregat per [bulan, produk, SPG, toko]
-     mengikuti SEMUA filter aktif: bulan, SPG yang dicentang, product group, dan store —
-     pcs & ranking berubah saat filter berubah. Urutan grup mengikuti GROUPS
-     (Pringles, Kellogg, Snickers, M&M's, Sugus, Doublemint); grup yang tidak dipilih
-     di filter Product Group tidak ditampilkan, grup yang kosong karena filter lain
-     tetap ditampilkan dengan keterangan tidak ada data. */
-  var agg={};
+     mengikuti SEMUA filter aktif: bulan, SPG yang dicentang, product group, store, dan
+     Periode (minggu + rentang Dari/Sampai, sama seperti blok lain di applyFilters).
+     PROD_DATA hanya agregat bulanan (tidak ada dimensi tanggal per produk), jadi pcs
+     periode dihitung proporsional per [bulan, grup, SPG, toko]: pcs produk bulanan x
+     (pcs harian grup itu pada periode terpilih / pcs harian grup itu sebulan penuh).
+     Total per grup/SPG/toko pada periode hasilnya persis sama dengan penjualan harian
+     periode itu; campuran produk di dalam grup diasumsikan sama sepanjang bulan.
+     Urutan grup mengikuti GROUPS (Pringles, Kellogg, Snickers, M&M's, Sugus,
+     Doublemint); grup yang tidak dipilih di filter Product Group tidak ditampilkan,
+     grup yang kosong karena filter lain tetap ditampilkan dengan keterangan tidak ada data. */
+  var agg={}, factor=null;
+  if(topProductsPeriodActive(f)){
+    var num={}, den={}, weekActive=!!(f.week&&f.months&&f.months.length), week=parseInt(f.week,10);
+    src().forEach(function(r){
+      var key=r[0].slice(0,7)+"|"+r[2]+"|"+r[1]+"|"+r[3];
+      den[key]=(den[key]||0)+r[5];
+      if((!weekActive||weekOf(r[0])===week)&&(!f.dateFrom||r[0]>=f.dateFrom)&&(!f.dateTo||r[0]<=f.dateTo)) num[key]=(num[key]||0)+r[5];
+    });
+    factor=function(month,group,spg,store){
+      var key=month+"|"+group+"|"+spg+"|"+store;
+      return den[key]?(num[key]||0)/den[key]:0;
+    };
+  }
   PROD_DATA.rows.forEach(function(r){
     if(f.months&&f.months.indexOf(PROD_DATA.months[r[0]])<0) return;
     var prod=PROD_DATA.products[r[1]];
     if(f.products&&f.products.indexOf(prod[1])<0) return;
     if(f.spgs&&f.spgs.indexOf(PROD_DATA.spg[r[2]])<0) return;
     if(f.stores&&f.stores.indexOf(PROD_DATA.store[r[3]])<0) return;
+    var pcs=r[4];
+    if(factor) pcs*=factor(PROD_DATA.months[r[0]],prod[1],PROD_DATA.spg[r[2]],PROD_DATA.store[r[3]]);
+    if(!(pcs>0)) return;
     var g=agg[prod[1]]; if(!g) g=agg[prod[1]]={};
-    g[prod[0]]=(g[prod[0]]||0)+r[4];
+    g[prod[0]]=(g[prod[0]]||0)+pcs;
   });
   return GROUPS.filter(function(p){return !f.products||f.products.indexOf(p[0])>=0}).map(function(p){
     return {group:p[0],color:p[1],items:Object.entries(agg[p[0]]||{}).sort(function(a,b){return b[1]-a[1]}).slice(0,5)};
@@ -2170,7 +2237,7 @@ function renderTopProducts(f){
   if(!groups.length){box.innerHTML='<p class="note" style="margin:0">Tidak ada data untuk filter ini.</p>'; return}
   box.innerHTML=groups.map(function(g,i){
     return '<div class="tp-group"><h3 class="tp-head"><i style="background:'+g.color+'"></i>'+esc(g.group)+' <span>— 5 produk teratas</span></h3><div class="hbars" id="tpG'+i+'"></div></div>';
-  }).join("");
+  }).join("")+(topProductsPeriodActive(f)?'<p class="note" style="margin:10px 0 0">Filter Periode aktif: pcs produk dihitung proporsional dari penjualan harian grup produk yang sama (data produk tersedia per bulan), totalnya mengikuti penjualan periode terpilih.</p>':"");
   groups.forEach(function(g,i){barList("tpG"+i,g.items,"alt")});
 }
 function render(){
@@ -2205,21 +2272,21 @@ function render(){
     (ACH_STORE[id]||[]).forEach(function(a){ if(f.spgs&&f.spgs.indexOf(a[0])<0) return; if(f.stores&&f.stores.indexOf(a[1])<0) return; if(useP)tp+=a[2]/div; if(useK)tk+=a[3]/div; });
     var ap=rr.filter(function(r){return r[2]==="Pringles"}).reduce(function(s2,r){return s2+r[5]},0);
     var ak=rr.filter(function(r){return r[2]==="Kellogg"}).reduce(function(s2,r){return s2+r[5]},0);
-    return {sales:tot,avg:ad?tot/ad:0,best:Math.max.apply(null,[0].concat(Object.values(dd))),achP:tp?ap/tp*100:0,achK:tk?ak/tk*100:0,share:tot?ap/tot*100:0};
+    return {sales:tot,avg:ad?tot/ad:0,best:Math.max.apply(null,[0].concat(Object.values(dd))),achP:tp?ap/tp*100:null,achK:tk?ak/tk*100:null,share:tot?ap/tot*100:null};
   }
   var selMetrics=selMonths.map(monthMetric);
   var cmpMetrics=cmpIds?cmpIds.map(monthMetric):null;
   function pairFor(k){return cmpMetrics?[cmpMetrics[0][k],cmpMetrics[1][k]]:null}
   function seriesFor(k){return selMonths.length>1?selMetrics.map(function(m){return m[k]}):(cmpMetrics?pairFor(k):selMetrics.map(function(m){return m[k]}))}
   function kpiTrend(vals,points,pair){
-    var v=vals.filter(function(x){return isFinite(x)}); if(!v.length) return "";
+    var v=vals.filter(function(x){return x!==null&&x!==undefined&&isFinite(x)}); if(!v.length) return "";
     var min=Math.min.apply(null,v), max=Math.max.apply(null,v), range=(max-min)||1, W=120, H=30;
     var pts=v.map(function(x,i){return [(v.length===1?W/2:i/(v.length-1)*(W-8)+4), H-4-((x-min)/range)*(H-9)]});
     var last=pts[pts.length-1], delta="";
     var linePts=pts.map(function(q){return q[0].toFixed(1)+","+q[1].toFixed(1)}).join(" ");
     var line=v.length>1?'<polygon class="spark-area" points="'+pts[0][0].toFixed(1)+","+(H-2)+" "+linePts+" "+last[0].toFixed(1)+","+(H-2)+'"/><polyline points="'+linePts+'"/>'+pts.map(function(q){return '<circle class="spark-pt" cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="2.2"/>'}).join(""):"";
-    if(pair){ var prev=pair[0], cur=pair[1];
-      if(points){ var d=cur-prev; delta='<span class="kpi-delta '+(d>0.05?"up":d<-0.05?"down":"")+'">'+(d>0.05?"▲ ":d<-0.05?"▼ ":"")+pct(Math.abs(d))+" poin"+momLabel+"</span>"; }
+    if(pair&&pair[0]!==null&&pair[0]!==undefined&&pair[1]!==null&&pair[1]!==undefined){ var prev=pair[0], cur=pair[1];
+      if(points){ var d=cur-prev; delta='<span class="kpi-delta '+(d>0.05?"up":d<-0.05?"down":"")+'">'+(d>0.05?"▲ ":d<-0.05?"▼ ":"")+Math.abs(d).toFixed(1).replace(".",",")+" poin"+momLabel+"</span>"; }
       else if(prev){ var d2=(cur/prev-1)*100; delta='<span class="kpi-delta '+(d2>0.05?"up":d2<-0.05?"down":"")+'">'+(d2>0.05?"▲ ":d2<-0.05?"▼ ":"")+pct(Math.abs(d2))+momLabel+"</span>"; }
     }
     return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-end" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+"</div>";
@@ -2231,9 +2298,9 @@ function render(){
     ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
     ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
     ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", kpiTrend(seriesFor("best"),false,pairFor("best"))],
-    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achP"),true,pairFor("achP"))],
-    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", kpiTrend(seriesFor("achK"),true,pairFor("achK"))],
-    ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", kpiTrend(seriesFor("share"),true,pairFor("share"))]
+    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achP?kpiTrend(seriesFor("achP"),true,pairFor("achP")):""],
+    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achK?kpiTrend(seriesFor("achK"),true,pairFor("achK")):""],
+    ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", total?kpiTrend(seriesFor("share"),true,pairFor("share")):""]
   ];
   var KPI_ICON={"Total SPG":"👥","Total Sales Promotion Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
   document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
@@ -2359,7 +2426,8 @@ function monthlyChart(mt,selected){
 }
 function barList(id,list,cls){
   var max=Math.max.apply(null,list.map(function(x){return x[1]}).concat([1]));
-  document.getElementById(id).innerHTML=list.map(function(s){return '<div class="hbar '+cls+'"><div class="row"><span>'+esc(s[0])+'</span><b>'+fmt(s[1])+'</b></div><div class="track"><div class="fill" style="width:'+(s[1]/max*100)+'%"></div></div></div>'}).join("")||'<p class="note">Tidak ada data untuk filter ini.</p>';
+  var single=list.length===1?" hbar-single":"";
+  document.getElementById(id).innerHTML=list.map(function(s){var w=max>0?Math.min(100,Math.max(0,s[1]/max*100)):0;return '<div class="hbar '+cls+single+'"><div class="row"><span title="'+esc(s[0])+'">'+esc(s[0])+'</span><b>'+fmt(s[1])+'</b></div><div class="track"><div class="fill" style="width:'+w+'%'+(s[1]>0?';min-width:24px':'')+'"></div></div></div>'}).join("")||'<p class="note">Tidak ada data untuk filter ini.</p>';
 }
 function renderAch(f){
   var box=document.getElementById("achOverall"), tbl=document.getElementById("achTable");
@@ -2376,8 +2444,8 @@ function renderAch(f){
   }
   var tot=c.tot;
   function grow(name,a,t,cls){
-    var p=t?a/t*100:0, bc=p>=80?"":"under";
-    return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td class="num">'+fmt(a)+'</td><td class="num">'+fmt(t)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
+    var has=t>0, p=has?a/t*100:0, bc=!has?"":p>=80?"":"under";
+    return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+name+'</td><td class="num">'+fmt(a)+'</td><td class="num">'+fmt(t)+'</td><td class="num"><b'+(has&&p<80?' style="color:var(--red)"':'')+'>'+(has?pct(p):"—")+'</b></td><td><div class="achbar"><i class="'+bc+'" style="width:'+(has?Math.min(100,p):0)+'%"></i></div></td></tr>';
   }
   var mRows="";
   c.monthIds.forEach(function(id){
@@ -2390,8 +2458,8 @@ function renderAch(f){
   mTbl.innerHTML='<tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:110px"></th></tr>'
     +(mRows||'<tr><td colspan="5" class="note">Tidak ada data target untuk pilihan filter saat ini.</td></tr>');
   var mLbl=!f.months?(" ("+Object.keys(ACH_BY_MONTH).length+" bulan)"):(f.months.length===1?(" "+monthName(f.months[0])):(" ("+f.months.length+" bulan dipilih)"));
-  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(tot.target)+' pcs</span><b'+(tot.p<80?' style="color:var(--red)"':'')+'>'+pct(tot.p)+'</b></div><div class="achbar"><i class="'+(tot.p<80?'under':'')+'" style="width:'+Math.min(100,tot.p)+'%"></i></div>'
-    +'<div class="achdetail"><div>Pringles: '+(c.useP?(fmt(tot.ap)+' dari target '+fmt(tot.tp)+' pcs ('+pct(tot.tp?tot.ap/tot.tp*100:0)+')'):"—")+'</div><div>Kellogg: '+(c.useK?(fmt(tot.ak)+' dari target '+fmt(tot.tk)+' pcs ('+pct(tot.tk?tot.ak/tot.tk*100:0)+')'):"—")+'</div><div>Tertinggi: '+(c.topName?(esc(c.topName)+' ('+pct(c.topP)+')'):"—")+'</div></div>';
+  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(tot.target)+' pcs</span><b'+(tot.target&&tot.p<80?' style="color:var(--red)"':'')+'>'+(tot.target?pct(tot.p):"—")+'</b></div><div class="achbar"><i class="'+(tot.target&&tot.p<80?'under':'')+'" style="width:'+(tot.target?Math.min(100,tot.p):0)+'%"></i></div>'
+    +'<div class="achdetail"><div>Pringles: '+(c.useP?(fmt(tot.ap)+' dari target '+fmt(tot.tp)+' pcs ('+(tot.tp?pct(tot.ap/tot.tp*100):"—")+')'):"—")+'</div><div>Kellogg: '+(c.useK?(fmt(tot.ak)+' dari target '+fmt(tot.tk)+' pcs ('+(tot.tk?pct(tot.ak/tot.tk*100):"—")+')'):"—")+'</div><div>Tertinggi: '+(c.topName?(esc(c.topName)+' ('+pct(c.topP)+')'):"—")+'</div></div>';
   tbl.innerHTML=spgHeadRow+c.order.map(function(n){
     var s=c.perSpg[n];
     var groups=[];
@@ -2399,10 +2467,10 @@ function renderAch(f){
     if(c.useK) groups.push({label:"Kellogg",a:s.ak,t:s.tk});
     if(!groups.length) groups.push({label:"—",a:0,t:0});
     return groups.map(function(g,gi){
-      var p=g.t?g.a/g.t*100:0;
-      var cls=p>=80?"":"under";
+      var has=g.t>0, p=has?g.a/g.t*100:0;
+      var cls=!has?"":p>=80?"":"under";
       var spgCell=gi===0?'<td class="spgname" rowspan="'+groups.length+'">'+esc(n)+'</td>':"";
-      return '<tr class="'+(gi===0?"grp-first":"grp-next")+'">'+spgCell+'<td class="grp">'+g.label+'</td><td class="num">'+fmt(g.a)+'</td><td class="num">'+fmt(g.t)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td><div class="achbar"><i class="'+cls+'" style="width:'+Math.min(100,p)+'%"></i></div></td></tr>';
+      return '<tr class="'+(gi===0?"grp-first":"grp-next")+'">'+spgCell+'<td class="grp">'+g.label+'</td><td class="num">'+fmt(g.a)+'</td><td class="num">'+fmt(g.t)+'</td><td class="num"><b'+(has&&p<80?' style="color:var(--red)"':'')+'>'+(has?pct(p):"—")+'</b></td><td><div class="achbar"><i class="'+cls+'" style="width:'+(has?Math.min(100,p):0)+'%"></i></div></td></tr>';
     }).join("");
   }).join("");
 }
@@ -2437,7 +2505,7 @@ function fdCalc(){
   }
   return {useP:useP,useK:useK,monthIds:monthIds,P:useP?brand("P"):null,K:useK?brand("K"):null};
 }
-function fdBar(p){var bc=p>=80?"":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+Math.min(100,p)+'%"></i></div>'}
+function fdBar(p,has){var bc=!has?"":p>=80?"":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+(has?Math.min(100,p):0)+'%"></i></div>'}
 function fdTableRows(b){
   if(!b||!b.rows.length) return "";
   var html='<tr><th>'+repNoun()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:90px"></th></tr>';
@@ -2447,13 +2515,13 @@ function fdTableRows(b){
       var p=r.t?r.a/r.t*100:0;
       html+='<tr class="'+(i===0?"grp-first":"grp-next")+'">'
         +(i===0?'<td class="spgname" rowspan="'+(rows.length+1)+'">'+esc(spg)+'</td>':"")
-        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></td><td>'+fdBar(p)+'</td></tr>';
+        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b'+(r.t&&p<80?' style="color:var(--red)"':'')+'>'+(r.t?pct(p):"—")+'</b></td><td>'+fdBar(p,r.t>0)+'</td></tr>';
     });
     var s=b.spgAgg[spg], sp=s.t?s.a/s.t*100:0;
-    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b'+(sp<80?' style="color:var(--red)"':'')+'>'+pct(sp)+'</b></td><td>'+fdBar(sp)+'</td></tr>';
+    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b'+(s.t&&sp<80?' style="color:var(--red)"':'')+'>'+(s.t?pct(sp):"—")+'</b></td><td>'+fdBar(sp,s.t>0)+'</td></tr>';
   });
   var tp=b.tot.t?b.tot.a/b.tot.t*100:0;
-  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b'+(tp<80?' style="color:var(--red)"':'')+'>'+pct(tp)+'</b></td><td>'+fdBar(tp)+'</td></tr>';
+  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b'+(b.tot.t&&tp<80?' style="color:var(--red)"':'')+'>'+(b.tot.t?pct(tp):"—")+'</b></td><td>'+fdBar(tp,b.tot.t>0)+'</td></tr>';
   return html;
 }
 function renderFd(f){
@@ -2488,22 +2556,100 @@ function buildWeekOptions(){
   function add(v,t){var o=document.createElement("option");o.value=v;o.textContent=t;sel.appendChild(o)}
   if(!f.months||!f.months.length){ add("","Semua Tanggal"); sel.disabled=true; sel.value=""; return; }
   sel.disabled=false;
-  var last=0;
-  f.months.forEach(function(m){
-    var days=src().filter(function(r){return r[0].slice(0,7)===m}).map(function(r){return parseInt(r[0].slice(8,10),10)});
-    if(days.length) last=Math.max(last,Math.max.apply(null,days));
-  });
-  if(!last) last=28;
-  var sh=f.months.length===1?(" "+MN_SHORT[parseInt(f.months[0].slice(5,7),10)-1]):"";
-  add("","Semua Tanggal (1–"+last+sh+")");
-  add("1","Minggu 1 • 1–7"+sh); add("2","Minggu 2 • 8–14"+sh); add("3","Minggu 3 • 15–21"+sh); add("4","Minggu 4 • 22–"+last+sh);
+  /* Rentang minggu dari kalender bulan terpilih (Minggu 4 = 22–akhir bulan),
+     BUKAN dari tanggal data terakhir yang masuk — data Desember yang baru
+     sampai tgl 17 tidak boleh membuat label "22–17 Des" yang terbalik.
+     Bila beberapa bulan dipilih (lintas bulan), minggu berlaku per bulan,
+     jadi labelnya "22–akhir bulan" tanpa nama bulan tunggal. */
+  var single=f.months.length===1;
+  var last=single?new Date(parseInt(f.months[0].slice(0,4),10),parseInt(f.months[0].slice(5,7),10),0).getDate():0;
+  var sh=single?(" "+MN_SHORT[parseInt(f.months[0].slice(5,7),10)-1]):"";
+  add("",single?("Semua Tanggal (1–"+last+sh+")"):"Semua Tanggal");
+  add("1","Minggu 1 • 1–7"+sh); add("2","Minggu 2 • 8–14"+sh); add("3","Minggu 3 • 15–21"+sh);
+  add("4",single?("Minggu 4 • 22–"+last+sh):"Minggu 4 • 22–akhir bulan");
   if(["1","2","3","4"].indexOf(cur)>=0){sel.value=cur;restoredWeek=null} else sel.value="";
+}
+function normNameKey(s){return String(s||"").trim().toLowerCase().replace(/\s+/g," ")}
+/* Bug 2: dropdown Store karyawan (LOCK_SPG terisi, termasuk admin yang sedang
+   "melihat sebagai" karyawan) hanya berisi toko coverage karyawan itu, bukan
+   30 toko se-area. Coverage terkini diambil dari toko penjualan bulan terakhir
+   karyawan itu digabung toko target Free Display bulan terakhirnya (mis. Jeni
+   Dira Yana = 3 Brastagi). Admin tanpa kunci tetap semua toko. */
+function scopedStoreValues(allStores){
+  var lock=lockSpgName();
+  if(!lock) return allStores;
+  var lk=normNameKey(lock), latest="", stores={};
+  src().forEach(function(r){
+    if(normNameKey(r[1])!==lk) return;
+    var m=r[0].slice(0,7);
+    if(m>latest){latest=m; stores={}}
+    if(m===latest) stores[r[3]]=1;
+  });
+  if(typeof FD_DATA!=="undefined"&&FD_DATA){
+    var fdLatest="";
+    Object.keys(FD_DATA).sort().forEach(function(m){
+      ["P","K"].forEach(function(b){
+        (FD_DATA[m][b]||[]).forEach(function(row){ if(normNameKey(row[0])===lk) fdLatest=m; });
+      });
+    });
+    if(fdLatest) ["P","K"].forEach(function(b){
+      (FD_DATA[fdLatest][b]||[]).forEach(function(row){ if(normNameKey(row[0])===lk) stores[row[1]]=1; });
+    });
+  }
+  var scoped=allStores.filter(function(s){return stores[s]});
+  if(scoped.length) return scoped;
+  var any={};
+  src().forEach(function(r){ if(normNameKey(r[1])===lk) any[r[3]]=1; });
+  return allStores.filter(function(s){return any[s]});
+}
+function refreshStoreFilter(){
+  if(typeof MS==="undefined"||!MS.store) return;
+  var all=Array.from(new Set(src().map(function(r){return r[3]}))).sort();
+  msSetValues("store",scopedStoreValues(all));
+  if(MS.store.values.length&&!msSelected("store").length){
+    /* Pilihan tersimpan lama di luar coverage tidak boleh membuat KPI 0. */
+    MS.store.restored=null;
+    MS.store.values.forEach(function(v){MS.store.sel[v]=true});
+    renderMsList("store");
+  }
 }
 function fillFilters(){
   var s=src();
   msSetValues("spg", Array.from(new Set(s.map(function(r){return r[1]}))).sort());
   msSetValues("product", Array.from(new Set(s.map(function(r){return r[2]}))).sort());
-  msSetValues("store", Array.from(new Set(s.map(function(r){return r[3]}))).sort());
+  msSetValues("store", scopedStoreValues(Array.from(new Set(s.map(function(r){return r[3]}))).sort()));
+}
+/* Bug 1: Clear Filter = reset ke default, bukan mengosongkan semua checklist
+   (yang membuat KPI 0). Default: bulan berjalan (Asia/Jakarta; bila datanya
+   belum ada, bulan terakhir yang tersedia), Representative terkunci karyawan /
+   semua untuk admin, Product Group & Store semua, Periode Semua Tanggal,
+   rentang Dari/Sampai kosong. */
+function resetFiltersToDefault(){
+  var nowId="";
+  try{
+    var parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+    var yy="",mm="";
+    parts.forEach(function(p){ if(p.type==="year")yy=p.value; if(p.type==="month")mm=p.value; });
+    if(yy&&mm) nowId=yy+"-"+mm;
+  }catch(e){}
+  if(!nowId){ var n=new Date(); nowId=n.getFullYear()+"-"+("0"+(n.getMonth()+1)).slice(-2); }
+  var months=MS.month.values.slice().sort();
+  var cur=months.indexOf(nowId)>=0?nowId:(months[months.length-1]||nowId);
+  Object.keys(MS).forEach(function(k){
+    MS[k].restored=null;
+    MS[k].values.forEach(function(v){ MS[k].sel[v]=(k==="month"?(v===cur):true); });
+  });
+  if(months.indexOf(nowId)>=0) MS.month.restored=[cur];
+  MS.spg.restored="ALL"; MS.product.restored="ALL"; MS.store.restored="ALL";
+  restoredWeek=null;
+  var wk=document.getElementById("fWeek"); if(wk)wk.value="";
+  var df=document.getElementById("fDateFrom"), dt=document.getElementById("fDateTo");
+  if(df)df.value=""; if(dt)dt.value="";
+  Object.keys(MS).forEach(function(k){renderMsList(k)});
+  buildWeekOptions();
+  closeMsPanels();
+  filterSave();
+  render();
 }
 document.getElementById("fWeek").addEventListener("change",function(){restoredWeek=null;filterSave();render()});
 document.getElementById("fDateFrom").addEventListener("change",function(){filterSave();render()});
@@ -2666,18 +2812,9 @@ setTimeout(function(){try{render()}catch(e){}},60);
   }
   if(btnR)btnR.addEventListener("click",function(){loadData(true)});
   if(btnC)btnC.addEventListener("click",function(){
-    msResetAll();
-    Object.keys(MS).forEach(function(k){MS[k].restored=null});
-    if(typeof restoredWeek!=="undefined")restoredWeek=null;
-    marsUiSet({filters:{month:"ALL",spg:"ALL",product:"ALL",store:"ALL"},week:"",dateFrom:"",dateTo:""});
-    var wk=document.getElementById("fWeek");
-    if(wk)wk.value="";
-    var df=document.getElementById("fDateFrom"), dt=document.getElementById("fDateTo");
-    if(df)df.value=""; if(dt)dt.value="";
-    Object.keys(MS).forEach(function(k){renderMsList(k)});
-    buildWeekOptions();
-    closeMsPanels();
-    render();
+    /* Reset ke default (bulan berjalan, representative terkunci/semua,
+       produk & store semua, Periode Semua Tanggal) — bukan kosong semua. */
+    if(typeof resetFiltersToDefault==="function") resetFiltersToDefault();
   });
   loadData(false);
 })();
@@ -4194,7 +4331,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       camInput=document.getElementById('chatCamInput'),viewer=document.getElementById('chatPhotoViewer'),
       bigImg=document.getElementById('chatPhotoBig'),mentionEl=document.getElementById('chatMentionList'),mirrorEl=document.getElementById('chatInputMirror'),toastEl=document.getElementById('chatToast'),presenceEl=document.getElementById('chatPresence');
   if(!btn||!modal)return;
-  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false,readsRows=[],lastRows=[];
+  var contacts=[],unread={},mentions={},room='grup',roomLabel='Forum Discussion',lastSig='',loading=false,readsRows=[],lastRows=[],contactsState='',dmSortedWithPresence=false;
   function me(){return window.SESSION_USER||null}
   function esc(t){return String(t==null?'':t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
   function dmRoom(otherId){var a=me().id,b=otherId;return 'dm:'+(a<b?a+'|'+b:b+'|'+a)}
@@ -4290,16 +4427,53 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     mirrorEl.innerHTML=v?highlightMentions(v)+(v.slice(-1)==='\n'?' ':''):'';
     mirrorEl.scrollTop=input.scrollTop;
   }
+  /* Aktivitas terakhir kontak untuk urutan daftar DM: pakai field
+     aktivitas/pesan terakhir dari server bila ada, kalau tidak ada
+     pakai last_seen presence; sisanya urut nama. */
+  function contactActivity(c){
+    var t=0;
+    [c.last_message_at,c.last_activity_at,c.last_seen_at].forEach(function(v){
+      var n=v?new Date(v).getTime():0;if(n>t)t=n;
+    });
+    (presenceRows||[]).forEach(function(r){
+      if(r.id===c.id&&r.last_seen_at){var n=new Date(r.last_seen_at).getTime();if(n>t)t=n}
+    });
+    return t;
+  }
   function paintRooms(){
-    if(room==='grup'){
-      roomsEl.innerHTML='<button type="button" class="chat-room-btn active" data-room="grup" data-label="Forum Discussion">Forum Discussion<span class="chat-badge" hidden>0</span></button>';
+    var u=me();
+    var html='<button type="button" class="chat-room-btn'+(room==='grup'?' active':'')+'" data-room="grup" data-label="Forum Discussion"'+(room==='grup'?' aria-current="true"':'')+'>Forum Discussion<span class="chat-badge" hidden>0</span></button>'
+      +'<span class="chat-dm-label" aria-hidden="true">Chat pribadi:</span>';
+    /* Semua karyawan + admin selain diri sendiri, supaya DM bisa
+       dimulai langsung dari daftar ini (bug 10). */
+    var list=u?contacts.filter(function(c){return c&&c.id&&c.id!==u.id}).slice():[];
+    list.sort(function(a,b){
+      var d=contactActivity(b)-contactActivity(a);
+      if(d)return d;
+      return String(a.name||'').localeCompare(String(b.name||''),'id');
+    });
+    if(!list.length){
+      html+='<span class="chat-dm-empty">'+(contactsState==='err'?'Daftar anggota belum bisa dimuat. Tutup lalu buka lagi chat.':'Memuat daftar anggota…')+'</span>';
     }else{
-      roomsEl.innerHTML='<button type="button" class="chat-room-btn" id="chatBackBtn">← Forum Discussion<span class="chat-badge" hidden>0</span></button>'
-        +'<span class="chat-room-btn active" aria-current="true">'+esc(roomLabel)+'</span>';
-      document.getElementById('chatBackBtn').addEventListener('click',function(){
-        switchRoom('grup','Forum Discussion');
-      });
+      html+=list.map(function(c){
+        var r=dmRoom(c.id),active=r===room,on=false;
+        (presenceRows||[]).forEach(function(x){if(x.id===c.id)on=isOnline(x)});
+        return '<button type="button" class="chat-room-btn chat-dm-btn'+(active?' active':'')+'" data-room="'+esc(r)+'" data-dm-id="'+esc(c.id)+'" data-dm-name="'+esc(c.name||'Chat pribadi')+'"'+(active?' aria-current="true"':'')+' title="Chat pribadi dengan '+esc(c.name||'')+'">'
+          +'<span class="chat-dm-dot'+(on?' on':'')+'" aria-hidden="true"></span>'+esc(c.name||c.id)
+          +(c.role==='admin'?'<span class="chat-dm-role">Admin</span>':'')
+          +'<span class="chat-badge" hidden>0</span></button>';
+      }).join('');
     }
+    roomsEl.innerHTML=html;
+    var forumBtn=roomsEl.querySelector('[data-room="grup"]');
+    if(forumBtn)forumBtn.addEventListener('click',function(){
+      if(room!=='grup')switchRoom('grup','Forum Discussion');
+    });
+    Array.prototype.forEach.call(roomsEl.querySelectorAll('[data-dm-id]'),function(el){
+      el.addEventListener('click',function(){
+        openDm(el.getAttribute('data-dm-id'),el.getAttribute('data-dm-name'));
+      });
+    });
     paintBadge();paintPresence();
   }
   function openDm(otherId,otherName){
@@ -4392,8 +4566,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function loadContacts(){
     if(!me())return Promise.resolve();
     return rpc('chat_contacts',creds()).then(function(rows){
-      contacts=Array.isArray(rows)?rows:[];paintRooms();paintInputMirror();showMentions();
-    }).catch(function(){});
+      contacts=Array.isArray(rows)?rows:[];contactsState='ok';paintRooms();paintInputMirror();showMentions();
+    }).catch(function(){contactsState='err';paintRooms()});
   }
   function loadMsgs(forceScroll){
     if(!me()||loading)return Promise.resolve();
@@ -4459,6 +4633,15 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!me()){presenceRows=[];paintPresence();return}
     rpc('chat_presence_list',creds()).then(function(rows){
       presenceRows=Array.isArray(rows)?rows:[];paintPresence();
+      if(!modal.hidden&&contacts.length&&!dmSortedWithPresence){
+        dmSortedWithPresence=true;paintRooms();
+      }else{
+        Array.prototype.forEach.call(roomsEl.querySelectorAll('[data-dm-id]'),function(el){
+          var dot=el.querySelector('.chat-dm-dot');if(!dot)return;
+          var on=false;presenceRows.forEach(function(x){if(x.id===el.getAttribute('data-dm-id'))on=isOnline(x)});
+          dot.classList.toggle('on',on);
+        });
+      }
     }).catch(function(){});
   }
   function loadUnread(){
@@ -4478,7 +4661,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!open)saveDraft();
     modal.hidden=!open;
     saveRoomState(open);
-    if(open){restoreDraft();paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
+    if(open){dmSortedWithPresence=false;restoreDraft();paintRooms();loadContacts();loadMsgs(true);markRead();loadUnread();heartbeat();loadPresence();
       setTimeout(function(){input.focus();restoreDraft()},60);}
   }
   btn.addEventListener('click',function(){if(me())setOpen(true)});
