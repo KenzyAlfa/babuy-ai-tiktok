@@ -2934,7 +2934,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     }
     if(dEl.value!==String(liveSelDay))dEl.value=String(liveSelDay);
   }
-  function liveAllReps(){return Object.keys(coverage).sort()}
+  /* Roster mengikuti data PJP bulan terpilih (Rizki 19 Des 2026):
+     Desember 9 orang, Annisa hanya roster September, dst.
+     Coverage gabungan semua bulan (10 nama) hanya fallback
+     sebelum data bulan itu termuat. */
+  function liveAllReps(){
+    liveInitDate();
+    var data=serverData[liveSelMonth];
+    if(serverLoaded[liveSelMonth]&&data&&Object.keys(data).length)
+      return Object.keys(data).sort();
+    return Object.keys(coverage).sort();
+  }
   function liveSelReps(){
     var all=liveAllReps();
     if(liveSelected===null)return all;
