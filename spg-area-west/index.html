@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-2216-total-store-pjp"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261219-2226-label-trend"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -84,6 +84,7 @@ h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,4vw,42px);line
 svg{width:100%;height:auto;display:block}
 .axis{font-size:10px;fill:#7a7e6f;font-weight:600}
 .vlabel{font-size:10px;fill:#4a4e42;font-weight:700}
+.vlabel-v{font-size:17px;fill:#33382c;font-weight:800}@media(min-width:701px){.vlabel-v{font-size:13px}}
 [hidden]{display:none!important}
 .btn{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--brown);color:#fff}
 .btn.secondary{background:#fff;color:var(--ink);border:1px solid var(--line)}
@@ -673,7 +674,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-2216-total-store-pjp';
+  window.__MARS_BUILD='20261219-2226-label-trend';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2556,7 +2557,8 @@ function renderTrend(f,dayAgg){
   }
 }
 function barChart(items,alwaysLabel,aria){
-  var W=640,H=230,pl=6,pr=16,pt=38,pb=26, iw=W-pl-pr, ih=H-pt-pb;
+  var many=items.length>9;
+  var W=640,H=many?318:230,pl=6,pr=16,pt=many?104:38,pb=26, iw=W-pl-pr, ih=H-pt-pb;
   var maxV=Math.max.apply(null,items.map(function(x){return x.value}).concat([1]))*1.12;
   var bw=iw/Math.max(1,items.length), bars="", grid="";
   for(var gi=1;gi<=3;gi++){var gy=pt+ih-ih*gi/4;grid+='<line x1="'+pl+'" y1="'+gy.toFixed(1)+'" x2="'+(W-pr+8)+'" y2="'+gy.toFixed(1)+'" stroke="#e7e3d0" stroke-dasharray="3 4"/>'}
@@ -2570,7 +2572,7 @@ function barChart(items,alwaysLabel,aria){
         +'<rect x="'+bx.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+bh.toFixed(1)+'" fill="url(#barGradOlive)"/>'
         +'<polygon points="'+bx.toFixed(1)+','+y.toFixed(1)+' '+(bx+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w+dx).toFixed(1)+','+(y-dy).toFixed(1)+' '+(bx+w).toFixed(1)+','+y.toFixed(1)+'" fill="#c9dcab"/></g>';
     }
-    if(x.value>0) bars+='<text class="vlabel" x="'+(bx+w/2+dx/2).toFixed(1)+'" y="'+(y-dy-4-(i%2?13:0)).toFixed(1)+'" text-anchor="middle">'+fmt(x.value)+'</text>';
+    if(x.value>0){var lx=(bx+w/2+dx/2).toFixed(1),ly=(y-dy-6).toFixed(1);bars+=many?'<text class="vlabel-v" x="'+lx+'" y="'+ly+'" text-anchor="start" transform="rotate(-90 '+lx+' '+ly+')">'+fmt(x.value)+'</text>':'<text class="vlabel" x="'+lx+'" y="'+ly+'" text-anchor="middle">'+fmt(x.value)+'</text>';}
     bars+='<text class="axis" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(x.label)+'</text>';
   });
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(aria)+'"><defs><linearGradient id="barGradOlive" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfd39b"/><stop offset=".45" stop-color="#a9bd7f"/><stop offset="1" stop-color="#8fa865"/></linearGradient></defs>'+grid+floor+bars+'<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/></svg>';
