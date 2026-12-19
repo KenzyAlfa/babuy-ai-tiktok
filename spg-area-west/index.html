@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261220-livepjp-default-hari-ini"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261220-label-tl"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -682,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261220-livepjp-default-hari-ini';
+  window.__MARS_BUILD='20261220-label-tl';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -3971,7 +3971,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var html='<table><tbody>'
       +'<tr><td class="lp-title" colspan="3">Update Utilization</td></tr>'
       +'<tr><td colspan="3">Hari Tgl : '+escHtml(dateLabel)+'</td></tr>'
-      +'<tr><td colspan="3">Lead Of Team Sales Promotion : Rizki Ramadhany</td></tr>'
+      +'<tr><td colspan="3">TL : Rizki Ramadhany</td></tr>'
       +'<tr><td colspan="3">Region : Area West</td></tr>'
       +'<tr><td colspan="3">Jumlah SPG : '+present+'/'+total+' = '+pct(present)+'%</td></tr>'
       +'<tr><td colspan="3">Jumlah SPG On Duty : '+onDuty+'/'+total+' = '+pct(onDuty)+'%</td></tr>'
