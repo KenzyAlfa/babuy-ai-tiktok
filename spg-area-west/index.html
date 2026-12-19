@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1610-jaringan-lemah"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261219-1620-apk109-unduh-kamera"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -665,7 +665,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1610-jaringan-lemah';
+  window.__MARS_BUILD='20261219-1620-apk109-unduh-kamera';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -830,7 +830,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
     <div class="chat-rooms" id="chatRooms"></div>
     <div class="chat-msgs" id="chatMsgs"><div class="chat-empty">Memuat…</div></div>
     <div class="chat-form">
-      <!-- Tombol kamera disembunyikan sementara (Rizki 17 Des 2026 18:29 WIB) sampai APK versi baru berizin kamera; kode foto/timestamp/download tetap disimpan. -->
+      <!-- Tombol kamera chat: aktif di browser + APK v1.0.9+ berizin kamera (Rizki 17 Des 2026); di APK lama tetap disembunyikan oleh skrip gerbang kamera. -->
       <button type="button" class="btn secondary chat-cam" id="chatCam" aria-label="Ambil foto dari kamera" title="Ambil foto dari kamera" hidden>📷</button>
       <input type="file" id="chatCamInput" accept="image/*" capture="environment" hidden>
       <div class="chat-input-wrap"><div class="chat-input-mirror" id="chatInputMirror" aria-hidden="true"></div><textarea id="chatInput" rows="1" maxlength="2000" placeholder="Tulis pesan…" aria-label="Tulis pesan"></textarea></div>
@@ -1723,6 +1723,33 @@ function initAuth(){
   }
   function downloadDashboardHtml(){
     if(!window.SESSION_USER||SESSION_USER.role!=="admin")return;
+    /* APK v1.0.9+: unduh langsung di aplikasi ke Internal/Download
+       lewat bridge native, tanpa browser/copy-link/WhatsApp.
+       APK lama (tanpa bridge): dialog pilihan seperti sebelumnya. */
+    if(window.AndroidApp&&AndroidApp.saveFileBase64){
+      var btn0=document.getElementById("btnDownloadHtml");
+      var label0=btn0?btn0.querySelector("span"):null;
+      if(label0)label0.textContent="Mengunduh…";
+      fetch(DL_HTML_URL,{cache:"no-store"}).then(function(r){
+        if(!r.ok)throw new Error("HTTP "+r.status);
+        return r.blob();
+      }).then(function(blob){
+        var rd=new FileReader();
+        rd.onload=function(){
+          var b64=String(rd.result||"").split(",")[1]||"";
+          var ok=false;
+          try{ok=AndroidApp.saveFileBase64("Aplikasi-Mars-Dashboard.html","text/html",b64);}catch(e){}
+          if(label0)label0.textContent="Unduh";
+          dlToast(ok?"Tersimpan di folder Download: Aplikasi-Mars-Dashboard.html":"Gagal menyimpan file, coba lagi ya.");
+        };
+        rd.onerror=function(){if(label0)label0.textContent="Unduh";dlToast("Gagal membaca file, coba lagi ya.");};
+        rd.readAsDataURL(blob);
+      }).catch(function(){
+        if(label0)label0.textContent="Unduh";
+        dlToast("Gagal mengunduh, periksa koneksi lalu coba lagi.");
+      });
+      return;
+    }
     if(dlInNativeApp()){dlShowNativeDialog();return;}
     var btn=document.getElementById("btnDownloadHtml");
     var label=btn?btn.querySelector("span"):null;
@@ -5195,6 +5222,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     return 'Foto-Chat'+(who?'-'+who:'')+'-'+stamp+'.jpg';
   }
   function savePhotoData(data,filename){
+    /* APK v1.0.9+: simpan langsung ke folder Download di dalam aplikasi. */
+    if(window.AndroidApp&&AndroidApp.saveFileBase64){
+      try{
+        var b64only=String(data||"").split(',')[1]||'';
+        if(b64only&&AndroidApp.saveFileBase64(filename,'image/jpeg',b64only))return true;
+      }catch(e){}
+    }
     var blob=null;
     try{
       var b64=data.split(',')[1]||'',bin=atob(b64),bytes=new Uint8Array(bin.length);
@@ -5388,7 +5422,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       return camVideo.play();
     }).catch(function(err){
       stopCam();
-      statusEl.textContent='Kamera tidak bisa dibuka ('+((err&&err.name)||'ditolak')+'). Izinkan akses kamera untuk aplikasi/browser ini, lalu coba lagi. Di APK versi sekarang izin kamera belum tersedia — buka aplikasi dari browser HP untuk foto kamera langsung, atau tunggu versi APK berikutnya.';
+      statusEl.textContent='Kamera tidak bisa dibuka ('+((err&&err.name)||'ditolak')+'). Izinkan akses kamera untuk aplikasi/browser ini, lalu coba lagi. Bila di aplikasi, pastikan izin Kamera untuk Dashboard Karyawan aktif di Pengaturan HP; APK lama perlu update ke versi terbaru untuk kamera langsung.';
     });
   }
   document.getElementById('chatCamCancel').addEventListener('click',stopCam);
@@ -5442,6 +5476,20 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   input.addEventListener('scroll',function(){if(mirrorEl)mirrorEl.scrollTop=input.scrollTop});
   input.addEventListener('keyup',function(){saveDraft();showMentions()});
   input.addEventListener('click',function(){saveDraft();showMentions()});
+  /* Gerbang tombol kamera: tampil di browser biasa dan APK v1.0.9+
+     (izin CAMERA + onPermissionRequest native). APK lama tanpa izin
+     kamera: tombol tetap tersembunyi seperti sebelumnya. Kamera
+     terkunci in-app: getUserMedia langsung, bukan galeri. */
+  (function(){
+    var native=!!window.AndroidApp||/DashboardKaryawan\//.test(navigator.userAgent);
+    var ver=null;
+    try{
+      if(window.AndroidApp&&AndroidApp.getVersion)ver=String(AndroidApp.getVersion());
+    }catch(e){}
+    if(!ver){var m=navigator.userAgent.match(/DashboardKaryawan\/(\d+\.\d+\.\d+)/);ver=m?m[1]:null;}
+    function ge(v,b){var a=String(v).split('.').map(Number);for(var i=0;i<3;i++){if(a[i]>b[i])return true;if(a[i]<b[i])return false;}return true;}
+    if(!native||(ver&&ge(ver,[1,0,9])))camBtn.hidden=false;
+  })();
   camBtn.addEventListener('click',function(){if(me()&&!camBtn.disabled)startCam()});
   camInput.addEventListener('change',function(){
     var f=camInput.files&&camInput.files[0];
