@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1315-audit"/>
+<meta name="mars-build" content="20261219-1325-dropdown-pjp"/>
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -306,11 +306,11 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .pjp-review-val.pjp-red{color:var(--red);font-weight:800}
 .pjp-day select.pjp-red{color:var(--red);font-weight:800}
 .pjp-review-head{margin:20px 0 0;font-size:20px}
-.pjp-rep-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:8px}
-.pjp-rep-check{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 12px;font-size:14px;font-weight:700;cursor:pointer;min-height:46px}
-.pjp-rep-check input{width:20px;height:20px;flex:0 0 auto;accent-color:#7a3b2e}
-.pjp-rep-actions{display:flex;gap:8px;margin-top:8px}
-.pjp-rep-actions button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.pjp-controls{align-items:start}
+.pjp-review-ms{width:100%}
+.pjp-review-ms .ms-btn{width:100%;max-width:none;min-width:0;min-height:44px;border-radius:10px;font-size:15px;font-weight:700}
+.pjp-review-ms .ms-panel{left:0;right:0;z-index:80;min-width:0;max-width:none}
+.pjp-empty-choice{background:#fff;border:1px dashed var(--line);border-radius:12px;padding:18px 14px;font-size:15px;font-weight:700;color:var(--muted);text-align:center}
 .pjp-rep-locked{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;font-size:15px;font-weight:800;margin-top:8px}
 .pjp-summary-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
 .pjp-summary-scroll .pjp-summary-table{border:0;min-width:560px}
@@ -657,7 +657,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1315-audit';
+  window.__MARS_BUILD='20261219-1325-dropdown-pjp';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2942,7 +2942,23 @@ setTimeout(function(){try{render()}catch(e){}},60);
     for(var i=0;i<keys.length;i++) if(norm(keys[i])===name) return keys[i];
     return SESSION_USER.role==='admin'?'':String(SESSION_USER.name||'').trim().toUpperCase();
   }
-  function currentRep(){return repSel.value||ownRep()||Object.keys(coverage)[0]||''}
+  function currentRep(){return isAdmin()?(repSel.value||''):(repSel.value||ownRep()||'')}
+  /* Roster nama mengikuti bulan terpilih (Rizki 19 Des 2026):
+     bulan historis lengkap memakai nama yang punya PJP bulan itu
+     (Sep: Annisa, tanpa Jeni; Okt-Des: Jeni, tanpa Annisa).
+     Bulan berjalan/depan yang belum semua input memakai tim aktif
+     9 nama, supaya yang belum input tetap bisa dipilih. */
+  function rosterForMonth(m){
+    var data=serverData[m]||{};
+    var submitted=Object.keys(data);
+    var full=submitted.filter(function(n){return Object.keys(data[n]||{}).length>=28});
+    if(serverLoaded[m]&&full.length>=9)return submitted.slice().sort();
+    var out=Object.keys(coverage).filter(function(n){
+      return m<='2026-09'?n!=='JENI DIRA YANA':n!=='ANNISA SALSABILA';
+    });
+    submitted.forEach(function(n){if(out.indexOf(n)<0)out.push(n)});
+    return out.sort();
+  }
   function draftKey(rep,m){return 'dashboard-pjp-draft-'+rep+'-'+m}
   /* State isian PJP/Review/Live tersimpan otomatis (Rizki 17 Des
      2026 19:00 WIB): bulan + nama terpilih + modal yang sedang
@@ -3035,13 +3051,27 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       monthEl.value=nx.getFullYear()+'-'+String(nx.getMonth()+1).padStart(2,'0');
     }
     var mine=ownRep();
-    var reps=isAdmin()?Object.keys(coverage):[mine];
+    var reps=isAdmin()?rosterForMonth(monthEl.value):[mine];
     var cur=repSel.value;
-    var repsSig=reps.join('|');
-    if(repsSig!==lastRepsSig){lastRepsSig=repsSig;repSel.innerHTML=reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(displayName(n))+'</option>'}).join('')}
-    repSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:reps[0]);
+    var repsSig=(isAdmin()?'admin|':'employee|')+reps.join('|');
+    if(repsSig!==lastRepsSig){lastRepsSig=repsSig;repSel.innerHTML=(isAdmin()?'<option value="">Pilih nama</option>':'')+reps.map(function(n){return '<option value="'+escHtml(n)+'">'+escHtml(displayName(n))+'</option>'}).join('')}
+    repSel.value=(!isAdmin()&&mine)?mine:(reps.indexOf(cur)>=0?cur:'');
     repSel.disabled=!isAdmin();
     var rep=currentRep(),m=monthEl.value;
+    if(isAdmin()&&!rep){
+      renderToken++;
+      lastRenderSig='';lastRenderLocked=null;lastCoverSig='';
+      coverEl.innerHTML='<span class="pjp-chip">Pilih nama dulu untuk melihat coveran store.</span>';
+      calEl.innerHTML='<div class="pjp-empty-choice">Pilih nama dulu untuk input PJP.</div>';
+      var sumEl=document.getElementById('pjpInputSummary');
+      if(sumEl)sumEl.innerHTML='<h3>Ringkasan PJP</h3><p class="pjp-summary-note">Belum ada nama dipilih.</p>';
+      saveBtn.disabled=true;
+      if(saveBtn.textContent!=='Save PJP')saveBtn.textContent='Save PJP';
+      setStatus('Pilih nama dulu untuk input PJP.');
+      clearOpenGuard();
+      if(doneCb)doneCb();
+      return;
+    }
     var stores=coverage[rep]||[];
     var coverSig=stores.join('|');
     if(coverSig!==lastCoverSig){lastCoverSig=coverSig;coverEl.innerHTML=(stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>')+'<p class="note" style="width:100%;margin:6px 0 0">Pilih SHIFT Pagi/Middle/Siang dulu, baru STORE bisa dipilih. OFF/CUTI/EO/SO/SKD tidak perlu store.</p>'}
@@ -3103,6 +3133,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
 
   function collectDraft(){
     var rep=currentRep(),m=monthEl.value,data={};
+    if(!rep)return data;
     calEl.querySelectorAll('select[data-kind="shift"]').forEach(function(sel){
       var d=sel.getAttribute('data-day');
       var storeSel=calEl.querySelector('select[data-kind="store"][data-day="'+d+'"]');
@@ -3168,7 +3199,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var keepScroll=modal.scrollTop;
       render(function(){modal.scrollTop=keepScroll});
     }
-    if(!locked)setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
+    if(isAdmin()&&!rep)setStatus('Pilih nama dulu untuk input PJP.');
+    else if(!locked)setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
   }
 
   function setDashHidden(open){
@@ -3218,14 +3250,16 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       if(!monthEl.value||monthEl.value<nextM)monthEl.value=nextM;
     }
     if(!isAdmin()){monthEl.min=monthEl.value;monthEl.max=monthEl.value}else{monthEl.removeAttribute('min');monthEl.removeAttribute('max')}
-    if(st.rep)repSel.value=st.rep;
+    /* Super admin selalu mulai kosong "Pilih nama" (Rizki 19 Des
+       2026), tidak langsung nama pertama/semua nama. */
+    repSel.value=isAdmin()?'':ownRep();
     setOpenGuard();
     modal.hidden=false;
     document.body.style.overflow='hidden';
     setDashHidden(true);
     modal.scrollTop=0;pjpLoading=!serverLoaded[monthEl.value];render(function(){modal.scrollTop=0});
     uiSavePart('pjpInput',{open:true,month:monthEl.value,rep:currentRep()});
-    setStatus('Memuat coveran dan PJP dari server…');
+    setStatus(isAdmin()?'Pilih nama dulu untuk input PJP.':'Memuat coveran dan PJP dari server…');
     refreshCoverage().then(function(){return loadAll(monthEl.value)}).then(function(ok){pjpLoading=false;afterLoad(ok);render()});
   }
   var pjpDirty=false;
@@ -3276,12 +3310,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   var reviewListEl=document.getElementById('pjpReviewList');
   var reviewStatusEl=document.getElementById('pjpReviewStatus');
   var reviewSubEl=document.getElementById('pjpReviewSub');
-  var reviewSelected=null; /* null = belum diubah, super admin default semua tercentang */
+  var reviewSelected={}; /* super admin default KOSONG "Pilih nama" */
+  function reviewRoster(){
+    return rosterForMonth(reviewMonthEl&&reviewMonthEl.value?reviewMonthEl.value:'');
+  }
   function reviewReps(){
     if(!isAdmin()){var mine=ownRep();return mine?[mine]:[]}
-    var all=Object.keys(coverage);
-    if(reviewSelected===null)return all.slice();
-    return all.filter(function(n){return reviewSelected[n]});
+    return reviewRoster().filter(function(n){return reviewSelected[n]});
   }
   function renderReviewChecks(){
     if(!reviewRepsEl)return;
@@ -3289,15 +3324,24 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       reviewRepsEl.innerHTML='<div class="pjp-rep-locked">'+escHtml(displayName(ownRep()||'-'))+'</div>';
       return;
     }
+    var roster=reviewRoster();
+    Object.keys(reviewSelected).forEach(function(n){
+      if(roster.indexOf(n)<0)delete reviewSelected[n];
+    });
     var sel=reviewReps();
-    var html='<div class="pjp-rep-checks">'+Object.keys(coverage).map(function(n){
-      return '<label class="pjp-rep-check"><input type="checkbox" data-review-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'>'+escHtml(displayName(n))+'</label>';
-    }).join('')+'</div>'
-      +'<div class="pjp-rep-actions"><button type="button" id="pjpReviewAll">Pilih semua</button><button type="button" id="pjpReviewNone">Hapus semua</button></div>';
-    reviewRepsEl.innerHTML=html;
+    var label=!sel.length?'Pilih nama':(sel.length===1?displayName(sel[0]):sel.length+' nama terpilih');
+    var oldPanel=document.getElementById('pjpReviewRepPanel');
+    var wasOpen=!!(oldPanel&&!oldPanel.hidden);
+    reviewRepsEl.innerHTML='<div class="ms pjp-review-ms">'
+      +'<button type="button" class="ms-btn'+(sel.length?' active':'')+'" id="pjpReviewRepBtn" aria-haspopup="true" aria-expanded="'+(wasOpen?'true':'false')+'"><span class="ms-btn-text">'+escHtml(label)+'</span><span class="ms-caret" aria-hidden="true">▾</span></button>'
+      +'<div class="ms-panel" id="pjpReviewRepPanel"'+(wasOpen?'':' hidden')+'>'
+      +'<div class="ms-actions"><button type="button" id="pjpReviewAll">Pilih semua</button><button type="button" id="pjpReviewNone">Kosongkan</button></div>'
+      +'<div class="ms-list">'+roster.map(function(n){
+        return '<label class="ms-item"><input type="checkbox" data-review-rep="'+escHtml(n)+'"'+(sel.indexOf(n)>=0?' checked':'')+'><span>'+escHtml(displayName(n))+'</span></label>';
+      }).join('')+'</div></div></div>';
   }
   function summaryMultiHtml(reps,m){
-    if(!reps.length)return '<h3>Ringkasan PJP</h3><p class="pjp-summary-note">Centang minimal satu Representative Name untuk melihat ringkasan dan review PJP.</p>';
+    if(!reps.length)return '<h3>Ringkasan PJP</h3><p class="pjp-summary-note">Pilih nama dulu untuk melihat ringkasan dan review PJP.</p>';
     var rows=reps.map(function(rep){
       var c=summaryCounts((serverData[m]&&serverData[m][rep])||{});
       return '<tr><td class="pjp-summary-name">'+escHtml(rep)+'</td><td class="pjp-red">'+c.EO+' kali</td><td class="pjp-red">'+c.OFF+' kali</td><td class="pjp-red">'+c.CUTI+' kali</td><td>'+c.kerja+' kali</td><td>'+c.SKD+' kali</td></tr>';
@@ -3333,7 +3377,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       reviewMonthEl.value=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
     }
     if(reviewSubEl)reviewSubEl.textContent=isAdmin()
-      ?'Super admin: centang satu atau banyak Representative Name. Ringkasan dan review tampil per nama terpilih.'
+      ?'Super admin: buka dropdown lalu centang satu atau banyak nama. Awalnya kosong; ringkasan dan review tampil per nama terpilih.'
       :'Ringkasan dan review PJP Anda sendiri sesuai ID User yang login.';
     renderReviewChecks();
     var reps=reviewReps(),m=reviewMonthEl.value;
@@ -3341,7 +3385,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     reviewSummaryEl.innerHTML=summaryMultiHtml(reps,m);
     if(!reps.length){
       reviewListEl.innerHTML='';
-      reviewStatusEl.textContent='Belum ada Representative Name yang dicentang.';
+      reviewStatusEl.textContent='Pilih nama untuk melihat Review PJP.';
       return;
     }
     reviewListEl.innerHTML=reps.map(function(rep){
@@ -3368,7 +3412,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
   function saveReviewState(open){
     uiSavePart('pjpReview',{open:!!open,month:reviewMonthEl?reviewMonthEl.value:'',
-      selected:reviewSelected===null?null:Object.keys(reviewSelected).filter(function(n){return reviewSelected[n]})});
+      selected:Object.keys(reviewSelected).filter(function(n){return reviewSelected[n]})});
   }
   function openReviewSafe(){
     try{openReview()}catch(e){
@@ -3386,10 +3430,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
     var st=uiPart('pjpReview');
     if(st.month&&/^\d{4}-\d{2}$/.test(st.month))reviewMonthEl.value=st.month;
-    if(Array.isArray(st.selected)){
-      reviewSelected={};
-      st.selected.forEach(function(n){reviewSelected[n]=true});
-    }
+    /* Selalu mulai kosong "Pilih nama" setiap Review dibuka,
+       tidak memulihkan centangan lama dan tidak semua nama. */
+    reviewSelected={};
     setOpenGuard();
     reviewModal.hidden=false;reviewModal.scrollTop=0;
     document.body.style.overflow='hidden';
@@ -3410,7 +3453,6 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   if(reviewRepsEl)reviewRepsEl.addEventListener('change',function(e){
     var cb=e.target;
     if(!cb||!cb.getAttribute||!cb.getAttribute('data-review-rep'))return;
-    if(reviewSelected===null){reviewSelected={};reviewReps().forEach(function(n){reviewSelected[n]=true})}
     reviewSelected[cb.getAttribute('data-review-rep')]=!!cb.checked;
     saveReviewState(true);
     renderReview();
@@ -3419,7 +3461,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var id=e.target&&e.target.id;
     if(id!=='pjpReviewAll'&&id!=='pjpReviewNone')return;
     reviewSelected={};
-    if(id==='pjpReviewAll')Object.keys(coverage).forEach(function(n){reviewSelected[n]=true});
+    if(id==='pjpReviewAll')reviewRoster().forEach(function(n){reviewSelected[n]=true});
     saveReviewState(true);
     renderReview();
   });
@@ -3629,6 +3671,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   saveBtn.addEventListener('click',function(){
     if(!window.SESSION_USER){setStatus('Sesi login tidak ada. Keluar lalu masuk lagi memakai ID User masing-masing.');return}
     var rep=currentRep(),m=monthEl.value;
+    if(!rep){setStatus('Pilih nama dulu untuk input PJP.');return}
     if(isLocked(rep,m)){render();return}
     var data=collectDraft();
     var parts=m.split('-'),days=new Date(Number(parts[0]),Number(parts[1]),0).getDate(),entries=[];
