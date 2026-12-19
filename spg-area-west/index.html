@@ -1449,12 +1449,64 @@ function initAuth(){
      unduhan jalan otomatis setelah super-admin login di browser. */
   var DL_HTML_URL="https://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/index.html";
   function dlInNativeApp(){ return !!window.AndroidApp||/DashboardKaryawan\//.test(navigator.userAgent); }
+  function dlToast(msg){
+    var t=document.getElementById("dlHtmlToast");
+    if(!t){t=document.createElement("div");t.id="dlHtmlToast";
+      t.style.cssText="position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:99999;background:#123524;color:#fff;padding:12px 18px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:92vw;text-align:center";
+      document.body.appendChild(t);}
+    t.textContent=msg;t.style.display="block";
+    clearTimeout(t._h);t._h=setTimeout(function(){t.style.display="none"},4200);
+  }
+  /* Di APK WebView unduhan blob tidak ditangani dan URL intent://
+     diteruskan mentah oleh APK ke Android sehingga gagal diam-diam
+     (laporan Rizki 19 Des 2026 07:33 WIB). Jadi ketukan di APK
+     membuka dialog pilihan yang pasti bergerak: salin link, kirim
+     ke WhatsApp, atau coba buka di Chrome. Di Chrome, setelah login
+     super-admin, unduhan jalan otomatis (?unduh=1) ke Internal/Download. */
+  function dlShowNativeDialog(){
+    var link="https://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/?unduh=1";
+    var m=document.getElementById("dlHtmlModal");
+    if(!m){
+      m=document.createElement("div");m.id="dlHtmlModal";
+      m.style.cssText="position:fixed;inset:0;z-index:99998;background:rgba(10,25,18,.55);display:flex;align-items:center;justify-content:center;padding:18px";
+      m.innerHTML=
+       '<div style="background:#fff;border-radius:20px;padding:22px;max-width:420px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.35)">'+
+       '<div style="font-size:18px;font-weight:800;color:#123524;margin-bottom:8px">\u2b07 Unduh Dashboard HTML</div>'+
+       '<p style="margin:0 0 12px;font-size:14px;line-height:1.5;color:#334">Dari aplikasi, file diunduh lewat browser. Pilih salah satu: salin link lalu tempel di Chrome, atau kirim ke WhatsApp lalu ketuk linknya. Setelah login Super Admin di Chrome, file <b>Aplikasi-Mars-Dashboard.html</b> otomatis terunduh ke folder <b>Internal/Download</b>.</p>'+
+       '<div id="dlHtmlLink" style="word-break:break-all;background:#eef5f0;border-radius:12px;padding:10px 12px;font-size:13px;margin-bottom:14px;-webkit-user-select:all;user-select:all">'+link+'</div>'+
+       '<button type="button" id="dlHtmlCopy" style="display:block;width:100%;padding:13px;border:0;border-radius:999px;background:#0b6e3f;color:#fff;font-weight:800;font-size:15px;margin-bottom:10px">Salin Link</button>'+
+       '<button type="button" id="dlHtmlWa" style="display:block;width:100%;padding:13px;border:0;border-radius:999px;background:#25d366;color:#06351c;font-weight:800;font-size:15px;margin-bottom:10px">Kirim ke WhatsApp</button>'+
+       '<button type="button" id="dlHtmlChrome" style="display:block;width:100%;padding:13px;border:2px solid #0b6e3f;border-radius:999px;background:#fff;color:#0b6e3f;font-weight:800;font-size:15px;margin-bottom:10px">Coba Buka di Chrome</button>'+
+       '<button type="button" id="dlHtmlClose" style="display:block;width:100%;padding:11px;border:0;border-radius:999px;background:#e8ece9;color:#334;font-weight:700;font-size:14px">Tutup</button>'+
+       '</div>';
+      document.body.appendChild(m);
+      m.addEventListener("click",function(ev){if(ev.target===m)m.style.display="none";});
+      document.getElementById("dlHtmlClose").addEventListener("click",function(){m.style.display="none";});
+      document.getElementById("dlHtmlCopy").addEventListener("click",function(){
+        function ok(){dlToast("Link tersalin. Tempel di Chrome ya, Rizki.");}
+        function fallback(){
+          var ta=document.createElement("textarea");ta.value=link;ta.style.cssText="position:fixed;opacity:0";
+          document.body.appendChild(ta);ta.focus();ta.select();
+          try{document.execCommand("copy");ok();}catch(e){dlToast("Tekan lama link di atas untuk menyalin.");}
+          ta.remove();
+        }
+        if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(link).then(ok,fallback);}
+        else fallback();
+      });
+      document.getElementById("dlHtmlWa").addEventListener("click",function(){
+        dlToast("Membuka WhatsApp\u2026");
+        location.href="whatsapp://send?text="+encodeURIComponent("Unduh Dashboard Aplikasi Mars (buka di Chrome, login Super Admin, file otomatis masuk Internal/Download): "+link);
+      });
+      document.getElementById("dlHtmlChrome").addEventListener("click",function(){
+        dlToast("Mencoba membuka Chrome\u2026 kalau tetap di sini, pakai Salin Link.");
+        location.href="intent://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/?unduh=1#Intent;scheme=https;package=com.android.chrome;action=android.intent.action.VIEW;S.browser_fallback_url="+encodeURIComponent(link)+";end";
+      });
+    }
+    m.style.display="flex";
+  }
   function downloadDashboardHtml(){
     if(!window.SESSION_USER||SESSION_USER.role!=="admin")return;
-    if(dlInNativeApp()){
-      location.href="intent://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/?unduh=1#Intent;scheme=https;action=android.intent.action.VIEW;end";
-      return;
-    }
+    if(dlInNativeApp()){dlShowNativeDialog();return;}
     var btn=document.getElementById("btnDownloadHtml");
     var label=btn?btn.querySelector("span"):null;
     if(label)label.textContent="Mengunduh…";
@@ -1468,7 +1520,7 @@ function initAuth(){
       a.download="Aplikasi-Mars-Dashboard.html";
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
-      done();
+      done();dlToast("Mengunduh Aplikasi-Mars-Dashboard.html ke folder Download\u2026");
     }).catch(function(){
       var a=document.createElement("a");
       a.href=DL_HTML_URL; a.download="Aplikasi-Mars-Dashboard.html";
