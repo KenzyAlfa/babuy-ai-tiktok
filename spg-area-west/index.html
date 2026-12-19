@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1620-apk109-unduh-kamera"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261219-1712-audit-rapih-peta-tajam"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -455,6 +455,14 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .legend div b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 @media(max-width:560px){.legend div{gap:8px;padding:3px 4px}.chart-tip{min-width:104px}}
 .ach-scope{font-size:11px;opacity:.75}
+/* Rapih KPI (Rizki 19 Des 2026 17:10): 8 kartu sebaris terlalu
+   sempit (teks terpotong, kartu 304px kosong). 4 kolom x 2 baris
+   di desktop, tinggi mengikuti isi, teks membungkus penuh. */
+@media(min-width:1024px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpi{align-self:start}
+.kpi em,.kpi .ach-scope{overflow-wrap:anywhere;word-break:break-word;white-space:normal}
+.kpi small{min-height:0}
+@media(max-width:680px){.kpi{padding:12px 10px}.kpi b{font-size:22px}}
 </style>
 
 <style>
@@ -665,7 +673,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1620-apk109-unduh-kamera';
+  window.__MARS_BUILD='20261219-1712-audit-rapih-peta-tajam';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2062,12 +2070,12 @@ function updateStaticMap(){
      persis seperti helper, jangan tampilkan gambar lama/semua store. */
   var url;
   if(typeof MapHelpers!=="undefined"&&MapHelpers.buildStaticMapUrl){
-    url=MapHelpers.buildStaticMapUrl({center:[v.center.lat,v.center.lng],zoom:v.zoom,width:1000,height:620,scale:2,markers:currentPlaces.map(function(p){return {position:[p.lat,p.lng],scale:currentPlaces.length<=8?2:1}})});
+    url=MapHelpers.buildStaticMapUrl({center:[v.center.lat,v.center.lng],zoom:v.zoom,width:1600,height:992,scale:2,markers:currentPlaces.map(function(p){return {position:[p.lat,p.lng],scale:currentPlaces.length<=8?2:1}})});
   }else{
     var params=new URLSearchParams();
     params.set("v","2067"); params.set("ccb","4-4");
     params.set("center",v.center.lat+","+v.center.lng);
-    params.set("zoom",String(v.zoom)); params.set("size","1000x620");
+    params.set("zoom",String(v.zoom)); params.set("size","1600x992");
     params.set("scale","2"); params.set("show_attribution","1");
     params.set("_nc_client_caller","Muse_Artifact");
     params.set("_nc_client_id","artifact_static");
@@ -2588,7 +2596,7 @@ function monthlyChart(mt,selected){
     if(i>0&&mt[i-1][1]>0){var c=(x[1]-mt[i-1][1])/mt[i-1][1]*100;
       bars+='<text x="'+(bx+w/2+dx/2)+'" y="'+(y-dy-19)+'" text-anchor="middle" font-size="12" font-weight="800" fill="'+(c>=0?"#2f9e5f":"#d23b2e")+'">'+signedPct(c)+' MoM</text>';}
     bars+='<text class="vlabel" x="'+(bx+w/2+dx/2)+'" y="'+(y-dy-5)+'" text-anchor="middle">'+fmt(x[1])+'</text>';
-    bars+='<text class="axis" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+monthName(x[0])+'</text>';
+    bars+='<text class="axis" x="'+(pl+i*bw+bw/2)+'" y="'+(H-8)+'" text-anchor="middle">'+MN_SHORT[parseInt(x[0].split("-")[1],10)-1]+" '"+x[0].slice(2,4)+'</text>';
   });
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Grafik penjualan bulanan September sampai Desember 2026"><defs><linearGradient id="barGradBrown" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a6a55"/><stop offset=".45" stop-color="#7a4636"/><stop offset="1" stop-color="#5f3527"/></linearGradient><linearGradient id="barGradPale" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ddc9b4"/><stop offset=".45" stop-color="#cbb49f"/><stop offset="1" stop-color="#b39a7e"/></linearGradient></defs>'+grid+floor+bars+'<line x1="'+pl+'" y1="'+(pt+ih)+'" x2="'+(W-pr)+'" y2="'+(pt+ih)+'" stroke="#ddd9c6"/></svg>';
 }
@@ -2626,7 +2634,7 @@ function renderAch(f){
   mTbl.innerHTML='<tr><th>Grup Produk</th><th class="num">Aktual (Pcs)</th><th class="num">Target (Pcs)</th><th class="num">Ach.</th><th style="min-width:110px"></th></tr>'
     +(mRows||'<tr><td colspan="5" class="note">Tidak ada data target untuk pilihan filter saat ini.</td></tr>');
   var mLbl=!f.months?(" ("+Object.keys(ACH_BY_MONTH).length+" bulan)"):(f.months.length===1?(" "+monthName(f.months[0])):(" ("+f.months.length+" bulan dipilih)"));
-  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(tot.target)+' pcs</span><b'+(tot.target&&tot.p<80?' style="color:var(--red)"':'')+'>'+(tot.target?pct(tot.p):"—")+'</b></div><div class="achbar"><i class="'+(tot.target&&tot.p<80?'under':'')+'" style="width:'+(tot.target?Math.min(100,tot.p):0)+'%"></i></div>'
+  box.innerHTML='<div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>Total achievement'+mLbl+':</strong> '+fmt(tot.actual)+' dari target '+fmt(Math.round(tot.tp||0)+Math.round(tot.tk||0))+' pcs</span><b'+(tot.target&&tot.p<80?' style="color:var(--red)"':'')+'>'+(tot.target?pct(tot.p):"—")+'</b></div><div class="achbar"><i class="'+(tot.target&&tot.p<80?'under':'')+'" style="width:'+(tot.target?Math.min(100,tot.p):0)+'%"></i></div>'
     +'<div class="achdetail"><div>Pringles: '+(c.useP?(fmt(tot.ap)+' dari target '+fmt(tot.tp)+' pcs ('+(tot.tp?pct(tot.ap/tot.tp*100):"—")+')'):"—")+'</div><div>Kellogg: '+(c.useK?(fmt(tot.ak)+' dari target '+fmt(tot.tk)+' pcs ('+(tot.tk?pct(tot.ak/tot.tk*100):"—")+')'):"—")+'</div><div>Tertinggi: '+(c.topName?(esc(c.topName)+' ('+pct(c.topP)+')'):"—")+'</div></div>';
   tbl.innerHTML=spgHeadRow+c.order.map(function(n){
     var s=c.perSpg[n];
@@ -3081,7 +3089,9 @@ setTimeout(function(){try{render()}catch(e){}},60);
   function loadData(manual){
     if(btnR)btnR.disabled=true;
     statusLoading=true;
-    setStatus("Memuat data terbaru…");
+    /* Data bawaan/cache sudah tampil: jangan timpa status dengan
+       teks loading (Rizki 19 Des 2026 17:10). */
+    if(!lastLoadedAt&&!cacheApplied)setStatus("Memuat data terbaru…");
     return fetchJson(BASE+"meta.json").then(function(meta){
       /* Satu file gagal (jaringan jelek) tidak menggagalkan semua:
          bulan lain tetap dimuat dan tersimpan ke cache. */
@@ -3113,7 +3123,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
        produk & store semua, Periode Semua Tanggal) — bukan kosong semua. */
     if(typeof resetFiltersToDefault==="function") resetFiltersToDefault();
   });
-  if(dashCacheLoad())setStatus("Data terakhir tampil — menunggu jaringan untuk data terbaru…");
+  if(dashCacheLoad())setStatus("Data terakhir tampil — sinkron otomatis saat jaringan stabil.");
   if(window.MarsNet)MarsNet.onReconnect(function(){loadData(false)});
   loadData(false);
 })();
@@ -3127,7 +3137,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
 (function(){
   var SHIFTS=['Pagi','Middle','Siang','OFF','CUTI','EO','SO','SKD'];
   var WORK=['Pagi','Middle','Siang'];
-  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIYANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
+  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
   var holidays={'2026-01-01':'Libur Nasional — Tahun Baru 2026 Masehi','2026-01-16':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W.','2026-02-16':'Cuti Bersama — Tahun Baru Imlek 2577 Kongzili','2026-02-17':'Libur Nasional — Tahun Baru Imlek 2577 Kongzili','2026-03-18':'Cuti Bersama — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-19':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-20':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-21':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-22':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-23':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-24':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-04-03':'Libur Nasional — Wafat Yesus Kristus','2026-04-05':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2026-05-01':'Libur Nasional — Hari Buruh Internasional','2026-05-14':'Libur Nasional — Kenaikan Yesus Kristus','2026-05-15':'Cuti Bersama — Kenaikan Yesus Kristus','2026-05-27':'Libur Nasional — Idul Adha 1447 Hijriah','2026-05-28':'Cuti Bersama — Idul Adha 1447 Hijriah','2026-05-31':'Libur Nasional — Hari Raya Waisak 2570 BE','2026-06-01':'Libur Nasional — Hari Lahir Pancasila','2026-06-16':'Libur Nasional — 1 Muharam Tahun Baru Islam 1448 Hijriah','2026-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2026-08-25':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2026-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2026-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-01-01':'Libur Nasional — Tahun Baru 2027 Masehi','2027-01-05':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah','2027-02-05':'Cuti Bersama — Tahun Baru Imlek 2578 Kongzili','2027-02-06':'Libur Nasional — Tahun Baru Imlek 2578 Kongzili','2027-03-08':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1949)','2027-03-09':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-10':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-11':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-12':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-15':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-25':'Cuti Bersama — Wafat Yesus Kristus','2027-03-26':'Libur Nasional — Wafat Yesus Kristus','2027-03-28':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2027-05-01':'Libur Nasional — Hari Buruh Internasional','2027-05-06':'Libur Nasional — Kenaikan Yesus Kristus','2027-05-17':'Libur Nasional — Idul Adha 1448 Hijriah','2027-05-18':'Cuti Bersama — Idul Adha 1448 Hijriah','2027-05-19':'Cuti Bersama — Hari Raya Waisak 2571 BE','2027-05-20':'Libur Nasional — Hari Raya Waisak 2571 BE','2027-06-01':'Libur Nasional — Hari Lahir Pancasila','2027-06-06':'Libur Nasional — 1 Muharam Tahun Baru Islam 1449 Hijriah','2027-08-15':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2027-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2027-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2027-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-12-26':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah'};
   var serverData={};var serverLoaded={};var lockData={};var lockLoaded={};var pjpLoading=false;var reviewLoading=false;
   var modal=document.getElementById('pjpInputModal');
@@ -3139,9 +3149,9 @@ setTimeout(function(){try{render()}catch(e){}},60);
   var saveBtn=document.getElementById('pjpSave');
   if(!modal||!repSel||!monthEl||!calEl) return;
 
-  function displayName(n){return n==='RIRIN YULIYANTI'?'Ririn Yulianti':String(n).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
+  function displayName(n){return (n==='RIRIN YULIYANTI'||n==='RIRIN YULIANTI')?'Ririn Yulianti':String(n).toLowerCase().replace(/(^|\s)(\S)/g,function(m,a,b){return a+b.toUpperCase()})}
   function escHtml(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-  function norm(v){return String(v||'').trim().toUpperCase()}
+  function norm(v){return String(v||'').trim().toUpperCase().replace(/YULIYANTI/g,'YULIANTI')}
   function isAdmin(){return !!(window.SESSION_USER&&SESSION_USER.role==='admin')}
   function ownRep(){
     if(!window.SESSION_USER) return '';
@@ -3631,6 +3641,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     }
   }
   function loadReview(){
+    /* Bulan default harus terisi SEBELUM memuat: renderReview baru
+       mengisinya sesudah, sehingga bukaan pertama mengirim
+       p_month kosong dan Review tampil kosong palsu (19 Des 2026). */
+    if(!reviewMonthEl.value){var _now=new Date();reviewMonthEl.value=_now.getFullYear()+'-'+String(_now.getMonth()+1).padStart(2,'0');}
     var m=reviewMonthEl.value,hadCache=pjpCacheHydrate(m);
     reviewLoading=!serverLoaded[m]&&!hadCache;renderReview();
     reviewStatusEl.textContent=hadCache&&!serverLoaded[m]?'Data terakhir tampil — menunggu jaringan untuk sinkron…':'Memuat PJP dari server…';
@@ -3970,8 +3984,10 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       setTimeout(function(){alert('Panel PJP tadi tertutup sendiri karena memori HP penuh. Dashboard tetap aman — ketuk Input PJP lagi, atau hapus cache Dashboard Karyawan di Pengaturan HP bila terulang.')},600);
       return;
     }
-    if(inp.open&&uiFresh(inp)){openSafe();return}
-    if(rev.open&&uiFresh(rev)&&reviewModal)openReviewSafe();
+    /* Panel hanya terbuka saat diklik (Rizki 19 Des 2026 17:10):
+       jangan buka sendiri menutupi dashboard sesudah refresh.
+       Draft + bulan/nama tersimpan tetap pulih saat tombol diklik. */
+    if(inp.open||rev.open){uiSavePart('pjpInput',{open:false});uiSavePart('pjpReview',{open:false});}
   }
   restorePjpModal();
   var pjpRestoreTimer=setInterval(function(){
@@ -4031,7 +4047,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   })();
   var gpsNamesCache='';
   function gpsFilterActive(){return gpsSelected!==null}
-  function gpsNorm(name){return String(name==null?'':name).trim().replace(/\s+/g,' ').toUpperCase()}
+  function gpsNorm(name){return String(name==null?'':name).trim().replace(/\s+/g,' ').toUpperCase().replace(/YULIYANTI/g,'YULIANTI')}
   function gpsIsAdminName(name){
     var k=gpsNorm(name); if(!k)return true;
     if(k==='RIZKI'||k==='RIZKI RAMADHANY')return true;
@@ -4160,6 +4176,24 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       st.placeDist=np?np.dist:null;
     });
     var visits=stops.filter(function(st){return st.min>=4});
+    /* Satu sumber hitung (Rizki 19 Des 2026 17:10, kasus Elita
+       ringkasan 06:11 vs stop 06:29): jam tiba pertama + lama di
+       toko ringkasan diambil dari kunjungan di toko yang sama
+       dengan daftar stop di bawah, bukan titik radius pertama
+       yang belum tentu jadi stop. */
+    var storeVisits=visits.filter(function(v){return v.atStore});
+    if(storeVisits.length){
+      arrival=storeVisits[0].first;
+      lastIn=storeVisits[storeVisits.length-1].last;
+      inStoreMin=storeVisits.reduce(function(t,v){return t+v.min},0);
+      exit=null;
+      for(var j2=pts.indexOf(lastIn)+1;j2<pts.length;j2++){if(!pts[j2]._in){exit=pts[j2];break}}
+      if(workShift&&coord){
+        status='✅ Sudah tiba di toko '+store+': pertama di toko '+wibParts(arrival.checked_at).time+' WIB.';
+        if(exit)status+=' Terakhir terlihat keluar toko '+wibParts(exit.checked_at).time+' WIB.';
+        else status+=' Titik terakhir masih di toko '+wibParts(lastIn.checked_at).time+' WIB.';
+      }
+    }
     var events=[],totalDist=0;
     function travelBetween(fromPt,toPt){
       var d=0,started=false;
@@ -4341,6 +4375,52 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   var MAP_CTL='<div class="gps-map-ctl"><button type="button" data-map-act="in" aria-label="Zoom in">+</button>'
     +'<button type="button" data-map-act="out" aria-label="Zoom out">−</button>'
     +'<button type="button" class="gps-map-reset" data-map-act="reset" aria-label="Kembali ke tampilan awal" title="Semua titik">⌂</button></div>';
+  /* Gambar dasar peta statis: URL dibangun sendiri bila MapHelpers
+     belum termuat (mode ringan), supaya latar peta selalu ada. */
+  function gpsStaticUrl(centerLat,centerLng,zoom,W,H){
+    if(typeof MapHelpers!=='undefined'&&MapHelpers.buildStaticMapUrl){
+      try{return MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]})}catch(e){}
+    }
+    var params=new URLSearchParams();
+    params.set('v','2067');params.set('ccb','4-4');
+    params.set('center',centerLat+','+centerLng);
+    params.set('zoom',String(zoom));params.set('size',W+'x'+H);
+    params.set('scale','2');params.set('show_attribution','1');
+    params.set('_nc_client_caller','Muse_Artifact');
+    params.set('_nc_client_id','artifact_static');
+    return 'https://external.xx.fbcdn.net/static_map.php?'+params.toString();
+  }
+  function gpsMapBg(alt,centerLat,centerLng,zoom,W,H){
+    return '<img class="gps-map-bg" alt="'+alt+'" data-clat="'+centerLat+'" data-clng="'+centerLng
+      +'" data-zoom="'+zoom+'" data-w="'+W+'" data-h="'+H
+      +'" style="position:absolute;left:0;top:0;width:100%;height:100%;max-width:none;object-fit:cover" src="'
+      +esc(gpsStaticUrl(centerLat,centerLng,zoom,W,H))+'">';
+  }
+  /* Zoom klik ke-3/ke-4 pecah karena gambar yang sama di-upscale
+     (Rizki 19 Des 2026 17:10). Setiap kelipatan 2x, latar dimuat
+     ulang dari server pada zoom peta +1/+2/+3 lalu dibentangkan
+     menutupi area yang sama: resolusi efektif naik, tidak upscale.
+     Marker/garis tidak berubah karena hanya <img> latar yang diganti. */
+  function mapSharpen(el){
+    var st=el._zoomState,img=el.querySelector('.gps-map-bg');
+    if(!st||!img)return;
+    var dz=Math.max(0,Math.min(3,Math.floor(Math.log2(st.s))));
+    if(el._bgDz===dz)return;
+    el._bgDz=dz;
+    var baseZoom=Number(img.getAttribute('data-zoom')||0);
+    var url=gpsStaticUrl(img.getAttribute('data-clat'),img.getAttribute('data-clng'),
+      Math.min(19,baseZoom+dz),Number(img.getAttribute('data-w')||1000),Number(img.getAttribute('data-h')||620));
+    var k=Math.pow(2,dz);
+    /* Dimensi dibentangkan dulu (visual sama), src diganti sesudah
+       gambar zoom-tinggi selesai dimuat: tidak ada kedip kosong. */
+    img.style.width=(100*k)+'%';img.style.height=(100*k)+'%';
+    img.style.left=(-(k-1)*50)+'%';img.style.top=(-(k-1)*50)+'%';
+    if(dz===0){img.src=url;return}
+    var pre=new Image();
+    pre.onload=function(){if(el._bgDz===dz)img.src=url};
+    pre.onerror=function(){el._bgDz=undefined;/* gagal: coba lagi di zoom berikutnya */};
+    pre.src=url;
+  }
   function mapApply(el){
     var st=el._zoomState,stage=el.querySelector('.gps-map-stage');
     if(!st||!stage)return;
@@ -4349,6 +4429,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     st.x=Math.max(-(st.s-1)*w,Math.min(0,st.x));
     st.y=Math.max(-(st.s-1)*h,Math.min(0,st.y));
     stage.style.transform='translate('+st.x+'px,'+st.y+'px) scale('+st.s+')';
+    mapSharpen(el);
     /* Marker/pin/nomor/label ukuran tetap di layar: counter-scale
        terhadap zoom peta (Rizki 17 Des 2026 19:08 WIB). */
     el.style.setProperty('--map-zoom',st.s);
@@ -4369,6 +4450,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function attachMapZoom(el,state){
     if(!el)return;
     el._zoomState=state;
+    el._bgDz=undefined;
     el.classList.add('gps-zoom-map');
     mapApply(el);
     if(el._zoomBound)return;
@@ -4450,11 +4532,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       return [((lng+180)/360*world-(centerLng+180)/360*world+W/2)/W*100,
               ((0.5-mercY(lat)/(2*Math.PI))*world-(0.5-mercY(centerLat)/(2*Math.PI))*world+H/2)/H*100];
     }
-    var bg='';
-    if(typeof MapHelpers!=='undefined'&&MapHelpers.buildStaticMapUrl){
-      try{bg='<img alt="Peta GPS Live" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'
-        +esc(MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]}))+'">'}catch(e){}
-    }
+    var bg=gpsMapBg('Peta GPS Live',centerLat,centerLng,zoom,W,H);
     mapEl.innerHTML='<div class="gps-map-stage">'+bg+pts.map(function(k){
       var r=latest[k],xy=proj(r.latitude,r.longitude);
       var stale=(Date.now()-new Date(r.checked_at).getTime())>120000;
@@ -4579,11 +4657,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
             +'<circle cx="0" cy="0" r="17" fill="#b3392e" stroke="#fff" stroke-width="4"/>'
             +'<text x="0" y="7" text-anchor="middle" font-size="21" font-weight="bold" fill="#fff">'+(i+1)+'</text></g>';
         }).join('');
-        var bg='';
-        if(typeof MapHelpers!=='undefined'&&MapHelpers.buildStaticMapUrl){
-          try{bg='<img alt="Peta rute GPS '+esc(rep)+' '+esc(dateStr)+'" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" src="'
-            +esc(MapHelpers.buildStaticMapUrl({center:[centerLat,centerLng],zoom:zoom,width:W,height:H,scale:2,markers:[]}))+'">'}catch(e){}
-        }
+        var bg=gpsMapBg('Peta rute GPS '+esc(rep)+' '+esc(dateStr),centerLat,centerLng,zoom,W,H);
         html+='<div id="gpsHistMap" style="position:relative;width:100%;aspect-ratio:1000/620;background:#e8e4d2;border-radius:12px;overflow:hidden;margin-top:10px">'
           +'<div class="gps-map-stage">'+bg+'<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">'
           +'<polyline class="gps-hist-line" points="'+line+'" fill="none" stroke="#1a73e8" stroke-width="7" stroke-linejoin="round" stroke-linecap="round" opacity="0.9"/>'
@@ -4888,7 +4962,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     });
   }
   function mentionNames(){
-    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yuliyanti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
+    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yulianti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
     var names=contacts.map(function(c){return c.name}).concat(FALLBACK);
     if(me()&&me().name)names.push(me().name);
     names.push('semua');
@@ -5450,7 +5524,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var m=before.match(/@([\p{L} ]*)$/u);
     if(!m){hideMentions();return}
     var q=m[1].trim().toLowerCase();
-    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yuliyanti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
+    var FALLBACK=['Rizki','Annisa Salsabila','Dian Agustin','Dwi Rini','Elita Triana Sari','Jeni Dira Yana','Nandina Oktaviani','Ririn Yulianti','Risa Amelia','Risna Yanti','Yuliana Rahman'];
     var pool=['semua'].concat(contacts.map(function(c){return c.name})).concat(FALLBACK)
       .filter(function(n,i,a){return n&&a.indexOf(n)===i&&(!me()||n!==me().name)});
     var opts=pool.filter(function(n){return !q||n.toLowerCase().indexOf(q)>-1}).sort(function(a,b){return (a.toLowerCase().indexOf(q)===0?0:1)-(b.toLowerCase().indexOf(q)===0?0:1)});
