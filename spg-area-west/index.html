@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1410-peta-filter"/>
+<meta name="mars-build" content="20261219-1610-jaringan-lemah"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -665,7 +665,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1410-peta-filter';
+  window.__MARS_BUILD='20261219-1610-jaringan-lemah';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2887,6 +2887,115 @@ setTimeout(function(){try{render()}catch(e){}},60);
 })();
 </script>
 <script>
+/* ===== Ketahanan jaringan lemah (Rizki 19 Des 2026 16:01 WIB) =====
+   Jaringan jelek: aplikasi tetap tampil dari cache lokal, kiriman
+   (Save PJP, chat) masuk antrean outbox di perangkat. Jaringan
+   stabil lagi (event online / retry backoff): otomatis tersambung
+   ke server, antrean terkirim sekali, data segar dimuat — tanpa
+   tutup-buka aplikasi. Indikator kecil di pojok bawah, tidak
+   menutupi tombol (pointer-events mati). */
+(function(){
+  var pill=null,hideTimer=null,refreshers=[],backoff=5000,retryTimer=null,flushing=false;
+  function user(){return window.SESSION_USER||null}
+  function outboxKey(){var u=user();return u?'marsOutbox:v1:'+u.id:null}
+  function outboxList(){var k=outboxKey();if(!k)return[];try{var a=JSON.parse(localStorage.getItem(k)||'[]');return Array.isArray(a)?a:[]}catch(e){return[]}}
+  function outboxSave(a){var k=outboxKey();if(!k)return;try{localStorage.setItem(k,JSON.stringify(a))}catch(e){}}
+  function ensurePill(){
+    if(pill||!document.body)return pill;
+    pill=document.createElement('div');pill.id='marsNetPill';pill.setAttribute('role','status');
+    pill.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;pointer-events:none;background:#3b3a2e;color:#fff;font:600 12px/1.35 system-ui,sans-serif;padding:7px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:78vw;display:none';
+    document.body.appendChild(pill);return pill;
+  }
+  function show(msg,sticky){
+    var p=ensurePill();if(!p)return;
+    p.textContent=msg;p.style.display='block';
+    if(hideTimer)clearTimeout(hideTimer);
+    if(!sticky)hideTimer=setTimeout(function(){p.style.display='none'},4000);
+  }
+  function paint(){
+    var n=outboxList().length;
+    if(navigator.onLine===false)show('Offline — data terakhir tampil'+(n?(', '+n+' kiriman menunggu jaringan'):''),true);
+    else if(n)show('Menunggu jaringan — '+n+' kiriman akan terkirim otomatis',true);
+    else if(pill)pill.style.display='none';
+  }
+  function emit(name,detail){
+    try{document.dispatchEvent(new CustomEvent(name,{detail:detail}))}
+    catch(e){var ev=document.createEvent('CustomEvent');ev.initCustomEvent(name,false,false,detail);document.dispatchEvent(ev)}
+  }
+  function sendItem(it){
+    var u=user();if(!u||typeof sbRpc!=='function')return Promise.reject({offline:true});
+    if(it.type==='pjp')return sbRpc('pjp_save',{p_id:u.id,p_pin_hash:u.hash,p_rep:it.rep,p_month:it.month,p_entries:it.entries});
+    if(it.type==='chat')return sbRpc('chat_send',{p_id:u.id,p_pin_hash:u.hash,p_room:it.room,p_body:it.body});
+    return Promise.resolve(null);
+  }
+  function flush(){
+    if(flushing||navigator.onLine===false)return Promise.resolve(false);
+    var q=outboxList();if(!q.length){paint();return Promise.resolve(true)}
+    flushing=true;show('Jaringan tersambung — mengirim antrean…',true);
+    var chain=Promise.resolve(),sent=0,failed=false;
+    q.slice().forEach(function(it){
+      chain=chain.then(function(){
+        if(failed)return;
+        return sendItem(it).then(function(){
+          sent++;outboxSave(outboxList().filter(function(x){return x.key!==it.key}));
+          emit('mars-outbox-sent',it);
+        },function(e){
+          var msg=String((e&&e.serverMessage)||'');
+          if(it.type==='pjp'&&/terkunci/i.test(msg)){
+            /* Sudah tersimpan di server (kirim sebelumnya sampai):
+               buang dari antrean, jangan dobel. */
+            sent++;outboxSave(outboxList().filter(function(x){return x.key!==it.key}));
+            it.alreadyLocked=true;emit('mars-outbox-sent',it);return;
+          }
+          failed=true; /* offline/error lain: tetap di antrean, coba lagi nanti */
+        });
+      });
+    });
+    return chain.then(function(){
+      flushing=false;
+      if(!outboxList().length&&sent)show('Tersambung — semua kiriman terkirim, data terbaru dimuat');
+      else paint();
+      return !failed;
+    });
+  }
+  function reconnect(){
+    backoff=5000;
+    flush();
+    refreshers.forEach(function(fn){try{fn()}catch(e){}});
+  }
+  function scheduleRetry(){
+    if(retryTimer)return;
+    retryTimer=setTimeout(function(){
+      retryTimer=null;
+      if(navigator.onLine===false||outboxList().length){
+        reconnect();
+        backoff=Math.min(backoff*2,60000);scheduleRetry();
+      }
+    },backoff);
+  }
+  window.addEventListener('online',function(){show('Jaringan kembali — menyambung ke server…',true);reconnect();paint()});
+  window.addEventListener('offline',function(){paint();scheduleRetry()});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden){paint();if(outboxList().length)reconnect()}});
+  window.MarsNet={
+    online:function(){return navigator.onLine!==false},
+    show:show,paint:paint,
+    onReconnect:function(fn){refreshers.push(fn)}
+  };
+  window.MarsOutbox={
+    list:outboxList,flush:flush,
+    add:function(it){
+      var q=outboxList().filter(function(x){return x.key!==it.key});
+      q.push(it);outboxSave(q);paint();scheduleRetry();
+      if(navigator.onLine!==false)setTimeout(flush,300);
+      return it;
+    },
+    has:function(key){return outboxList().some(function(x){return x.key===key})}
+  };
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){paint();if(outboxList().length)scheduleRetry()});
+  else{paint();if(outboxList().length)scheduleRetry()}
+})();
+</script>
+<script>
 /* Data live dari GitHub: dashboard membaca file JSON di repo KenzyAlfa/babuy-ai-tiktok
    (folder spg-area-west) setiap halaman dibuka / ditarik ke bawah (pull-to-refresh), jadi tautan
    dashboard tidak berubah saat data diperbarui. Bila GitHub tidak terjangkau, data
@@ -2931,28 +3040,42 @@ setTimeout(function(){try{render()}catch(e){}},60);
     DATA=d.DATA; ACH_BY_MONTH=d.ACH_BY_MONTH; PROD_DATA=d.PROD_DATA; FD_DATA=d.FD_DATA;
     buildMonthOptions(); fillFilters(); render();
   }
+  /* Cache data terakhir di perangkat: jaringan jelek dashboard
+     langsung tampil dari cache, bukan menunggu server. */
+  var DASH_CACHE='marsDashCache:v1',cacheApplied=false,cacheAt=0;
+  function dashCacheSave(d){try{localStorage.setItem(DASH_CACHE,JSON.stringify({ts:Date.now(),d:d}))}catch(e){}}
+  function dashCacheLoad(){
+    try{
+      var c=JSON.parse(localStorage.getItem(DASH_CACHE)||'null');
+      if(c&&c.d&&c.d.DATA&&c.d.DATA.length){cacheAt=c.ts||0;applyData(c.d);cacheApplied=true;return true}
+    }catch(e){}
+    return false;
+  }
   function loadData(manual){
     if(btnR)btnR.disabled=true;
     statusLoading=true;
     setStatus("Memuat data terbaru…");
     return fetchJson(BASE+"meta.json").then(function(meta){
-      var jobs=meta.months.map(function(m){return fetchJson(BASE+"rows-"+m+".json")});
-      jobs.push(fetchJson(BASE+"ach.json"));
-      jobs.push(fetchJson(BASE+"prod.json"));
+      /* Satu file gagal (jaringan jelek) tidak menggagalkan semua:
+         bulan lain tetap dimuat dan tersimpan ke cache. */
+      var jobs=meta.months.map(function(m){return fetchJson(BASE+"rows-"+m+".json").catch(function(){return[]})});
+      jobs.push(fetchJson(BASE+"ach.json").catch(function(){return null}));
+      jobs.push(fetchJson(BASE+"prod.json").catch(function(){return null}));
       return Promise.all(jobs).then(function(res){
         var rows=[];
         meta.months.forEach(function(m,i){rows=rows.concat(res[i])});
         var ach=res[res.length-2];
-        return {DATA:rows,ACH_BY_MONTH:ach.ACH_BY_MONTH,FD_DATA:ach.FD_DATA,PROD_DATA:res[res.length-1],updated:meta.updated};
+        return {DATA:rows,ACH_BY_MONTH:ach?ach.ACH_BY_MONTH:ACH_BY_MONTH,FD_DATA:ach?ach.FD_DATA:FD_DATA,PROD_DATA:res[res.length-1]||PROD_DATA,updated:meta.updated};
       });
     }).then(function(d){
       if(!d.DATA||!d.DATA.length)throw new Error("data kosong");
-      applyData(d);
+      applyData(d);dashCacheSave(d);cacheApplied=false;
       lastLoadedAt=Date.now(); statusOk=true; statusLoading=false; renderStatus();
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
       statusOk=false; statusLoading=false;
-      setStatus(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman (s.d. 13 Des 2026) tampil — tarik ke bawah untuk mencoba lagi.");
+      setStatus(cacheApplied?"Jaringan bermasalah — data terakhir tampil, menunggu jaringan untuk sinkron otomatis.":(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman (s.d. 13 Des 2026) tampil — tarik ke bawah untuk mencoba lagi."));
+      if(window.MarsNet)MarsNet.paint();
     }).then(function(){
       if(btnR)btnR.disabled=false;
     });
@@ -2963,6 +3086,8 @@ setTimeout(function(){try{render()}catch(e){}},60);
        produk & store semua, Periode Semua Tanggal) — bukan kosong semua. */
     if(typeof resetFiltersToDefault==="function") resetFiltersToDefault();
   });
+  if(dashCacheLoad())setStatus("Data terakhir tampil — menunggu jaringan untuk data terbaru…");
+  if(window.MarsNet)MarsNet.onReconnect(function(){loadData(false)});
   loadData(false);
 })();
 </script>
@@ -3050,6 +3175,21 @@ setTimeout(function(){try{render()}catch(e){}},60);
       return out;
     }catch(e){try{localStorage.removeItem(draftKey(rep,m))}catch(_){}return {}}
   }
+  /* Cache PJP terakhir per user+bulan: Review/Input tampil dari
+     cache saat jaringan jelek, sinkron otomatis saat online. */
+  function pjpCacheKey(m){return 'marsPjpCache:v1:'+(window.SESSION_USER?SESSION_USER.id:'anon')+':'+m}
+  function pjpCacheSave(m){
+    try{localStorage.setItem(pjpCacheKey(m),JSON.stringify({ts:Date.now(),data:serverData[m]||{},lock:lockData[m]||{}}))}catch(e){}
+  }
+  function pjpCacheHydrate(m){
+    if(serverLoaded[m])return true;
+    try{
+      var c=JSON.parse(localStorage.getItem(pjpCacheKey(m))||'null');
+      if(c&&c.data){serverData[m]=c.data;lockData[m]=Object.assign({},c.lock||{},lockData[m]||{});return true}
+    }catch(e){}
+    return false;
+  }
+  function queuedPjp(rep,m){return !!(window.MarsOutbox&&MarsOutbox.has('pjp:'+rep+':'+m))}
   function setStatus(msg){if(statusEl.textContent!==msg)statusEl.textContent=msg}
   function isLocked(rep,m){
     if(lockData[m]&&lockData[m][rep]) return true;
@@ -3212,7 +3352,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
 
   function loadServer(m){
-    if(!window.SESSION_USER||typeof sbRpc!=='function') return Promise.resolve(false);
+    pjpCacheHydrate(m);
+    if(!window.SESSION_USER||typeof sbRpc!=='function') return Promise.resolve(!!serverData[m]);
     return sbRpc('pjp_list',{p_id:SESSION_USER.id,p_pin_hash:SESSION_USER.hash,p_month:m}).then(function(rows){
       var byRep={};
       (rows||[]).forEach(function(r){
@@ -3220,9 +3361,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         if(!byRep[rep])byRep[rep]={};
         byRep[rep][r.day]={shift:r.shift,store:r.store_name||''};
       });
-      serverData[m]=byRep;serverLoaded[m]=true;
+      serverData[m]=byRep;serverLoaded[m]=true;pjpCacheSave(m);
       return true;
-    }).catch(function(){return false});
+    }).catch(function(){return !!serverData[m]});
   }
 
   function loadLock(m){
@@ -3233,9 +3374,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         var rep=Object.keys(coverage).filter(function(k){return norm(k)===norm(r.representative_name)})[0]||r.representative_name;
         byRep[rep]=r;
       });
-      lockData[m]=Object.assign({},lockData[m]||{},byRep);lockLoaded[m]=true;
+      lockData[m]=Object.assign({},lockData[m]||{},byRep);lockLoaded[m]=true;pjpCacheSave(m);
       return true;
-    }).catch(function(){return false});
+    }).catch(function(){return !!lockData[m]});
   }
   function loadAll(m){
     return Promise.all([loadServer(m),loadLock(m)]).then(function(r){return r[0]||r[1]});
@@ -3256,7 +3397,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       render(function(){modal.scrollTop=keepScroll});
     }
     if(isAdmin()&&!rep)setStatus('Pilih nama dulu untuk input PJP.');
-    else if(!locked)setStatus('Isi PJP, jika sudah sesuai lalu Save PJP');
+    else if(queuedPjp(rep,m))setStatus('Save PJP menunggu jaringan — akan terkirim otomatis saat jaringan stabil. Draft aman di perangkat ini.');
+    else if(!locked)setStatus(ok?'Isi PJP, jika sudah sesuai lalu Save PJP':'Jaringan bermasalah — data terakhir tampil. Isi PJP tetap bisa, Save masuk antrean dan terkirim otomatis.');
   }
 
   function setDashHidden(open){
@@ -3462,9 +3604,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     }
   }
   function loadReview(){
-    reviewLoading=!serverLoaded[reviewMonthEl.value];renderReview();
-    reviewStatusEl.textContent='Memuat PJP dari server…';
-    refreshCoverage().then(function(){return loadAll(reviewMonthEl.value)}).then(function(){reviewLoading=false;renderReview()});
+    var m=reviewMonthEl.value,hadCache=pjpCacheHydrate(m);
+    reviewLoading=!serverLoaded[m]&&!hadCache;renderReview();
+    reviewStatusEl.textContent=hadCache&&!serverLoaded[m]?'Data terakhir tampil — menunggu jaringan untuk sinkron…':'Memuat PJP dari server…';
+    refreshCoverage().then(function(){return loadAll(m)}).then(function(ok){
+      reviewLoading=false;renderReview();
+      if(!ok&&hadCache)reviewStatusEl.textContent='Jaringan bermasalah — Review PJP dari data terakhir, sinkron otomatis saat jaringan stabil.';
+    });
   }
   function saveReviewState(open){
     uiSavePart('pjpReview',{open:!!open,month:reviewMonthEl?reviewMonthEl.value:'',
@@ -3736,6 +3882,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var bad=entries.filter(function(e){return WORK.indexOf(e.shift)>=0&&!e.store})[0];
     if(bad){setStatus('Tanggal '+bad.day+': SHIFT '+bad.shift+' wajib pilih STORE dari coveran Anda.');return}
     if(!window.confirm('Save PJP '+rep+' bulan '+pjpMonthLabel(m)+' ('+entries.length+' dari '+days+' tanggal terisi)?\n\nInput hanya bisa 1 kali dalam bulan yang sama. Setelah Save, PJP terkunci dan TIDAK BISA DIREVISI. Pastikan sudah lengkap dan benar.')){setStatus('Save dibatalkan. Periksa lagi PJP Anda — Save hanya bisa 1 kali dalam bulan yang sama.');return}
+    function queueSave(){
+      if(window.MarsOutbox)MarsOutbox.add({key:'pjp:'+rep+':'+m,type:'pjp',rep:rep,month:m,entries:entries,ts:Date.now()});
+      setStatus('Jaringan bermasalah — Save PJP masuk antrean, menunggu jaringan dan akan terkirim otomatis. Draft aman di perangkat ini, jangan input ulang.');
+      saveBtn.disabled=false;
+    }
+    if(navigator.onLine===false){queueSave();return}
     saveBtn.disabled=true;setStatus('Menyimpan ke server…');
     sbRpc('pjp_save',{p_id:SESSION_USER.id,p_pin_hash:SESSION_USER.hash,p_rep:rep,p_month:m,p_entries:entries}).then(function(n){
       try{localStorage.removeItem(draftKey(rep,m))}catch(e){}
@@ -3755,10 +3907,25 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         loadAll(m).then(function(){render()});
         return;
       }
+      if(!code){queueSave();return}
       setStatus(code===404?'Server PJP belum diaktifkan. Draft aman tersimpan di perangkat ini — hubungi Rizki, lalu tekan Save PJP lagi.':(msg?'Gagal simpan ke server: '+msg+' Draft aman tersimpan di perangkat ini.':'Gagal simpan ke server. Draft aman tersimpan di perangkat ini, coba Save PJP lagi.'));
     }).then(function(){if(!isLocked(rep,m))saveBtn.disabled=false});
   });
 
+  document.addEventListener('mars-outbox-sent',function(ev){
+    var it=ev.detail||{};if(it.type!=='pjp')return;
+    if(!lockData[it.month])lockData[it.month]={};
+    lockData[it.month][it.rep]={representative_name:it.rep,month:it.month};
+    try{localStorage.removeItem(draftKey(it.rep,it.month))}catch(e){}
+    loadAll(it.month).then(function(){
+      if(!modal.hidden&&currentRep()===it.rep&&monthEl.value===it.month){render();setStatus('PJP terkirim dan tersinkron ke server. Sudah terkunci.')}
+      if(reviewModal&&!reviewModal.hidden)renderReview();
+    });
+  });
+  if(window.MarsNet)MarsNet.onReconnect(function(){
+    if(!modal.hidden)loadAll(monthEl.value).then(afterLoad);
+    if(reviewModal&&!reviewModal.hidden)loadReview();
+  });
   /* Refresh/keluar sebentar saat Input atau Review PJP terbuka:
      buka lagi modal yang sama (maks 12 jam) dengan draft isian
      yang sudah tersimpan otomatis. Sesi pulih sinkron sebelum
@@ -4860,6 +5027,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       contacts=Array.isArray(rows)?rows:[];contactsState='ok';paintRooms();paintInputMirror();showMentions();
     }).catch(function(){contactsState='err';paintRooms()});
   }
+  function queuedChatRows(){
+    if(!window.MarsOutbox||!me())return[];
+    return MarsOutbox.list().filter(function(x){return x.type==='chat'&&x.room===room}).map(function(x){
+      return {id:'q-'+x.key,sender_id:me().id,sender_name:me().name,body:x.body,created_at:new Date(x.ts||Date.now()).toISOString(),_pending:true};
+    });
+  }
   function loadMsgs(forceScroll){
     if(!me()||loading)return Promise.resolve();
     loading=true;
@@ -4871,11 +5044,12 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     ]).then(function(res){
       readsRows=Array.isArray(res[1])?res[1]:[];
       titleEl.textContent=roomLabel;
-      paintMsgs(Array.isArray(res[0])?res[0]:[],forceScroll);
+      paintMsgs((Array.isArray(res[0])?res[0]:[]).concat(queuedChatRows()),forceScroll);
       statusEl.textContent='';
       if(!modal.hidden)markRead();
     }).catch(function(e){
-      statusEl.textContent='Chat belum bisa dimuat. Periksa koneksi, lalu coba lagi.';
+      paintMsgs(lastRows.concat(queuedChatRows()),forceScroll);
+      statusEl.textContent='Jaringan bermasalah — pesan antre menunggu jaringan, terkirim otomatis saat stabil.';
     }).then(function(){loading=false});
   }
   function markRead(){
@@ -4963,9 +5137,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     readInfoEl.addEventListener('click',function(e){if(e.target===readInfoEl)readInfoEl.hidden=true});
     document.getElementById('chatReadClose').addEventListener('click',function(){readInfoEl.hidden=true});
   }
+  function queueChat(body,sendRoom){
+    if(window.MarsOutbox)MarsOutbox.add({key:'chat:'+sendRoom+':'+Date.now()+':'+Math.random().toString(36).slice(2,8),type:'chat',room:sendRoom,body:body,ts:Date.now()});
+    clearDraft(sendRoom);
+    if(room===sendRoom){input.value='';paintInputMirror()}
+    paintMsgs(lastRows.concat(queuedChatRows()),true);
+    statusEl.textContent='Jaringan bermasalah — pesan menunggu jaringan, akan terkirim otomatis.';
+  }
   function send(){
     var body=input.value.trim();
     if(!body||!me()||sendBtn.disabled)return;
+    if(navigator.onLine===false){queueChat(body,room);input.focus();return}
     sendBtn.disabled=true;statusEl.textContent='Mengirim…';
     paintMsgs(lastRows.concat([{id:'pending',sender_id:me().id,sender_name:me().name,body:body,created_at:new Date().toISOString(),_pending:true}]),true);
     var sendRoom=room;
@@ -4975,12 +5157,19 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       if(room===sendRoom){input.value='';paintInputMirror()}
       statusEl.textContent='';
       return loadMsgs(true);
-    }).then(function(){markRead()}).catch(function(){
-      paintMsgs(lastRows.filter(function(m){return !m._pending}),false);
-      statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
+    }).then(function(){markRead()}).catch(function(e){
+      if(e&&e.httpStatus){
+        paintMsgs(lastRows.filter(function(m){return !m._pending}),false);
+        statusEl.textContent='Pesan gagal terkirim. Periksa koneksi, lalu coba lagi.';
+      }else queueChat(body,sendRoom);
     }).then(function(){sendBtn.disabled=false;input.focus()});
   }
   sendBtn.addEventListener('click',send);
+  document.addEventListener('mars-outbox-sent',function(ev){
+    var it=ev.detail||{};if(it.type!=='chat')return;
+    if(!modal.hidden&&it.room===room){statusEl.textContent='Pesan terkirim.';loadMsgs(true)}
+  });
+  if(window.MarsNet)MarsNet.onReconnect(function(){if(!modal.hidden){loadMsgs(true);loadUnread();heartbeat()}});
   input.addEventListener('keydown',function(e){
     if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}
   });
