@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-2232-label-trend-horizontal"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261219-2238-format-tanggal-ddmmyyyy"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -226,6 +226,13 @@ body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:no
 .reset-box{margin-top:10px;border-top:1px dashed var(--line);padding-top:12px}
 .pin-shown{background:#eef0e4;border:1px dashed var(--olive-d);border-radius:10px;padding:9px 12px;font-size:14px;font-weight:700;margin:0 0 10px}
 .filters input[type="date"]{border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);min-height:38px;max-width:172px}
+/* Format tanggal DD/MM/YYYY (Rizki 19 Des 2026): teks native disembunyikan, overlay dd/mm/yyyy */
+.datewrap{display:inline-block;position:relative;vertical-align:middle}
+.datewrap .date-show{position:absolute;left:13px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:14px;font-weight:600;color:var(--ink);background:#fff;padding-right:8px;z-index:1;white-space:nowrap}
+.datewrap input[type="date"]{color:transparent!important}
+.datewrap input[type="date"]::-webkit-datetime-edit{color:transparent}
+.gps-hist-controls .date-show{font-size:15px;left:11px}
+@media(max-width:680px){.filters .datewrap{display:block;width:100%}}
 .ms-btn[disabled]{cursor:not-allowed;opacity:.85}
 .ms-lock-note{font-size:12px;color:var(--brown);font-weight:700;margin:2px 0 0;line-height:1.35}
 .filter-toggle{display:none;align-items:center;gap:8px;min-height:42px;padding:9px 18px;font-size:14.5px}
@@ -674,7 +681,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-2232-label-trend-horizontal';
+  window.__MARS_BUILD='20261219-2238-format-tanggal-ddmmyyyy';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -823,7 +830,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
     </div>
     <div class="gps-hist-controls">
       <select id="gpsHistRep" aria-label="Pilih SPG riwayat GPS"><option value="" selected>Pilih nama</option></select>
-      <input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS">
+      <span class="datewrap"><input type="date" id="gpsHistDate" aria-label="Tanggal riwayat GPS (dd/mm/yyyy)"><span class="date-show" id="gpsHistDateShow">dd/mm/yyyy</span></span>
       <button type="button" class="btn secondary" id="gpsHistToday">Hari Ini</button>
       <button type="button" class="btn secondary" id="gpsHistBtn">Lihat Linimasa</button>
     </div>
@@ -932,10 +939,10 @@ html.lite .hbar.olive .fill{background:#7f9a55}
         </select>
       </label>
       <label>Dari
-        <input type="date" id="fDateFrom" aria-label="Tanggal mulai rentang">
+        <span class="datewrap"><input type="date" id="fDateFrom" aria-label="Tanggal mulai rentang (dd/mm/yyyy)"><span class="date-show" id="fDateFromShow">dd/mm/yyyy</span></span>
       </label>
       <label>Sampai
-        <input type="date" id="fDateTo" aria-label="Tanggal selesai rentang">
+        <span class="datewrap"><input type="date" id="fDateTo" aria-label="Tanggal selesai rentang (dd/mm/yyyy)"><span class="date-show" id="fDateToShow">dd/mm/yyyy</span></span>
       </label>
       <div class="ms">
         <span class="ms-label">Data</span>
@@ -5759,6 +5766,27 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       if(typeof marsUiSet==='function')marsUiSet({fields:f});
     });
   });
+})();
+</script>
+
+<script>
+/* Overlay tanggal DD/MM/YYYY: nilai input tetap YYYY-MM-DD, tampilan dd/mm/yyyy */
+(function(){
+  var ids=['gpsHistDate','fDateFrom','fDateTo'];
+  function sync(){
+    ids.forEach(function(id){
+      var inp=document.getElementById(id), show=document.getElementById(id+'Show');
+      if(!inp||!show)return;
+      var v=inp.value;
+      show.textContent=(v&&v.length===10)?v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4):'dd/mm/yyyy';
+    });
+  }
+  ids.forEach(function(id){
+    var inp=document.getElementById(id);
+    if(inp){inp.addEventListener('change',sync);inp.addEventListener('input',sync);}
+  });
+  sync();
+  setInterval(sync,600);
 })();
 </script>
 </body>
