@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-2209-ringkas-store-pjp"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261219-2216-total-store-pjp"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -673,7 +673,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-2209-ringkas-store-pjp';
+  window.__MARS_BUILD='20261219-2216-total-store-pjp';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -3593,10 +3593,23 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var storeLines=reps.map(function(rep){
       return storeCountsHtml(summaryCounts((serverData[m]&&serverData[m][rep])||{}),rep);
     }).join('');
+    /* Total kunjungan per store semua representative terfilter
+       (Rizki 19 Des 2026 22:16 WIB): karyawan reps hanya dirinya,
+       super admin mengikuti nama tercentang. */
+    var totalStores={},totalKerja=0;
+    reps.forEach(function(rep){
+      var c=summaryCounts((serverData[m]&&serverData[m][rep])||{});
+      totalKerja+=c.kerja;
+      Object.keys(c.stores||{}).forEach(function(st){totalStores[st]=(totalStores[st]||0)+c.stores[st]});
+    });
+    var totalKeys=Object.keys(totalStores).sort(function(a,b){return totalStores[b]-totalStores[a]||a.localeCompare(b)});
+    var totalHtml=totalKeys.length?'<h3 style="margin:14px 0 6px">Total Kunjungan per Store — '+escHtml(pjpMonthLabel(m))+'</h3>'
+      +totalKeys.map(function(st){return '<p class="pjp-summary-note" style="margin:2px 0">'+escHtml(st)+' <b>'+totalStores[st]+' kali</b></p>'}).join('')
+      +'<p class="pjp-summary-note">Total semua store '+totalKeys.reduce(function(a,st){return a+totalStores[st]},0)+' kali = total Hari Kerja '+totalKerja+' kali dari '+reps.length+' representative terfilter.</p>':'';
     return '<h3>Ringkasan PJP</h3>'
       +'<div class="pjp-summary-scroll"><table class="pjp-summary-table"><thead><tr><th style="text-align:left">NAMA</th><th>EO</th><th>OFF</th><th>CUTI</th><th>HARI KERJA</th><th>SKD</th></tr></thead>'
       +'<tbody>'+rows+'</tbody></table></div>'
-      +storeLines
+      +storeLines+totalHtml
       +'<p class="pjp-summary-note">Hari Kerja = Pagi + Middle + Siang + SO.</p>';
   }
   function reviewCardsHtml(rep,m){
