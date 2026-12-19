@@ -195,8 +195,12 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .modal-gate{position:fixed;inset:0;z-index:2100;background:rgba(34,37,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
 .modal-gate[hidden]{display:none}
 /* Anti-hang HP karyawan (19 Des 2026): saat panel Input/Review PJP terbuka, dashboard berat (chart 3D, backdrop-blur) di belakangnya tidak ikut digambar ulang. */
-body.pjp-open:has(#pjpInputModal:not([hidden])) #dashWrap,body.pjp-open:has(#pjpReviewModal:not([hidden])) #dashWrap{visibility:hidden}
-.modal-gate{contain:layout paint}
+/* Anti-crash HP karyawan (19 Des 2026): dashboard berat (chart 3D, peta,
+   backdrop-blur) TIDAK digambar sama sekali saat panel PJP terbuka.
+   display:none (bukan visibility/:has) supaya WebView lama pun patuh dan
+   lapisan cat dashboard dilepas dari memori. */
+body.pjp-open #dashWrap{display:none!important}
+body.pjp-open .filters{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .photo-viewer{position:fixed;inset:0;z-index:2200;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;padding:16px}
 .photo-viewer[hidden]{display:none}
 .photo-viewer img{max-width:100%;max-height:100%;width:auto;height:auto;border-radius:12px;object-fit:contain}
@@ -519,7 +523,32 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
 .kpi-spark .spark-pt{fill:#fff;stroke:#0b7a4b;stroke-width:1.6}
 .kpi-spark .spark-end{fill:#0b7a4b;stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
 @media(max-width:680px){.hbar .track{height:13px}.kpi small{padding-right:40px;min-height:40px}}
+/* Mode ringan otomatis (19 Des 2026) untuk WebView lama/RAM kecil:
+   chart 2D datar, tanpa blur/bayangan/animasi/filter berat. */
+html.lite *{transition:none!important;animation:none!important}
+html.lite .filters{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+html.lite .hbar .fill::before,html.lite .hbar .fill::after,html.lite .achbar i::before,html.lite .achbar i::after,html.lite .kpi-bar i::before,html.lite .kpi-bar i::after{display:none!important}
+html.lite .hbar .fill,html.lite .achbar i,html.lite .kpi-bar i,html.lite .kpi,html.lite .tablewrap,html.lite .wrap,html.lite .btn,html.lite .modal-card{box-shadow:none!important;filter:none!important}
+html.lite circle.seg-top.seg-on{filter:none!important}
+html.lite .bar3d:hover,html.lite .hbar:hover .fill{filter:none!important}
+html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!important}
 </style>
+<script>
+/* Deteksi device lemah sebelum dashboard digambar: RAM <=2GB,
+   CPU <=4 core, WebView/Chrome <100, atau pernah crash panel PJP.
+   Super-admin di browser desktop tidak kena; karyawan APK lemah kena. */
+(function(){
+  try{
+    var ua=navigator.userAgent||'';
+    var chrome=(ua.match(/Chrome\/(\d+)/)||[])[1];
+    var lite=(navigator.deviceMemory&&navigator.deviceMemory<=2)
+      ||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)
+      ||(chrome&&Number(chrome)<100)
+      ||!!localStorage.getItem('mars-pjp-open-guard');
+    if(lite){document.documentElement.className+=' lite';window.__MARS_LITE=true;}
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <div class="login-gate" id="loginGate">
@@ -921,6 +950,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
 (function(){
   var loaded=false;
   function loadMapScripts(){
+    if(window.__MARS_LITE)return; /* mode ringan: peta statis saja, script 1,7MB tidak dimuat */
     if(loaded)return; loaded=true;
     var tags=document.querySelectorAll('script[data-lazy-map-src]');
     var i=0;
@@ -2691,7 +2721,23 @@ setTimeout(function(){try{render()}catch(e){}},60);
     var wrap={};wrap[name]=out;marsUiSet(wrap);
   }
   function uiFresh(part){return part&&part.ts&&(Date.now()-part.ts)<12*60*60*1000}
-  function readDraft(rep,m){try{return JSON.parse(localStorage.getItem(draftKey(rep,m))||'{}')}catch(e){return {}}}
+  function readDraft(rep,m){
+    /* Draft korup/raksasa di HP karyawan dibuang aman, jangan sampai
+       membuat panel gagal dibuka (19 Des 2026). */
+    try{
+      var raw=localStorage.getItem(draftKey(rep,m))||'{}';
+      if(raw.length>65536){localStorage.removeItem(draftKey(rep,m));return {}}
+      var d=JSON.parse(raw);
+      if(!d||typeof d!=='object'||Array.isArray(d)){localStorage.removeItem(draftKey(rep,m));return {}}
+      var out={};
+      Object.keys(d).forEach(function(k){
+        var v=d[k],day=parseInt(k,10);
+        if(day>=1&&day<=31&&v&&typeof v==='object'&&typeof v.shift==='string'&&v.shift.length<=10)
+          out[day]={shift:v.shift,store:(typeof v.store==='string'&&v.store.length<=120)?v.store:''};
+      });
+      return out;
+    }catch(e){try{localStorage.removeItem(draftKey(rep,m))}catch(_){}return {}}
+  }
   function setStatus(msg){statusEl.textContent=msg}
   function isLocked(rep,m){
     if(lockData[m]&&lockData[m][rep]) return true;
@@ -2731,6 +2777,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     el.innerHTML=summaryHtml(data);
   }
 
+  var renderToken=0;
   function render(){
     if(!window.SESSION_USER){setStatus('Silakan login dulu memakai ID User masing-masing.');return}
     if(!monthEl.value){
@@ -2767,11 +2814,26 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
         +'<label>STORE</label><select data-day="'+d+'" data-kind="store"'+((WORK.indexOf(v.shift)>=0&&!locked)?'':' disabled')+'>'+storeOpts+'</select>'
         +'</div>';
     }
-    calEl.innerHTML=html;
-    updateInputSummary();
-    saveBtn.disabled=locked;
+    /* Render 31 kartu bertahap (10 per giliran) supaya HP memori kecil
+       tidak membeku/keluar sendiri saat panel dibuka. Save aktif hanya
+       sesudah semua tanggal tergambar. */
+    var token=++renderToken;
+    var cards=html.split('<div class="pjp-day">').slice(1).map(function(c){return '<div class="pjp-day">'+c});
+    calEl.innerHTML='';
+    saveBtn.disabled=true;
     saveBtn.textContent=locked?'Sudah Terkunci':'Save PJP';
     if(locked) setStatusHtml(lockedHtml(data));
+    var idx=0;
+    (function step(){
+      if(token!==renderToken)return;
+      var frag='';
+      for(var n=0;n<10&&idx<cards.length;n++,idx++)frag+=cards[idx];
+      calEl.insertAdjacentHTML('beforeend',frag);
+      if(idx<cards.length){setTimeout(step,0);return}
+      updateInputSummary();
+      saveBtn.disabled=locked;
+      clearOpenGuard();
+    })();
   }
 
   function collectDraft(){
@@ -2834,11 +2896,27 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   }
 
   function setDashHidden(open){try{document.body.classList.toggle('pjp-open',!!open)}catch(e){}}
+  /* Penjaga anti crash-loop: tanda dipasang sebelum panel dibuka dan
+     dihapus sesudah render selesai. Kalau aplikasi mati di tengah,
+     tanda tertinggal -> saat dibuka lagi panel TIDAK dibuka otomatis,
+     karyawan melihat dashboard + pesan, bukan keluar sendiri berulang. */
+  var OPEN_GUARD='mars-pjp-open-guard';
+  function setOpenGuard(){try{localStorage.setItem(OPEN_GUARD,String(Date.now()))}catch(e){}}
+  function clearOpenGuard(){try{localStorage.removeItem(OPEN_GUARD)}catch(e){}}
+  function openGuardFresh(){try{var t=Number(localStorage.getItem(OPEN_GUARD)||0);return t&&(Date.now()-t)<5*60*1000}catch(e){return false}}
+  function openSafe(){
+    try{open()}catch(e){
+      clearOpenGuard();setDashHidden(false);
+      try{modal.hidden=true;document.body.style.overflow=''}catch(_){}
+      alert('Panel Input PJP gagal dibuka di HP ini. Tutup aplikasi, hapus cache Dashboard Karyawan di Pengaturan HP, lalu buka lagi. Draft Anda tetap aman.');
+    }
+  }
   function open(){
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
     var st=uiPart('pjpInput');
     if(st.month&&/^\d{4}-\d{2}$/.test(st.month))monthEl.value=st.month;
     if(st.rep)repSel.value=st.rep;
+    setOpenGuard();
     modal.hidden=false;
     document.body.style.overflow='hidden';
     setDashHidden(true);
@@ -2861,7 +2939,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     pjpScrollTimer=setTimeout(function(){uiSavePart('pjpInput',{scroll:modal.scrollTop})},300);
   });
 
-  document.getElementById('btnInputPjp').addEventListener('click',open);
+  document.getElementById('btnInputPjp').addEventListener('click',openSafe);
   document.getElementById('pjpInputClose').addEventListener('click',close);
   modal.addEventListener('click',function(e){if(e.target===modal)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close()});
@@ -2986,6 +3064,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     uiSavePart('pjpReview',{open:!!open,month:reviewMonthEl?reviewMonthEl.value:'',
       selected:reviewSelected===null?null:Object.keys(reviewSelected).filter(function(n){return reviewSelected[n]})});
   }
+  function openReviewSafe(){
+    try{openReview()}catch(e){
+      clearOpenGuard();setDashHidden(false);
+      try{if(reviewModal)reviewModal.hidden=true;document.body.style.overflow=''}catch(_){}
+      alert('Panel Review PJP gagal dibuka di HP ini. Tutup aplikasi, hapus cache Dashboard Karyawan di Pengaturan HP, lalu buka lagi.');
+    }
+  }
   function openReview(){
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
     var st=uiPart('pjpReview');
@@ -2994,15 +3079,17 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       reviewSelected={};
       st.selected.forEach(function(n){reviewSelected[n]=true});
     }
+    setOpenGuard();
     reviewModal.hidden=false;
     document.body.style.overflow='hidden';
     setDashHidden(true);
     saveReviewState(true);
     loadReview();
+    setTimeout(clearOpenGuard,2500);
   }
   function closeReview(){saveReviewState(false);reviewModal.hidden=true;document.body.style.overflow='';setDashHidden(false)}
   var btnReview=document.getElementById('btnReviewPjp');
-  if(btnReview)btnReview.addEventListener('click',openReview);
+  if(btnReview)btnReview.addEventListener('click',openReviewSafe);
   var btnReviewClose=document.getElementById('pjpReviewClose');
   if(btnReviewClose)btnReviewClose.addEventListener('click',closeReview);
   if(reviewModal)reviewModal.addEventListener('click',function(e){if(e.target===reviewModal)closeReview()});
@@ -3270,8 +3357,15 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!window.SESSION_USER){if(++pjpRestoreTries>40)pjpRestoreDone=true;return}
     pjpRestoreDone=true;
     var inp=uiPart('pjpInput'),rev=uiPart('pjpReview');
-    if(inp.open&&uiFresh(inp)){open();return}
-    if(rev.open&&uiFresh(rev)&&reviewModal)openReview();
+    if(openGuardFresh()&&(inp.open||rev.open)){
+      /* Aplikasi mati saat panel PJP terbuka: jangan buka otomatis lagi. */
+      clearOpenGuard();
+      uiSavePart('pjpInput',{open:false});uiSavePart('pjpReview',{open:false});
+      setTimeout(function(){alert('Panel PJP tadi tertutup sendiri karena memori HP penuh. Dashboard tetap aman — ketuk Input PJP lagi, atau hapus cache Dashboard Karyawan di Pengaturan HP bila terulang.')},600);
+      return;
+    }
+    if(inp.open&&uiFresh(inp)){openSafe();return}
+    if(rev.open&&uiFresh(rev)&&reviewModal)openReviewSafe();
   }
   restorePjpModal();
   var pjpRestoreTimer=setInterval(function(){
