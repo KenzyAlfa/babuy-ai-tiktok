@@ -901,7 +901,7 @@ html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!import
     <p class="note" id="fdNote" style="margin:10px 0 0"></p>
   </section>
 
-  <section class="card map-card">
+  <section class="card map-card" id="mapCard" hidden>
     <h2>Peta Lokasi Store <span>— pin &amp; daftar store mengikuti filter aktif</span></h2>
     <div class="map-tools">
       <span class="map-focus-label" id="mapFocusLabel"></span>
@@ -950,6 +950,10 @@ html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!import
 (function(){
   var loaded=false;
   function loadMapScripts(){
+    /* Perintah Rizki 19 Des 2026: maps di aplikasi karyawan dihilangkan biar enteng.
+       Script peta 1,7 MB HANYA dimuat untuk super-admin (peta store + GPS/Linimasa);
+       karyawan/publik tidak memuatnya sama sekali. */
+    if(!(window.SESSION_USER&&SESSION_USER.role==="admin"))return;
     if(window.__MARS_LITE)return; /* mode ringan: peta statis saja, script 1,7MB tidak dimuat */
     if(loaded)return; loaded=true;
     var tags=document.querySelectorAll('script[data-lazy-map-src]');
@@ -975,6 +979,9 @@ html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!import
       setTimeout(loadMapScripts,4000);
     }
   }
+  window.__loadMapScripts=loadMapScripts;
+  var gb=document.getElementById('btnGps');
+  if(gb)gb.addEventListener('click',loadMapScripts); /* GPS super-admin butuh library yang sama */
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',arm);else arm();
 })();
 </script>
@@ -1276,6 +1283,8 @@ function applyScope(){
   if(btn) btn.disabled=!!LOCK_SPG;
   var note=document.getElementById("spgLockNote");
   if(note) note.hidden=!LOCK_SPG;
+  var mc=document.getElementById("mapCard");
+  if(mc) mc.hidden=!(eff&&eff.role==="admin");
   var imp=document.getElementById("impBanner");
   if(imp){
     var impersonating=!!(SESSION_USER&&VIEW_USER&&VIEW_USER.id!==SESSION_USER.id);
@@ -1947,6 +1956,8 @@ function resetMapView(){
    penjualan tersaring (mis. filter Representative Name → hanya store yang dilayani SPG terpilih),
    dengan total pcs & daftar SPG dihitung ulang dari baris yang sama. */
 function renderMap(rows){
+  var eff=(typeof VIEW_USER!=="undefined"&&VIEW_USER)||SESSION_USER;
+  if(!(eff&&eff.role==="admin"))return; /* karyawan: tanpa peta, Pencapaian berakhir di Free Display */
   var agg={};
   rows.forEach(function(r){var a=agg[r[3]]; if(!a){a=agg[r[3]]={pcs:0,spg:{}}} a.pcs+=r[5]; a.spg[r[1]]=1});
   var names=Object.keys(agg).sort(function(a,b){return agg[b].pcs-agg[a].pcs});
