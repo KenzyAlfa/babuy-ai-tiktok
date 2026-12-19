@@ -7,6 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
+<meta name="mars-build" content="20261219-1250-pjp-risa"/>
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -193,7 +194,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .imp-banner[hidden]{display:none}
 .imp-banner .btn{min-height:34px;padding:6px 14px;font-size:13.5px}
 .modal-gate{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2100;background:rgba(34,37,29,.5);display:flex;align-items:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
-.modal-gate[hidden]{display:none}
+.modal-gate[hidden]{display:none!important}
+#updateGateBanner[hidden],#chatToast[hidden],.login-gate[hidden]{display:none!important}
+#marsVersionBanner{position:fixed;left:12px;right:12px;bottom:86px;z-index:1600;background:#123524;color:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:14px;line-height:1.4}
+#marsVersionBanner button{margin-left:8px;border:0;border-radius:999px;padding:8px 12px;font-weight:800;background:#fff;color:#123524}
 /* Anti-hang HP karyawan (19 Des 2026): saat panel Input/Review PJP terbuka, dashboard berat (chart 3D, backdrop-blur) di belakangnya tidak ikut digambar ulang. */
 /* Anti-crash HP karyawan (19 Des 2026): dashboard berat (chart 3D, peta,
    backdrop-blur) TIDAK digambar sama sekali saat panel PJP terbuka.
@@ -621,6 +625,49 @@ html.lite .hbar.olive .fill{background:#7f9a55}
       ||!!localStorage.getItem('mars-pjp-open-guard');
     if(lite){document.documentElement.className+=' lite';window.__MARS_LITE=true;}
   }catch(e){}
+  /* Fallback klik Input/Review PJP (19 Des 2026, laporan Risa):
+     tombol sudah terlihat sebelum modul PJP selesai dimuat di HP
+     lambat; ketukan awal jangan hilang diam-diam. Tangkap klik,
+     beri umpan balik, lalu buka panel begitu modul siap. */
+  document.addEventListener('click',function(e){
+    var t=e.target;
+    while(t&&t.id!=='btnInputPjp'&&t.id!=='btnReviewPjp')t=t.parentElement;
+    if(!t||window.__MARS_PJP_READY)return;
+    e.preventDefault();e.stopPropagation();
+    var label=t.textContent;t.textContent='Memuat…';t.disabled=true;
+    var tries=0;
+    var timer=setInterval(function(){
+      tries++;
+      var fn=(t.id==='btnInputPjp')?window.__marsOpenPjp:window.__marsOpenReviewPjp;
+      if(window.__MARS_PJP_READY&&typeof fn==='function'){
+        clearInterval(timer);t.textContent=label;t.disabled=false;fn();return;
+      }
+      if(tries>80){
+        clearInterval(timer);t.textContent=label;t.disabled=false;
+        alert('Aplikasi belum selesai dimuat. Tutup lalu buka lagi aplikasinya, kemudian ketuk Input PJP.');
+      }
+    },250);
+  },true);
+  /* Penanda versi: HP yang masih memegang halaman lama dari cache
+     diberi tahu ada versi baru, tanpa menutupi tombol utama. */
+  window.__MARS_BUILD='20261219-1250-pjp-risa';
+  function marsCheckVersion(){
+    try{
+      fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
+        if(!v||!v.build||v.build===window.__MARS_BUILD)return;
+        if(document.getElementById('marsVersionBanner'))return;
+        var b=document.createElement('div');b.id='marsVersionBanner';b.setAttribute('role','alert');
+        b.innerHTML='Versi baru Aplikasi Mars tersedia. Tutup-buka aplikasi, atau muat versi baru sekarang.<button type="button" id="marsVersionReload">Muat versi baru</button>';
+        document.body.appendChild(b);
+        document.getElementById('marsVersionReload').addEventListener('click',function(){
+          location.replace(location.pathname+'?v='+encodeURIComponent(v.build));
+        });
+      }).catch(function(){});
+    }catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(marsCheckVersion,1500)});
+  else setTimeout(marsCheckVersion,1500);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(marsCheckVersion,500)});
 })();
 </script>
 </head>
@@ -3149,6 +3196,16 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!window.SESSION_USER){alert('Silakan login dulu memakai ID User masing-masing.');return}
     var st=uiPart('pjpInput');
     if(st.month&&/^\d{4}-\d{2}$/.test(st.month))monthEl.value=st.month;
+    /* Karyawan yang bulan tersimpannya bulan lalu yang sudah terkunci
+       (mis. Desember) jangan mendarat di panel terkunci yang semua
+       isiannya disabled dan terasa tidak bisa diklik (Risa, 19 Des
+       2026). Input PJP karyawan selalu mulai dari bulan depan,
+       bulan input berikutnya, kecuali bulan tersimpan lebih depan. */
+    if(!isAdmin()){
+      var nowD=new Date(),nxD=new Date(nowD.getFullYear(),nowD.getMonth()+1,1);
+      var nextM=nxD.getFullYear()+'-'+String(nxD.getMonth()+1).padStart(2,'0');
+      if(!monthEl.value||monthEl.value<nextM)monthEl.value=nextM;
+    }
     if(st.rep)repSel.value=st.rep;
     setOpenGuard();
     modal.hidden=false;
@@ -3173,6 +3230,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   });
 
   document.getElementById('btnInputPjp').addEventListener('click',openSafe);
+  window.__marsOpenPjp=openSafe;
   document.getElementById('pjpInputClose').addEventListener('click',close);
   modal.addEventListener('click',function(e){if(e.target===modal)close()});
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!modal.hidden)close()});
@@ -3328,6 +3386,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   function closeReview(){saveReviewState(false);reviewModal.hidden=true;document.body.style.overflow='';setDashHidden(false)}
   var btnReview=document.getElementById('btnReviewPjp');
   if(btnReview)btnReview.addEventListener('click',openReviewSafe);
+  window.__marsOpenReviewPjp=openReviewSafe;
+  window.__MARS_PJP_READY=true;
   var btnReviewClose=document.getElementById('pjpReviewClose');
   if(btnReviewClose)btnReviewClose.addEventListener('click',closeReview);
   if(reviewModal)reviewModal.addEventListener('click',function(e){if(e.target===reviewModal)closeReview()});
@@ -4326,7 +4386,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
      Karyawan bukan APK v1.0.8+: layar penuh hanya banner update + tombol unduh;
      semua menu/filter/chat/input tertutup. Super admin bebas.
      Sinyal versi: window.AndroidApp.getVersion() / UA ...DashboardKaryawan/1.0.8 -->
-<div id="updateGateBanner" hidden role="alertdialog" aria-modal="true" aria-label="Update Dashboard Karyawan ke versi terbaru" style="position:fixed;inset:0;z-index:2147483647;background:#f6f1e7;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;text-align:center">
+<div id="updateGateBanner" hidden role="alertdialog" aria-modal="true" aria-label="Update Dashboard Karyawan ke versi terbaru" style="position:fixed;inset:0;z-index:2147483647;background:#f6f1e7;display:none;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;text-align:center">
   <div style="max-width:420px;width:100%;padding:28px 22px;background:#fff3e0;border:1px solid #e0b26a;border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.18)">
     <div style="font-size:44px;line-height:1" aria-hidden="true">🔒</div>
     <b style="display:block;font-size:20px;margin-top:12px">Update Dashboard Karyawan ke versi terbaru</b>
