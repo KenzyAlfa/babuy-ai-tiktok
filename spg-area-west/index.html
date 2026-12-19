@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261219-1325-dropdown-pjp"/>
+<meta name="mars-build" content="20261219-1350-warna-chart"/>
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -657,7 +657,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261219-1325-dropdown-pjp';
+  window.__MARS_BUILD='20261219-1350-warna-chart';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2590,8 +2590,8 @@ function fdCalc(){
   }
   return {useP:useP,useK:useK,monthIds:monthIds,P:useP?brand("P"):null,K:useK?brand("K"):null};
 }
-function fdBar(p,has){var bc=!has?"":p>=80?"":"under";return '<div class="achbar"><i class="'+bc+'" style="width:'+(has?Math.min(100,p):0)+'%"></i></div>'}
-function fdTableRows(b){
+function fdBar(p,has,color){var bc=!has?"":p>=80?"":"under";var bg=(has&&p>=80&&color)?';background:linear-gradient(180deg,rgba(255,255,255,.40),rgba(255,255,255,0) 45%,rgba(0,0,0,.18)),'+color:'';return '<div class="achbar"><i class="'+bc+'" style="width:'+(has?Math.min(100,p):0)+'%'+bg+'"></i></div>'}
+function fdTableRows(b,color){
   if(!b||!b.rows.length) return "";
   var html='<tr><th>'+repNoun()+'</th><th>Store</th><th class="num">Target</th><th class="num">Aktual</th><th class="num">Ach.</th><th style="min-width:90px"></th></tr>';
   b.spgOrder.forEach(function(spg){
@@ -2600,13 +2600,13 @@ function fdTableRows(b){
       var p=r.t?r.a/r.t*100:0;
       html+='<tr class="'+(i===0?"grp-first":"grp-next")+'">'
         +(i===0?'<td class="spgname" rowspan="'+(rows.length+1)+'">'+esc(spg)+'</td>':"")
-        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b'+(r.t&&p<80?' style="color:var(--red)"':'')+'>'+(r.t?pct(p):"—")+'</b></td><td>'+fdBar(p,r.t>0)+'</td></tr>';
+        +'<td>'+esc(r.store)+'</td><td class="num">'+fmt(r.t)+'</td><td class="num">'+fmt(r.a)+'</td><td class="num"><b'+(r.t&&p<80?' style="color:var(--red)"':'')+'>'+(r.t?pct(p):"—")+'</b></td><td>'+fdBar(p,r.t>0,color)+'</td></tr>';
     });
     var s=b.spgAgg[spg], sp=s.t?s.a/s.t*100:0;
-    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b'+(s.t&&sp<80?' style="color:var(--red)"':'')+'>'+(s.t?pct(sp):"—")+'</b></td><td>'+fdBar(sp,s.t>0)+'</td></tr>';
+    html+='<tr class="fd-sub"><td>Total '+esc(spg)+'</td><td class="num">'+fmt(s.t)+'</td><td class="num">'+fmt(s.a)+'</td><td class="num"><b'+(s.t&&sp<80?' style="color:var(--red)"':'')+'>'+(s.t?pct(sp):"—")+'</b></td><td>'+fdBar(sp,s.t>0,color)+'</td></tr>';
   });
   var tp=b.tot.t?b.tot.a/b.tot.t*100:0;
-  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b'+(b.tot.t&&tp<80?' style="color:var(--red)"':'')+'>'+(b.tot.t?pct(tp):"—")+'</b></td><td>'+fdBar(tp,b.tot.t>0)+'</td></tr>';
+  html+='<tr class="fd-total"><td colspan="2">TOTAL</td><td class="num">'+fmt(b.tot.t)+'</td><td class="num">'+fmt(b.tot.a)+'</td><td class="num"><b'+(b.tot.t&&tp<80?' style="color:var(--red)"':'')+'>'+(b.tot.t?pct(tp):"—")+'</b></td><td>'+fdBar(tp,b.tot.t>0,color)+'</td></tr>';
   return html;
 }
 function renderFd(f){
@@ -2618,15 +2618,15 @@ function renderFd(f){
     sum.innerHTML='<p class="note">Tidak ada data free display untuk pilihan filter saat ini.</p>';
     tP.innerHTML=""; tK.innerHTML=""; note.textContent=baseNote; return;
   }
-  function sumLine(name,b){
+  function sumLine(name,b,color){
     if(!b) return "";
     var p=b.tot.t?b.tot.a/b.tot.t*100:0;
-    return '<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>'+name+':</strong> '+fmt(b.tot.a)+' dari target '+fmt(b.tot.t)+' display</span><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></div>'+fdBar(p)+'</div>';
+    return '<div><div style="display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px"><span><strong>'+name+':</strong> '+fmt(b.tot.a)+' dari target '+fmt(b.tot.t)+' display</span><b'+(p<80?' style="color:var(--red)"':'')+'>'+pct(p)+'</b></div>'+fdBar(p,b.tot.t>0,color)+'</div>';
   }
   var mLbl=c.monthIds.length===1?monthName(c.monthIds[0]):c.monthIds.map(function(id){return monthName(id)}).join(" + ");
-  sum.innerHTML='<p class="note" style="margin:0 0 8px">Periode data free display: <strong>'+esc(mLbl)+'</strong> — mengikuti filter Bulan, '+repNoun()+', Store &amp; Grup Produk di atas.</p><div class="fd-sum">'+sumLine("Free Display Pringles",c.P)+sumLine("Free Display Kellogg",c.K)+'</div>';
-  tP.innerHTML=!c.P?'<tr><td class="note" colspan="6">Grup Pringles tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.P)||'<tr><td class="note" colspan="6">Tidak ada data free display Pringles untuk filter ini.</td></tr>');
-  tK.innerHTML=!c.K?'<tr><td class="note" colspan="6">Grup Kellogg tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.K)||'<tr><td class="note" colspan="6">Tidak ada data free display Kellogg untuk filter ini.</td></tr>');
+  sum.innerHTML='<p class="note" style="margin:0 0 8px">Periode data free display: <strong>'+esc(mLbl)+'</strong> — mengikuti filter Bulan, '+repNoun()+', Store &amp; Grup Produk di atas.</p><div class="fd-sum">'+sumLine("Free Display Pringles",c.P,"#d92323")+sumLine("Free Display Kellogg",c.K,"#0b2a6b")+'</div>';
+  tP.innerHTML=!c.P?'<tr><td class="note" colspan="6">Grup Pringles tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.P,"#d92323")||'<tr><td class="note" colspan="6">Tidak ada data free display Pringles untuk filter ini.</td></tr>');
+  tK.innerHTML=!c.K?'<tr><td class="note" colspan="6">Grup Kellogg tidak dipilih di filter Product Group.</td></tr>':(fdTableRows(c.K,"#0b2a6b")||'<tr><td class="note" colspan="6">Tidak ada data free display Kellogg untuk filter ini.</td></tr>');
   note.textContent=baseNote;
 }
 function buildMonthOptions(){
