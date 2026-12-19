@@ -689,6 +689,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
       <button type="button" class="btn secondary" id="btnSettings">Pengaturan</button>
       <button type="button" class="btn secondary" id="btnGps" hidden>GPS</button>
       <button type="button" class="btn secondary" id="btnAdmin" hidden>Panel Admin</button>
+      <button type="button" class="btn secondary" id="btnDownloadHtml" hidden title="Unduh Dashboard HTML" aria-label="Unduh Dashboard HTML"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:15px;height:15px;vertical-align:-2px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg> <span>Unduh</span></button>
       <button type="button" class="btn" id="btnLogout">Keluar</button>
     </div>
   </div>
@@ -1221,6 +1222,8 @@ function unlockDashboard(){
   document.getElementById("loginAsText").textContent="Login sebagai: "+u.name+" ("+roleLabel(u)+")";
   paintAvatar(document.getElementById("avatarBox"),u);
   var btnAdmin=document.getElementById("btnAdmin"); if(btnAdmin) btnAdmin.hidden=u.role!=="admin";
+  var btnDl=document.getElementById("btnDownloadHtml"); if(btnDl) btnDl.hidden=u.role!=="admin";
+  if(window.__maybeAutoDownloadHtml) window.__maybeAutoDownloadHtml();
   document.getElementById("settingsUserLine").textContent="Masuk sebagai "+u.name+" ("+roleLabel(u)+")";
   paintAvatar(document.getElementById("photoPreview"),u);
   applyScope();
@@ -1437,6 +1440,58 @@ function initAuth(){
     buildAdminList();
     var m=document.getElementById("adminModal"); if(m){m.hidden=false;setModalScrollLock();}
   });
+  /* Unduh Dashboard HTML (super-admin saja, Rizki 19 Des 2026 07:27 WIB):
+     file Aplikasi-Mars-Dashboard.html masuk folder Internal/Download HP,
+     bisa dibuka dari browser. Isinya salinan bersih halaman live —
+     tanpa sesi login/PIN (login ulang seperti biasa saat dibuka).
+     Di browser: blob download. Di APK WebView tidak ada penangan
+     unduhan blob, jadi dibuka ke browser eksternal (?unduh=1) dan
+     unduhan jalan otomatis setelah super-admin login di browser. */
+  var DL_HTML_URL="https://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/index.html";
+  function dlInNativeApp(){ return !!window.AndroidApp||/DashboardKaryawan\//.test(navigator.userAgent); }
+  function downloadDashboardHtml(){
+    if(!window.SESSION_USER||SESSION_USER.role!=="admin")return;
+    if(dlInNativeApp()){
+      location.href="intent://kenzyalfa.github.io/babuy-ai-tiktok/spg-area-west/?unduh=1#Intent;scheme=https;action=android.intent.action.VIEW;end";
+      return;
+    }
+    var btn=document.getElementById("btnDownloadHtml");
+    var label=btn?btn.querySelector("span"):null;
+    if(label)label.textContent="Mengunduh…";
+    function done(){ if(label)label.textContent="Unduh"; }
+    fetch(DL_HTML_URL,{cache:"no-store"}).then(function(r){
+      if(!r.ok)throw new Error("HTTP "+r.status);
+      return r.blob();
+    }).then(function(blob){
+      var a=document.createElement("a");
+      a.href=URL.createObjectURL(new Blob([blob],{type:"text/html"}));
+      a.download="Aplikasi-Mars-Dashboard.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+      done();
+    }).catch(function(){
+      var a=document.createElement("a");
+      a.href=DL_HTML_URL; a.download="Aplikasi-Mars-Dashboard.html";
+      document.body.appendChild(a); a.click(); a.remove();
+      done();
+    });
+  }
+  var dlBtn=document.getElementById("btnDownloadHtml");
+  if(dlBtn) dlBtn.addEventListener("click",downloadDashboardHtml);
+  try{
+    if(/[?&]unduh=1(?:&|$)/.test(location.search)){
+      sessionStorage.setItem("mars_auto_unduh","1");
+      history.replaceState(null,"",location.pathname);
+    }
+  }catch(e){}
+  window.__maybeAutoDownloadHtml=function(){
+    try{
+      if(sessionStorage.getItem("mars_auto_unduh")==="1"&&window.SESSION_USER&&SESSION_USER.role==="admin"&&!dlInNativeApp()){
+        sessionStorage.removeItem("mars_auto_unduh");
+        setTimeout(downloadDashboardHtml,600);
+      }
+    }catch(e){}
+  };
   /* Panel Admin — Daftarkan SPG baru: akun dibuat di server lewat
      admin_create_user (role selalu "spg") dan langsung bisa dipakai
      login dari perangkat mana pun. Nama harus sama persis dengan nama
