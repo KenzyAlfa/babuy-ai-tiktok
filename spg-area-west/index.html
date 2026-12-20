@@ -682,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261220-fix-crash-a55';
+  window.__MARS_BUILD='20261220-device-login';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -1452,6 +1452,42 @@ function applyScope(){
     if(impersonating) document.getElementById("impName").textContent=String(VIEW_USER.name||"").replace(/Yuliyanti/g,"Yulianti").replace(/YULIYANTI/g,"YULIANTI");
   }
 }
+
+/* Device login (Rizki 20 Des 2026): laporkan model/platform device
+   ke server tiap login/sesi dibuka; hanya super-admin yang membaca. */
+var __deviceReported=false;
+function reportDevice(){
+  if(__deviceReported||!SESSION_USER||typeof sbRpc!=="function")return;
+  __deviceReported=true;
+  var ua=navigator.userAgent||"";
+  function send(label,platform){
+    var appV="";
+    try{ if(window.AndroidApp&&window.AndroidApp.getVersion)appV=String(window.AndroidApp.getVersion()); }catch(e){}
+    if(!appV){ var m=ua.match(/DashboardKaryawan\/([0-9.]+)/); if(m)appV=m[1]; }
+    sbRpc("device_report",{p_id:SESSION_USER.id,p_pin_hash:SESSION_USER.hash,
+      p_device_label:label||"Device tidak dikenal",p_user_agent:ua,
+      p_platform:platform||"",p_app_version:appV}).catch(function(){});
+  }
+  function fallback(){
+    var label="",platform="";
+    var m=ua.match(/Android\s*([0-9.]*);\s*([^;)]+)/);
+    if(m){ platform="Android "+m[1]; label=m[2].trim(); }
+    else if(/iPhone/.test(ua)){ label="iPhone"; platform="iOS"; }
+    else if(/iPad/.test(ua)){ label="iPad"; platform="iPadOS"; }
+    else if(/Windows/.test(ua)){ label="Windows PC"; platform="Windows"; }
+    else if(/Macintosh/.test(ua)){ label="Mac"; platform="macOS"; }
+    if(label==="K"||label==="")label=platform?("Android ("+platform+")"):"Device tidak dikenal";
+    send(label,platform);
+  }
+  try{
+    if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
+      navigator.userAgentData.getHighEntropyValues(["model","platform","platformVersion"]).then(function(v){
+        if(v&&v.model)send(v.model,(v.platform||"")+(v.platformVersion?" "+v.platformVersion:""));
+        else fallback();
+      }).catch(fallback);
+    }else fallback();
+  }catch(e){ fallback(); }
+}
 function unlockDashboard(){
   window.__dashUnlocked=true;
   var gate=document.getElementById("loginGate"); if(gate) gate.hidden=true;
@@ -1466,6 +1502,7 @@ function unlockDashboard(){
   paintAvatar(document.getElementById("photoPreview"),u);
   applyScope();
   if(typeof render==="function") render();
+  reportDevice();
 }
 function doLogout(){
   try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
@@ -1509,7 +1546,12 @@ function buildAdminList(){
   var box=document.getElementById("adminUserList");
   if(!box||!SESSION_USER) return;
   box.innerHTML='<p class="note">Memuat daftar pengguna dari server…</p>';
-  sbRpc("admin_list_users",{p_admin_id:SESSION_USER.id,p_admin_hash:SESSION_USER.hash}).then(function(res){
+  Promise.all([
+    sbRpc("admin_list_users",{p_admin_id:SESSION_USER.id,p_admin_hash:SESSION_USER.hash}),
+    sbRpc("admin_device_list",{p_admin_id:SESSION_USER.id,p_admin_hash:SESSION_USER.hash}).catch(function(){return[]})
+  ]).then(function(all){
+    var res=all[0], devRows=Array.isArray(all[1])?all[1]:[];
+    var devById={}; devRows.forEach(function(d){devById[d.id]=d});
     var users=Array.isArray(res)?res:[];
     ADMIN_USERS=users;
     if(!users.length){ box.innerHTML='<p class="note">Belum ada pengguna terdaftar di server.</p>'; return; }
@@ -1521,6 +1563,7 @@ function buildAdminList(){
         +(isSelf?"":'<button type="button" class="btn secondary" data-impersonate="'+esc(u.id)+'">Lihat dashboard</button>')
         +'<button type="button" class="btn secondary" data-reset="'+i+'">Reset PIN</button>'
         +'</span></div>'
+        +'<div class="login-note" style="margin:4px 0 8px">Device: '+esc(devById[u.id]&&devById[u.id].device_label?devById[u.id].device_label+(devById[u.id].platform?' • '+devById[u.id].platform:'')+(devById[u.id].app_version?' • APK v'+devById[u.id].app_version:''):'belum tercatat (login sekali lagi)')+'</div>'
         +'<div class="reset-box" id="resetBox'+i+'" hidden>'
         +'<form data-reset-form="'+esc(u.id)+'">'
         +'<label class="field">PIN baru untuk '+esc(u.name)+'<input type="password" inputmode="numeric" name="np1" autocomplete="new-password" required></label>'
