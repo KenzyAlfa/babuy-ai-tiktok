@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261220-label-tl"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261220-fix-ririn-pjp"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -682,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261220-label-tl';
+  window.__MARS_BUILD='20261220-fix-ririn-pjp';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -3033,7 +3033,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
   }
   function sendItem(it){
     var u=user();if(!u||typeof sbRpc!=='function')return Promise.reject({offline:true});
-    if(it.type==='pjp')return sbRpc('pjp_save',{p_id:u.id,p_pin_hash:u.hash,p_rep:it.rep,p_month:it.month,p_entries:it.entries});
+    if(it.type==='pjp')return sbRpc('pjp_save',{p_id:u.id,p_pin_hash:u.hash,p_rep:(it.rep==='RIRIN YULIANTI'?'RIRIN YULIYANTI':it.rep),p_month:it.month,p_entries:it.entries});
     if(it.type==='chat')return sbRpc('chat_send',{p_id:u.id,p_pin_hash:u.hash,p_room:it.room,p_body:it.body});
     return Promise.resolve(null);
   }
@@ -3220,7 +3220,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
 (function(){
   var SHIFTS=['Pagi','Middle','Siang','OFF','CUTI','EO','SO','SKD'];
   var WORK=['Pagi','Middle','Siang'];
-  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
+  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIYANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
   var holidays={'2026-01-01':'Libur Nasional — Tahun Baru 2026 Masehi','2026-01-16':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W.','2026-02-16':'Cuti Bersama — Tahun Baru Imlek 2577 Kongzili','2026-02-17':'Libur Nasional — Tahun Baru Imlek 2577 Kongzili','2026-03-18':'Cuti Bersama — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-19':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-20':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-21':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-22':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-23':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-24':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-04-03':'Libur Nasional — Wafat Yesus Kristus','2026-04-05':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2026-05-01':'Libur Nasional — Hari Buruh Internasional','2026-05-14':'Libur Nasional — Kenaikan Yesus Kristus','2026-05-15':'Cuti Bersama — Kenaikan Yesus Kristus','2026-05-27':'Libur Nasional — Idul Adha 1447 Hijriah','2026-05-28':'Cuti Bersama — Idul Adha 1447 Hijriah','2026-05-31':'Libur Nasional — Hari Raya Waisak 2570 BE','2026-06-01':'Libur Nasional — Hari Lahir Pancasila','2026-06-16':'Libur Nasional — 1 Muharam Tahun Baru Islam 1448 Hijriah','2026-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2026-08-25':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2026-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2026-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-01-01':'Libur Nasional — Tahun Baru 2027 Masehi','2027-01-05':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah','2027-02-05':'Cuti Bersama — Tahun Baru Imlek 2578 Kongzili','2027-02-06':'Libur Nasional — Tahun Baru Imlek 2578 Kongzili','2027-03-08':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1949)','2027-03-09':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-10':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-11':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-12':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-15':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-25':'Cuti Bersama — Wafat Yesus Kristus','2027-03-26':'Libur Nasional — Wafat Yesus Kristus','2027-03-28':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2027-05-01':'Libur Nasional — Hari Buruh Internasional','2027-05-06':'Libur Nasional — Kenaikan Yesus Kristus','2027-05-17':'Libur Nasional — Idul Adha 1448 Hijriah','2027-05-18':'Cuti Bersama — Idul Adha 1448 Hijriah','2027-05-19':'Cuti Bersama — Hari Raya Waisak 2571 BE','2027-05-20':'Libur Nasional — Hari Raya Waisak 2571 BE','2027-06-01':'Libur Nasional — Hari Lahir Pancasila','2027-06-06':'Libur Nasional — 1 Muharam Tahun Baru Islam 1449 Hijriah','2027-08-15':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2027-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2027-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2027-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-12-26':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah'};
   var serverData={};var serverLoaded={};var lockData={};var lockLoaded={};var pjpLoading=false;var reviewLoading=false;
   var modal=document.getElementById('pjpInputModal');
@@ -3284,6 +3284,10 @@ setTimeout(function(){try{render()}catch(e){}},60);
        membuat panel gagal dibuka (19 Des 2026). */
     try{
       var raw=localStorage.getItem(draftKey(rep,m))||'{}';
+      if((!raw||raw==='{}')&&rep==='RIRIN YULIYANTI'){
+        var legacyKey=draftKey('RIRIN YULIANTI',m),legacyRaw=localStorage.getItem(legacyKey);
+        if(legacyRaw&&legacyRaw.length<=65536){localStorage.setItem(draftKey(rep,m),legacyRaw);localStorage.removeItem(legacyKey);raw=legacyRaw}
+      }
       if(raw.length>65536){localStorage.removeItem(draftKey(rep,m));return {}}
       var d=JSON.parse(raw);
       if(!d||typeof d!=='object'||Array.isArray(d)){localStorage.removeItem(draftKey(rep,m));return {}}
@@ -3310,7 +3314,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
     }catch(e){}
     return false;
   }
-  function queuedPjp(rep,m){return !!(window.MarsOutbox&&MarsOutbox.has('pjp:'+rep+':'+m))}
+  function queuedPjp(rep,m){return !!(window.MarsOutbox&&(MarsOutbox.has('pjp:'+rep+':'+m)||(rep==='RIRIN YULIYANTI'&&MarsOutbox.has('pjp:RIRIN YULIANTI:'+m))))}
   function setStatus(msg){if(statusEl.textContent!==msg)statusEl.textContent=msg}
   function isLocked(rep,m){
     if(lockData[m]&&lockData[m][rep]) return true;
@@ -3490,7 +3494,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var cov={};
       rows.forEach(function(r){if(!cov[r.representative_name])cov[r.representative_name]=[];cov[r.representative_name].push(r.store_name)});
       if(isAdmin()) coverage=cov;
-      else {var mine=ownRep();var key=Object.keys(cov).filter(function(k){return norm(k)===norm(mine)})[0];if(key)coverage[key]=cov[key]}
+      else {var mine=ownRep();var key=Object.keys(cov).filter(function(k){return norm(k)===norm(mine)})[0];if(key){coverage[key]=cov[key];Object.keys(coverage).forEach(function(k){if(k!==key&&norm(k)===norm(key))delete coverage[k]})}}
       return true;
     }).catch(function(){return false});
   }
