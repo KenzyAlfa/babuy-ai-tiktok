@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261220-jendela-input-pjp-10-20"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261221-audit-malam"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -682,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261220-device-login';
+  window.__MARS_BUILD='20261221-audit-malam';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2905,8 +2905,13 @@ function refreshSpgRoster(){
   var wasAll=prev.length>0&&prev.every(function(v){return prevSel[v]});
   m.values=vals;m.sel={};
   vals.forEach(function(v){
+    /* Audit 21 Des 2026: muat pertama (belum ada pilihan/roster
+       sebelumnya) semua Representative tercentang seperti Produk/
+       Toko, supaya dashboard super-admin tidak tampil KPI 0.
+       Pilihan kosong yang disengaja pengguna tetap dihormati
+       karena prev tidak kosong / restored terisi. */
     m.sel[v]=m.restored?(m.restored==="ALL"?true:m.restored.indexOf(v)>=0)
-      :(wasAll?true:(Object.prototype.hasOwnProperty.call(prevSel,v)?!!prevSel[v]:false));
+      :((wasAll||!prev.length)?true:(Object.prototype.hasOwnProperty.call(prevSel,v)?!!prevSel[v]:false));
   });
   renderMsList("spg");
 }
@@ -3276,7 +3281,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
 (function(){
   var SHIFTS=['Pagi','Middle','Siang','OFF','CUTI','EO','SO','SKD'];
   var WORK=['Pagi','Middle','Siang'];
-  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","LOTTE GROSIR CIPUTAT","HARI HARI BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIYANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","THE FOODHALL PLAZA SENAYAN","SUPER INDO MAMPANG"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["TIP TOP DEPOK","LOTTE MART GANDARIA CITY","TIP TOP CIPUTAT"]};
+  var coverage={"JENI DIRA YANA":["BRASTAGI SUPERMARKET CEMARA","BRASTAGI SUPERMARKET GATSU","BRASTAGI SUPERMARKET TIARA"],"DIAN AGUSTIN":["AEON BSD CITY","HARI HARI BINTARO","LOTTE GROSIR CIPUTAT","LOTTE MART BINTARO"],"NANDINA OKTAVIANI":["THE FOODHALL LIPPO MALL PURI","FARMERS MARKET GREEN SEDAYU MALL","HARI HARI CILEDUG"],"RIRIN YULIYANTI":["HARI HARI FATMAWATI","LOTTE MART KUNINGAN CITY","HYPERMART LIPPO MALL KEMANG"],"RISNA YANTI":["YOGYA SUNDA","YOGYA MEKARWANGI","YOGYA SUMBERSARI JUNCTION"],"YULIANA RAHMAN":["RANCH MARKET PLAZA SENAYAN","SUPER INDO MAMPANG","THE FOODHALL PLAZA SENAYAN","THE FOODHALL SENAYAN CITY"],"DWI RINI":["LOTTE GROSIR MERUYA","SUPER INDO CILEDUG","THE FOODHALL BINTARO XCHANGE"],"ELITA TRIANA SARI":["GRANDLUCKY - RADIO DALAM","PRIMO SUPERMARKET CILANDAK TOWN SQUARE","RANCH MARKET PIM 5"],"RISA AMELIA":["LOTTE MART GANDARIA CITY","SUPER INDO PURI DEPOK MAS","TIP TOP CIPUTAT","TIP TOP DEPOK"]};
   var holidays={'2026-01-01':'Libur Nasional — Tahun Baru 2026 Masehi','2026-01-16':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W.','2026-02-16':'Cuti Bersama — Tahun Baru Imlek 2577 Kongzili','2026-02-17':'Libur Nasional — Tahun Baru Imlek 2577 Kongzili','2026-03-18':'Cuti Bersama — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-19':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1948)','2026-03-20':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-21':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-22':'Libur Nasional — Idul Fitri 1447 Hijriah','2026-03-23':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-03-24':'Cuti Bersama — Idul Fitri 1447 Hijriah','2026-04-03':'Libur Nasional — Wafat Yesus Kristus','2026-04-05':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2026-05-01':'Libur Nasional — Hari Buruh Internasional','2026-05-14':'Libur Nasional — Kenaikan Yesus Kristus','2026-05-15':'Cuti Bersama — Kenaikan Yesus Kristus','2026-05-27':'Libur Nasional — Idul Adha 1447 Hijriah','2026-05-28':'Cuti Bersama — Idul Adha 1447 Hijriah','2026-05-31':'Libur Nasional — Hari Raya Waisak 2570 BE','2026-06-01':'Libur Nasional — Hari Lahir Pancasila','2026-06-16':'Libur Nasional — 1 Muharam Tahun Baru Islam 1448 Hijriah','2026-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2026-08-25':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2026-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2026-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-01-01':'Libur Nasional — Tahun Baru 2027 Masehi','2027-01-05':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1448 Hijriah','2027-02-05':'Cuti Bersama — Tahun Baru Imlek 2578 Kongzili','2027-02-06':'Libur Nasional — Tahun Baru Imlek 2578 Kongzili','2027-03-08':'Libur Nasional — Hari Suci Nyepi (Tahun Baru Saka 1949)','2027-03-09':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-10':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-11':'Libur Nasional — Idul Fitri 1448 Hijriah','2027-03-12':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-15':'Cuti Bersama — Idul Fitri 1448 Hijriah','2027-03-25':'Cuti Bersama — Wafat Yesus Kristus','2027-03-26':'Libur Nasional — Wafat Yesus Kristus','2027-03-28':'Libur Nasional — Kebangkitan Yesus Kristus (Paskah)','2027-05-01':'Libur Nasional — Hari Buruh Internasional','2027-05-06':'Libur Nasional — Kenaikan Yesus Kristus','2027-05-17':'Libur Nasional — Idul Adha 1448 Hijriah','2027-05-18':'Cuti Bersama — Idul Adha 1448 Hijriah','2027-05-19':'Cuti Bersama — Hari Raya Waisak 2571 BE','2027-05-20':'Libur Nasional — Hari Raya Waisak 2571 BE','2027-06-01':'Libur Nasional — Hari Lahir Pancasila','2027-06-06':'Libur Nasional — 1 Muharam Tahun Baru Islam 1449 Hijriah','2027-08-15':'Libur Nasional — Maulid Nabi Muhammad S.A.W.','2027-08-17':'Libur Nasional — Proklamasi Kemerdekaan','2027-12-24':'Cuti Bersama — Kelahiran Yesus Kristus','2027-12-25':'Libur Nasional — Kelahiran Yesus Kristus','2027-12-26':'Libur Nasional — Isra Mikraj Nabi Muhammad S.A.W. 1449 Hijriah'};
   var serverData={};var serverLoaded={};var lockData={};var lockLoaded={};var pjpLoading=false;var reviewLoading=false;
   var modal=document.getElementById('pjpInputModal');
