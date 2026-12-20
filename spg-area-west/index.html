@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261220-fix-ririn-pjp"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261220-jendela-input-pjp-10-20"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -682,7 +682,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261220-fix-ririn-pjp';
+  window.__MARS_BUILD='20261220-jendela-input-pjp-10-20';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -3050,6 +3050,14 @@ setTimeout(function(){try{render()}catch(e){}},60);
           emit('mars-outbox-sent',it);
         },function(e){
           var msg=String((e&&e.serverMessage)||'');
+          if(it.type==='pjp'&&/sudah ditutup|belum dibuka/i.test(msg)){
+            /* Jendela input sudah lewat: antrean ini tidak akan
+               pernah diterima server untuk bulan itu. Buang dari
+               antrean, draft tetap di perangkat. */
+            outboxSave(outboxList().filter(function(x){return x.key!==it.key}));
+            show('Save PJP tidak terkirim: jendela input sudah ditutup. Draft tetap di perangkat ini.');
+            return;
+          }
           if(it.type==='pjp'&&/terkunci/i.test(msg)){
             /* Sudah tersimpan di server (kirim sebelumnya sampai):
                buang dari antrean, jangan dobel. */
@@ -3323,6 +3331,29 @@ setTimeout(function(){try{render()}catch(e){}},60);
     return !!(serverLoaded[m]&&serverData[m]&&serverData[m][rep]&&Object.keys(serverData[m][rep]).length);
   }
   function pjpMonthLabel(m){var p=String(m||'').split('-');var names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];return (names[parseInt(p[1],10)-1]||p[1]||'')+' '+(p[0]||'')}
+  /* Jendela input PJP (Rizki 20 Des 2026 15:29 WIB): input PJP
+     bulan depan dibuka tanggal 10 dan ditutup tanggal 20 jam
+     23.59 WIB setiap bulan. Di luar jendela itu form terkunci;
+     dibuka lagi tanggal 10 bulan berikutnya. Server pjp_save
+     menegakkan aturan yang sama (Asia/Jakarta). */
+  function jakartaKey(){
+    try{
+      var parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Jakarta',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+      var v={};parts.forEach(function(x){v[x.type]=x.value});
+      return v.year+v.month+v.day+v.hour+v.minute+v.second;
+    }catch(e){var d=new Date();function z(n){return String(n).padStart(2,'0')}return ''+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+z(d.getHours())+z(d.getMinutes())+z(d.getSeconds())}
+  }
+  function prevMonthKey(m){var p=String(m||'').split('-'),y=Number(p[0]),mo=Number(p[1])-1;if(mo<1){mo=12;y--}return y+'-'+String(mo).padStart(2,'0')}
+  function pjpWindow(m){
+    var pm=prevMonthKey(m),pp=pm.split('-');
+    var openKey=pp[0]+pp[1]+'10000000',closeKey=pp[0]+pp[1]+'20235959',now=jakartaKey();
+    return {open:now>=openKey&&now<=closeKey,before:now<openKey,prev:pm};
+  }
+  function pjpWindowMsg(m){
+    var w=pjpWindow(m);if(w.open)return '';
+    if(w.before)return 'Input PJP '+pjpMonthLabel(m)+' belum dibuka. Dibuka tanggal 10 '+pjpMonthLabel(w.prev)+' dan ditutup tanggal 20 '+pjpMonthLabel(w.prev)+' jam 23.59 WIB.';
+    return 'Input PJP '+pjpMonthLabel(m)+' sudah ditutup tanggal 20 '+pjpMonthLabel(w.prev)+' jam 23.59 WIB. Input PJP berikutnya dibuka tanggal 10 '+pjpMonthLabel(m)+'.';
+  }
 function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b class="pjp-red">EO '+c.EO+' kali</b> • <b class="pjp-red">OFF '+c.OFF+' kali</b> • <b>Hari Kerja '+c.kerja+' kali</b> • <b class="pjp-red">Cuti '+c.CUTI+' kali</b>'+(c.SKD?' • <b>SKD '+c.SKD+' kali</b>':'')}
   var lastStatusHtml='';
   function setStatusHtml(html){if(lastStatusHtml!==html){lastStatusHtml=html;statusEl.innerHTML=html}}
@@ -3420,7 +3451,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(coverSig!==lastCoverSig){lastCoverSig=coverSig;coverEl.innerHTML=(stores.length?stores.map(function(x){return '<span class="pjp-chip">'+escHtml(x)+'</span>'}).join(''):'<span class="pjp-chip">Coveran store belum ada — hubungi Rizki.</span>')+'<p class="note" style="width:100%;margin:6px 0 0">Pilih SHIFT Pagi/Middle/Siang dulu, baru STORE bisa dipilih. OFF/CUTI/EO/SO/SKD tidak perlu store.</p>'}
     var parts=m.split('-'),y=Number(parts[0]),mo=Number(parts[1]);
     var days=new Date(y,mo,0).getDate();
-    var locked=isLocked(rep,m);var loading=pjpLoading&&!serverLoaded[m];
+    var submitted=isLocked(rep,m);var winMsg=submitted?'':pjpWindowMsg(m);var locked=submitted||!!winMsg;var loading=pjpLoading&&!serverLoaded[m];
     pjpRenderLocked=locked;pjpRenderLoading=loading;
     var data=pjpData(rep,m);
     lastRenderSig=pjpSig(rep,m);lastRenderLocked=locked;
@@ -3445,9 +3476,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
        isi diganti. Save aktif hanya sesudah semua tanggal tergambar. */
     var token=++renderToken;
     saveBtn.disabled=true;
-    var saveLabel=locked?'Sudah Terkunci':(loading?'Memuat…':'Save PJP');
+    var saveLabel=submitted?'Sudah Terkunci':(winMsg?'Input Ditutup':(loading?'Memuat…':'Save PJP'));
     if(saveBtn.textContent!==saveLabel)saveBtn.textContent=saveLabel;
-    if(locked) setStatusHtml(lockedHtml(data));
+    if(submitted) setStatusHtml(lockedHtml(data));else if(winMsg)setStatus(winMsg);
     function finishRender(){
       updateInputSummary();
       updateSaveState();
@@ -3546,7 +3577,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     }
     if(isAdmin()&&!rep)setStatus('Pilih nama dulu untuk input PJP.');
     else if(queuedPjp(rep,m))setStatus('Save PJP menunggu jaringan — akan terkirim otomatis saat jaringan stabil. Draft aman di perangkat ini.');
-    else if(!locked)setStatus(ok?'Isi PJP, jika sudah sesuai lalu Save PJP':'Jaringan bermasalah — data terakhir tampil. Isi PJP tetap bisa, Save masuk antrean dan terkirim otomatis.');
+    else if(!locked){var wm=pjpWindowMsg(m);setStatus(wm||(ok?'Isi PJP, jika sudah sesuai lalu Save PJP':'Jaringan bermasalah — data terakhir tampil. Isi PJP tetap bisa, Save masuk antrean dan terkirim otomatis.'))}
   }
 
   function setDashHidden(open){
@@ -4045,6 +4076,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var rep=currentRep(),m=monthEl.value;
     if(!rep){setStatus('Pilih nama dulu untuk input PJP.');return}
     if(isLocked(rep,m)){render();return}
+    var winMsg=pjpWindowMsg(m);if(winMsg){setStatus(winMsg);render();return}
     var data=collectDraft();
     var parts=m.split('-'),days=new Date(Number(parts[0]),Number(parts[1]),0).getDate(),entries=[];
     for(var d=1;d<=days;d++){var v=data[d];if(v)entries.push({day:d,shift:v.shift,store:v.store||''})}
