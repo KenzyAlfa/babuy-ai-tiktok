@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261221-free-display-desember"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261221-jaringan-kurang-bagus-merah"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -108,6 +108,7 @@ body.css-fs .wrap{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:9
 .data-actions .btn svg{width:14px;height:14px;flex:none}
 .data-actions .btn[disabled]{opacity:.55;cursor:wait}
 .data-status{margin:0;font-size:12.5px;color:var(--muted);font-weight:600;text-align:right;min-height:16px}
+.data-status.net-bad{color:#d92323;font-weight:800}
 @media (max-width:680px){.top-right{align-items:flex-start}.brand-strip{justify-content:flex-start;gap:6px 14px}.brand-strip img{height:28px}.brand-strip img.logo-pringles{height:42px}.brand-strip img.logo-kelloggs{height:27px}.data-actions{justify-content:flex-start}.data-status{text-align:left}}
 code{background:#f1efe3;padding:2px 6px;border-radius:6px;font-size:13px}
 .tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
@@ -3068,16 +3069,16 @@ setTimeout(function(){try{render()}catch(e){}},60);
     pill.style.cssText='position:fixed;left:10px;bottom:10px;z-index:9998;pointer-events:none;background:#3b3a2e;color:#fff;font:600 12px/1.35 system-ui,sans-serif;padding:7px 11px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:78vw;display:none';
     document.body.appendChild(pill);return pill;
   }
-  function show(msg,sticky){
+  function show(msg,sticky,bad){
     var p=ensurePill();if(!p)return;
-    p.textContent=msg;p.style.display='block';
+    p.textContent=msg;p.style.display='block';p.style.background=bad?'#b91c1c':'#3b3a2e';
     if(hideTimer)clearTimeout(hideTimer);
     if(!sticky)hideTimer=setTimeout(function(){p.style.display='none'},4000);
   }
   function paint(){
     var n=outboxList().length;
-    if(navigator.onLine===false)show('Offline — data terakhir tampil'+(n?(', '+n+' kiriman menunggu jaringan'):''),true);
-    else if(n)show('Menunggu jaringan — '+n+' kiriman akan terkirim otomatis',true);
+    if(navigator.onLine===false)show('Jaringan kurang bagus — data terakhir tampil'+(n?(', '+n+' kiriman menunggu jaringan'):''),true,true);
+    else if(n)show('Jaringan kurang bagus — '+n+' kiriman akan terkirim otomatis',true,true);
     else if(pill)pill.style.display='none';
   }
   function emit(name,detail){
@@ -3175,7 +3176,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
   var statusEl=document.getElementById("dataStatus");
   var btnR=document.getElementById("btnRefresh");
   var btnC=document.getElementById("btnClear");
-  function setStatus(msg){if(statusEl)statusEl.textContent=msg}
+  function setStatus(msg,bad){if(statusEl){statusEl.textContent=msg;statusEl.classList.toggle('net-bad',!!bad)}}
   var lastLoadedAt=null,statusOk=false,statusLoading=false,statusTimer=null;
   function relLabel(){
     if(!lastLoadedAt)return "";
@@ -3201,10 +3202,14 @@ setTimeout(function(){try{render()}catch(e){}},60);
     return part(a)+" – "+part(b);
   }
   function fetchJson(url){
-    return fetch(url+"?t="+Date.now(),{cache:"no-store"}).then(function(r){
+    var ctrl=(window.AbortController?new AbortController():null);
+    var timer=ctrl?setTimeout(function(){try{ctrl.abort()}catch(e){}},12000):null;
+    var opts={cache:"no-store"};if(ctrl)opts.signal=ctrl.signal;
+    return fetch(url+"?t="+Date.now(),opts).then(function(r){
+      if(timer)clearTimeout(timer);
       if(!r.ok)throw new Error("HTTP "+r.status);
       return r.json();
-    });
+    },function(e){if(timer)clearTimeout(timer);throw e});
   }
   function applyData(d){
     DATA=d.DATA; ACH_BY_MONTH=d.ACH_BY_MONTH; PROD_DATA=d.PROD_DATA; FD_DATA=d.FD_DATA;
@@ -3226,7 +3231,11 @@ setTimeout(function(){try{render()}catch(e){}},60);
     statusLoading=true;
     /* Data bawaan/cache sudah tampil: jangan timpa status dengan
        teks loading (Rizki 19 Des 2026 17:10). */
-    if(!lastLoadedAt&&!cacheApplied)setStatus("Memuat data terbaru…");
+    if(navigator.onLine===false)setStatus("Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.",true);
+    else if(!lastLoadedAt&&!cacheApplied)setStatus("Memuat data terbaru…");
+    var slowTimer=setTimeout(function(){
+      if(statusLoading)setStatus("Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.",true);
+    },5000);
     return fetchJson(BASE+"meta.json").then(function(meta){
       /* Satu file gagal (jaringan jelek) tidak menggagalkan semua:
          bulan lain tetap dimuat dan tersimpan ke cache. */
@@ -3249,13 +3258,15 @@ setTimeout(function(){try{render()}catch(e){}},60);
         return {DATA:rows,ACH_BY_MONTH:ach?ach.ACH_BY_MONTH:ACH_BY_MONTH,FD_DATA:ach?ach.FD_DATA:FD_DATA,PROD_DATA:res[res.length-1]||PROD_DATA,updated:meta.updated,_partial:partial};
       });
     }).then(function(d){
+      clearTimeout(slowTimer);
       if(!d.DATA||!d.DATA.length)throw new Error("data kosong");
       applyData(d);if(!d._partial)dashCacheSave(d);cacheApplied=false;
       lastLoadedAt=Date.now(); statusOk=true; statusLoading=false; renderStatus();
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
+      clearTimeout(slowTimer);
       statusOk=false; statusLoading=false;
-      setStatus(cacheApplied?"Jaringan bermasalah — data terakhir tampil, menunggu jaringan untuk sinkron otomatis.":(manual?"Gagal memuat data terbaru — data yang tampil tidak berubah. Coba lagi sebentar.":"Data bawaan halaman (s.d. 13 Des 2026) tampil — tarik ke bawah untuk mencoba lagi."));
+      setStatus(cacheApplied?"Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.":(manual?"Jaringan kurang bagus — gagal memuat data terbaru, data yang tampil tidak berubah. Coba lagi sebentar.":"Jaringan kurang bagus — data bawaan halaman tampil, sinkron otomatis saat jaringan stabil."),true);
       if(window.MarsNet)MarsNet.paint();
     }).then(function(){
       if(btnR)btnR.disabled=false;
@@ -3267,8 +3278,9 @@ setTimeout(function(){try{render()}catch(e){}},60);
        produk & store semua, Periode Semua Tanggal) — bukan kosong semua. */
     if(typeof resetFiltersToDefault==="function") resetFiltersToDefault();
   });
-  if(dashCacheLoad())setStatus("Data terakhir tampil — sinkron otomatis saat jaringan stabil.");
+  if(dashCacheLoad())setStatus(navigator.onLine===false?"Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.":"Data terakhir tampil — sinkron otomatis saat jaringan stabil.",navigator.onLine===false);
   if(window.MarsNet)MarsNet.onReconnect(function(){loadData(false)});
+  window.addEventListener('offline',function(){setStatus('Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.',true)});
   loadData(false);
 })();
 </script>
