@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261221-jaringan-kurang-bagus-merah"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261221-anti-freeze-jaringan-lemah"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -563,7 +563,7 @@ circle.seg-top.seg-on{stroke-width:80px!important;filter:drop-shadow(0 5px 5px r
 .kpi-spark polyline{filter:drop-shadow(0 2px 1.5px rgba(11,122,75,.45))}
 .kpi-spark .spark-pt{fill:#fff;stroke:#0b7a4b;stroke-width:1.6}
 .kpi-spark .spark-end{fill:#0b7a4b;stroke:#fff;stroke-width:1.6;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
-@media(max-width:680px){.hbar .track{height:13px}.kpi small{padding-right:40px;min-height:40px}}
+@media(max-width:680px){.hbar .track{height:13px}.kpi small{padding-right:40px;min-height:40px}.filters{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}body{-webkit-overflow-scrolling:touch;touch-action:pan-y}}
 /* Mode ringan otomatis (19 Des 2026) untuk WebView lama/RAM kecil:
    chart 2D datar, tanpa blur/bayangan/animasi/filter berat. */
 html.lite *{transition:none!important;animation:none!important}
@@ -641,7 +641,8 @@ html.lite .hbar.olive .fill{background:#7f9a55}
        terverifikasi v1.0.8+ ringan, Android RAM<=4GB ringan —
        deteksi lama (RAM<=2/core<=4/Chrome<100) lolos di HP lemah
        octa-core RAM 3-4GB sehingga panel tetap berat. */
-    var lite=(navigator.deviceMemory&&navigator.deviceMemory<=2)
+    var lite=/Android/i.test(ua)
+      ||(navigator.deviceMemory&&navigator.deviceMemory<=2)
       ||(/Android/i.test(ua)&&navigator.deviceMemory&&navigator.deviceMemory<=4)
       ||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)
       ||(chrome&&Number(chrome)<110)
@@ -1282,7 +1283,26 @@ function sbTryKinds(kinds,name,args,timeoutMs){
    bergantian, dan bila semuanya gagal di level jaringan, seluruh
    percobaan diulang sekali lagi setelah jeda singkat dengan koneksi
    baru sebelum menyerah. */
+var SB_BG={chat_alerts:1,chat_unread:1,chat_heartbeat:1,chat_presence_list:1,chat_contacts:1,chat_list:1,chat_reads_list:1,device_report:1};
+var SB_INFLIGHT={};
 function sbRpc(name,args){
+  /* Anti-freeze jaringan lemah (21 Des 2026): panggilan latar
+     (chat/alert/heartbeat) tidak boleh menumpuk. Dulu tiap polling
+     mencoba 4 jalur x 30 detik + ronde ulang, sementara polling
+     berikutnya jalan terus — WebView lemah terasa freeze, tidak
+     bisa digeser/pilih menu. Sekarang: satu panggilan sejenis
+     dalam satu waktu, timeout 8 detik, maksimal 2 jalur, tanpa
+     ronde ulang, dan langsung menyerah saat offline. Login dan
+     penulisan data (Save PJP/chat kirim) tetap jalur penuh. */
+  if(SB_BG[name]){
+    if(navigator.onLine===false)return Promise.reject(sbOfflineErr());
+    var key=name+'|'+JSON.stringify(args||{});
+    if(SB_INFLIGHT[key])return SB_INFLIGHT[key];
+    var kindsBg=SB_PREFER==='get'?['get','post']:['post','get'];
+    var promBg=sbTryKinds(kindsBg,name,args,8000).then(function(res){delete SB_INFLIGHT[key];return res},function(e){delete SB_INFLIGHT[key];throw e});
+    SB_INFLIGHT[key]=promBg;
+    return promBg;
+  }
   /* Login HANYA lewat POST: login_user menulis login_attempts
      (lockout), jadi function-nya volatile — lewat GET PostgREST
      menjalankannya read-only dan menjawab 405 "cannot execute INSERT
@@ -5914,13 +5934,13 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
      toast/badge/presence tidak mengecat ulang layar di belakang
      panel; alert yang masuk tetap ditandai belum terbaca dan
      di-toast sesudah panel ditutup. Heartbeat tetap jalan. */
-  setInterval(function(){if(!window.__MARS_PJP_OPEN)loadAlerts()},10000);
+  setInterval(function(){if(!document.hidden&&navigator.onLine!==false&&!window.__MARS_PJP_OPEN)loadAlerts()},20000);
   setTimeout(loadAlerts,3500);
-  setInterval(function(){if(!modal.hidden&&me()&&!window.__MARS_PJP_OPEN)loadMsgs(false)},5000);
-  setInterval(function(){if(!window.__MARS_PJP_OPEN)loadUnread()},30000);
+  setInterval(function(){if(!document.hidden&&navigator.onLine!==false&&!modal.hidden&&me()&&!window.__MARS_PJP_OPEN)loadMsgs(false)},8000);
+  setInterval(function(){if(!document.hidden&&navigator.onLine!==false&&!window.__MARS_PJP_OPEN)loadUnread()},30000);
   setInterval(heartbeat,30000);
   setTimeout(heartbeat,3000);
-  setInterval(function(){if(!modal.hidden&&!window.__MARS_PJP_OPEN)loadPresence()},15000);
+  setInterval(function(){if(!document.hidden&&navigator.onLine!==false&&!modal.hidden&&!window.__MARS_PJP_OPEN)loadPresence()},30000);
   document.addEventListener('visibilitychange',function(){
     if(document.hidden){saveDraft();saveRoomState(!modal.hidden)}
     else{
