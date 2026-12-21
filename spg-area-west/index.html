@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261221-fix-banner-versi"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261221-audit-bugfix"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -684,7 +684,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261221-fix-banner-versi';
+  window.__MARS_BUILD='20261221-audit-bugfix';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -1283,7 +1283,7 @@ function sbTryKinds(kinds,name,args,timeoutMs){
    bergantian, dan bila semuanya gagal di level jaringan, seluruh
    percobaan diulang sekali lagi setelah jeda singkat dengan koneksi
    baru sebelum menyerah. */
-var SB_BG={chat_alerts:1,chat_unread:1,chat_heartbeat:1,chat_presence_list:1,chat_contacts:1,chat_list:1,chat_reads_list:1,device_report:1};
+var SB_BG={chat_alerts:1,chat_unread:1,chat_heartbeat:1,chat_presence_list:1,chat_contacts:1,chat_list:1,chat_reads_list:1,device_report:1,pjp_coverage_list:1,pjp_list:1,pjp_lock_status:1};
 var SB_INFLIGHT={};
 function sbRpc(name,args){
   /* Anti-freeze jaringan lemah (21 Des 2026): panggilan latar
@@ -2579,10 +2579,15 @@ function render(){
     }
     return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-end" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+"</div>";
   }
+  var covStoreSet={}; selMonths.forEach(function(id){(ACH_STORE[id]||[]).forEach(function(a){if(f.spgs&&f.spgs.indexOf(a[0])<0)return;if(f.stores&&f.stores.indexOf(a[1])<0)return;covStoreSet[a[1]]=1})});
+  var notStarted=false;
+  if(f.week&&selMonths.length){var _lm=selMonths[selMonths.length-1];var _ws=_lm+"-"+String((parseInt(f.week,10)-1)*7+1).padStart(2,"0");var _today=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);if(_ws>_today)notStarted=true}
+  if(f.dateFrom&&f.dateFrom>new Date(Date.now()+7*3600e3).toISOString().slice(0,10))notStarted=true;
+  if(notStarted){cmpMetrics=null;momEm="Belum mulai"}
   var achScope=(achC?achC.order.length:0)+" "+repNoun()+" dipilih \u2022 "+selMonths.map(monthName).join(", ")+(f.stores?" \u2022 "+f.stores.length+" toko dipilih":" \u2022 Semua toko")+(f.week?" \u2022 Minggu "+f.week:"");
   var kpis=[
-    ["Total "+repNoun(), Object.keys(spgSet).length],
-    ["Store Coverage", Object.keys(storeSet).length],
+    ["Total "+repNoun(), (achC&&achC.order.length)?achC.order.length:Object.keys(spgSet).length, "", "pada filter aktif"],
+    ["Store Coverage", Object.keys(storeSet).length||Object.keys(covStoreSet).length, "", Object.keys(storeSet).length?"store bertransaksi":"store coverage filter"],
     ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
     ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
     ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", kpiTrend(seriesFor("best"),false,pairFor("best"))],
@@ -3158,8 +3163,12 @@ setTimeout(function(){try{render()}catch(e){}},60);
     if(retryTimer)return;
     retryTimer=setTimeout(function(){
       retryTimer=null;
-      if(navigator.onLine===false||outboxList().length){
+      if(navigator.onLine!==false&&outboxList().length){
         reconnect();
+        backoff=Math.min(backoff*2,60000);scheduleRetry();
+      }else if(navigator.onLine===false||outboxList().length){
+        /* Offline: jangan panggil refresher berulang (anti-freeze
+           jalur PJP, audit 21 Des 2026); tunggu event online. */
         backoff=Math.min(backoff*2,60000);scheduleRetry();
       }
     },backoff);
@@ -3197,7 +3206,7 @@ setTimeout(function(){try{render()}catch(e){}},60);
   var btnR=document.getElementById("btnRefresh");
   var btnC=document.getElementById("btnClear");
   function setStatus(msg,bad){if(statusEl){statusEl.textContent=msg;statusEl.classList.toggle('net-bad',!!bad)}}
-  var lastLoadedAt=null,statusOk=false,statusLoading=false,statusTimer=null;
+  var lastLoadedAt=null,statusOk=false,statusLoading=false,statusTimer=null,loadRetryTimer=null,loadRetryDelay=15000;
   function relLabel(){
     if(!lastLoadedAt)return "";
     var mins=Math.floor((Date.now()-lastLoadedAt)/60000);
@@ -3247,6 +3256,8 @@ setTimeout(function(){try{render()}catch(e){}},60);
     return false;
   }
   function loadData(manual){
+    if(statusLoading)return Promise.resolve(false);
+    if(loadRetryTimer){clearTimeout(loadRetryTimer);loadRetryTimer=null}
     if(btnR)btnR.disabled=true;
     statusLoading=true;
     /* Data bawaan/cache sudah tampil: jangan timpa status dengan
@@ -3281,13 +3292,14 @@ setTimeout(function(){try{render()}catch(e){}},60);
       clearTimeout(slowTimer);
       if(!d.DATA||!d.DATA.length)throw new Error("data kosong");
       applyData(d);if(!d._partial)dashCacheSave(d);cacheApplied=false;
-      lastLoadedAt=Date.now(); statusOk=true; statusLoading=false; renderStatus();
+      lastLoadedAt=Date.now(); statusOk=true; statusLoading=false; loadRetryDelay=15000; renderStatus();
       if(!statusTimer)statusTimer=setInterval(renderStatus,30000);
     }).catch(function(){
       clearTimeout(slowTimer);
       statusOk=false; statusLoading=false;
-      setStatus(cacheApplied?"Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.":(manual?"Jaringan kurang bagus — gagal memuat data terbaru, data yang tampil tidak berubah. Coba lagi sebentar.":"Jaringan kurang bagus — data bawaan halaman tampil, sinkron otomatis saat jaringan stabil."),true);
+      setStatus((cacheApplied||lastLoadedAt)?"Jaringan kurang bagus — data terakhir tampil, sinkron otomatis saat jaringan stabil.":(manual?"Jaringan kurang bagus — gagal memuat data terbaru, data yang tampil tidak berubah. Coba lagi sebentar.":"Jaringan kurang bagus — data bawaan halaman tampil, sinkron otomatis saat jaringan stabil."),true);
       if(window.MarsNet)MarsNet.paint();
+      if(!loadRetryTimer){loadRetryTimer=setTimeout(function(){loadRetryTimer=null;if(navigator.onLine!==false)loadData(false)},loadRetryDelay);loadRetryDelay=Math.min(loadRetryDelay*2,120000)}
     }).then(function(){
       if(btnR)btnR.disabled=false;
     });
