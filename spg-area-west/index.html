@@ -7,7 +7,7 @@
 <link rel="icon" href="data:,"/>
 <title>Dashboard Karyawan</title>
 <meta name="application-name" content="Dashboard Karyawan"/>
-<meta name="mars-build" content="20261222-sellout-desember-20"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
+<meta name="mars-build" content="20261222-average-per-day"/><!-- ketahanan jaringan lemah: cache lokal + outbox + auto-reconnect -->
 <meta name="apple-mobile-web-app-title" content="Dashboard Karyawan"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
 <meta name="mobile-web-app-capable" content="yes"/>
@@ -684,7 +684,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261222-sellout-desember-20';
+  window.__MARS_BUILD='20261222-average-per-day';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2536,7 +2536,7 @@ function render(){
   rows.forEach(function(r){spgSet[r[1]]=1;storePcs[r[3]]=(storePcs[r[3]]||0)+r[5]});
   var storeSet={};Object.keys(storePcs).forEach(function(s){if(storePcs[s]>0)storeSet[s]=1});
   var dayAgg={}; rows.forEach(function(r){dayAgg[r[0]]=(dayAgg[r[0]]||0)+r[5]});
-  var activeDays=Object.keys(dayAgg).length;
+  var _dks=Object.keys(dayAgg).sort(), avgDays=_dks.length?Math.round((Date.parse(_dks[_dks.length-1])-Date.parse(_dks[0]))/864e5)+1:0, avgRange=_dks.length?fmtDate(_dks[0])+" – "+fmtDate(_dks[_dks.length-1]):"";
   var best=["",0]; Object.keys(dayAgg).forEach(function(d){if(dayAgg[d]>best[1])best=[d,dayAgg[d]]});
   var achC=achCalc();
   var achP=null, achK=null;
@@ -2588,14 +2588,14 @@ function render(){
   var kpis=[
     ["Total "+repNoun(), (achC&&achC.order.length)?achC.order.length:Object.keys(spgSet).length, "", "pada filter aktif"],
     ["Store Coverage", Object.keys(storeSet).length||Object.keys(covStoreSet).length, "", Object.keys(storeSet).length?"store bertransaksi":"store coverage filter"],
-    ["Total Sales (Pcs)", fmt(total), momCls, momEm, kpiTrend(seriesFor("sales"),false,pairFor("sales"))],
-    ["Average per Active Day", activeDays?fmt(total/activeDays):"0", "", "dari "+activeDays+" hari ada transaksi", kpiTrend(seriesFor("avg"),false,pairFor("avg"))],
-    ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", kpiTrend(seriesFor("best"),false,pairFor("best"))],
-    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achP?kpiTrend(seriesFor("achP"),true,pairFor("achP")):""],
-    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achK?kpiTrend(seriesFor("achK"),true,pairFor("achK")):""],
-    ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", total?kpiTrend(seriesFor("share"),true,pairFor("share")):""]
+    ["Total Sales (Pcs)", fmt(total), momCls, momEm, ""],
+    ["Average per Day", avgDays?fmt(total/avgDays):"0", "", avgRange+" ("+avgDays+" hari)", ""],
+    ["Best Sales Day", best[1]?fmt(best[1])+" pcs":"—", "", best[1]?("tanggal "+fmtDate(best[0])):"", ""],
+    ["Achievement Pringles", achP?pct(achP.p):"—", achP?(achP.p>=100?"pos":achP.p>=80?"":"neg"):"", achP?("Aktual: "+fmt(achP.actual)+" pcs<br>Target: "+fmt(achP.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achP?"":""],
+    ["Achievement Kellogg", achK?pct(achK.p):"—", achK?(achK.p>=100?"pos":achK.p>=80?"":"neg"):"", achK?("Aktual: "+fmt(achK.actual)+" pcs<br>Target: "+fmt(achK.target)+" pcs<br><span class=\"ach-scope\">"+esc(achScope)+"</span>"):"tidak dipilih / tidak ada target", achK?"":""],
+    ["Pangsa Pringles", total?pct(pringles/total*100):"—", "", "dari total pcs tersaring", total?"":""]
   ];
-  var KPI_ICON={"Total SPG":"👥","Total Sales Promotion Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Active Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
+  var KPI_ICON={"Total SPG":"👥","Total Sales Promotion Representative":"👥","Store Coverage":"🏪","Total Sales (Pcs)":"📈","Average per Day":"📅","Best Sales Day":"🏆","Achievement Pringles":"🎯","Achievement Kellogg":"🎯","Pangsa Pringles":"🥧"};
   document.getElementById("kpis").innerHTML=kpis.map(function(k){var bar=""; if(k[0].indexOf("Achievement")===0){var pc=parseFloat(String(k[1]).replace(",",".")); if(!isNaN(pc))bar='<span class="kpi-bar"><i style="width:'+Math.min(100,pc)+'%" class="'+(pc<80?"low":pc>=100?"full":"")+'"></i></span>';}
     return '<div class="kpi"><span class="kpi-ico">'+(KPI_ICON[k[0]]||"•")+'</span><small>'+k[0]+'</small><b class="'+(k[2]||"")+'">'+k[1]+'</b>'+bar+(k[3]?'<em>'+k[3]+'</em>':"")+(k[4]||"")+'</div>'}).join("");
 function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBound='1';var tip=document.querySelector('.chart-tip');if(!tip){tip=document.createElement('div');tip.className='chart-tip';document.body.appendChild(tip)}
