@@ -684,11 +684,12 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261224-sellout-23des';
+  window.__MARS_BUILD='20261225-banner-versi-fix';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
         if(!v||!v.build||v.build===window.__MARS_BUILD)return;
+        try{if(new URLSearchParams(location.search).get('v')===v.build)return;if(sessionStorage.getItem('mars-banner-'+v.build))return;sessionStorage.setItem('mars-banner-'+v.build,'1')}catch(e){}
         if(document.getElementById('marsVersionBanner'))return;
         var b=document.createElement('div');b.id='marsVersionBanner';b.setAttribute('role','alert');
         b.innerHTML='Versi baru Aplikasi Mars tersedia. Tutup-buka aplikasi, atau muat versi baru sekarang.<button type="button" id="marsVersionReload">Muat versi baru</button>';
