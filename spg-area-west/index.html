@@ -684,7 +684,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261225-banner-versi-fix';
+  window.__MARS_BUILD='20261226-nama-tanpa-login-sebagai';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -869,7 +869,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   <div class="userbar">
     <div class="user-id">
       <span class="avatar" id="avatarBox">?</span>
-      <span id="loginAsText">Login sebagai: —</span>
+      <span id="loginAsText">—</span>
     </div>
     <div class="user-actions">
       <button type="button" class="btn" id="btnInputPjp">Input PJP</button>
@@ -1515,7 +1515,7 @@ function unlockDashboard(){
   var gate=document.getElementById("loginGate"); if(gate) gate.hidden=true;
   var wrap=document.getElementById("dashWrap"); if(wrap) wrap.hidden=false;
   var u=SESSION_USER;
-  document.getElementById("loginAsText").textContent="Login sebagai: "+u.name+" ("+roleLabel(u)+")";
+  document.getElementById("loginAsText").textContent=u.name;
   paintAvatar(document.getElementById("avatarBox"),u);
   var btnAdmin=document.getElementById("btnAdmin"); if(btnAdmin) btnAdmin.hidden=u.role!=="admin";
   var btnDl=document.getElementById("btnDownloadHtml"); if(btnDl) btnDl.hidden=u.role!=="admin";
