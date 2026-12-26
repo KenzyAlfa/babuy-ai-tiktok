@@ -685,7 +685,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261226-fix-freeze-dwi-scroll';
+  window.__MARS_BUILD='20261226-coverage-store-account';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -1026,12 +1026,12 @@ html.lite .hbar.olive .fill{background:#7f9a55}
 
     <div class="stack">
 <section class="card">
-        <h2>Top 10 Store <span>(Pcs)</span></h2>
+        <h2 id="topStoreTitle">Top 10 Store <span>(Pcs)</span></h2>
         <div class="hbars" id="byStore"></div>
         <p class="note" id="byStoreNote" style="margin:10px 0 0"></p>
       </section>
 <section class="card">
-        <h2>Top 10 Account <span>(Pcs)</span></h2>
+        <h2 id="topAccountTitle">Top 10 Account <span>(Pcs)</span></h2>
         <div class="hbars" id="byChain"></div>
         <p class="note" id="byChainNote" style="margin:10px 0 0"></p>
       </section>
@@ -1349,6 +1349,11 @@ function applyRepLabels(){
   el=document.getElementById("salesByRepTitle"); if(el) el.innerHTML="Sales by "+noun+" <span>(Pcs)</span>";
   el=document.getElementById("fdHeadP"); if(el) el.innerHTML="Free Display Pringles <span>— per "+noun+" &amp; store</span>";
   el=document.getElementById("fdHeadK"); if(el) el.innerHTML="Free Display Kellogg <span>— per "+noun+" &amp; store</span>";
+  /* ID karyawan: judul Coverage Store/Account (Rizki 26 Des 2026);
+     super-admin tetap Top 10 Store/Account. */
+  var eff=VIEW_USER||SESSION_USER, emp=!!(eff&&eff.role==="spg");
+  el=document.getElementById("topStoreTitle"); if(el) el.innerHTML=(emp?"Coverage Store":"Top 10 Store")+" <span>(Pcs)</span>";
+  el=document.getElementById("topAccountTitle"); if(el) el.innerHTML=(emp?"Coverage Account":"Top 10 Account")+" <span>(Pcs)</span>";
 }
 function saveSession(){
   try{
