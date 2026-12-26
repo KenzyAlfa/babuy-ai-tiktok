@@ -581,6 +581,7 @@ html.lite .kpi-spark polyline,html.lite .kpi-spark .spark-end{filter:none!import
 body.pjp-open *{transition:none!important;animation:none!important}
 .modal-gate{-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 html.lite .pjp-savebar{position:static}
+html.lite .filters{position:static}
 /* Bug 5-9 (19 Des 2026): judul KPI tidak ketutup ikon, bar 1 orang tetap
    tampil, tabel ringkasan Review PJP muat tanpa scroll horizontal. */
 .kpi{min-width:0}
@@ -684,7 +685,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261226-nama-tanpa-login-sebagai';
+  window.__MARS_BUILD='20261226-fix-freeze-dwi-scroll';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -4152,7 +4153,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   },1000);
   setInterval(function(){
     var wrap=document.getElementById('dashWrap');
-    if(window.SESSION_USER&&wrap&&!wrap.hidden&&!window.__MARS_PJP_OPEN)loadLivePjp();
+    if(window.SESSION_USER&&isAdmin()&&wrap&&!wrap.hidden&&!window.__MARS_PJP_OPEN)loadLivePjp();
   },5*60*1000);
   var liveRepsEl=document.getElementById('livePjpReps');
   if(liveRepsEl)liveRepsEl.addEventListener('change',function(e){
@@ -6040,6 +6041,25 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   sync();
   setInterval(sync,2000);
 })();
+</script>
+<script>
+/* Watchdog kunci scroll (26 Des 2026, laporan Dwi Rini freeze tidak
+   bisa digeser): bila tidak ada modal/panel terbuka tetapi body/html
+   masih overflow hidden dari jalur modal mana pun, lepaskan supaya
+   dashboard selalu bisa di-scroll. Gerbang update APK tidak disentuh. */
+setInterval(function(){
+  try{
+    if(window.__UPDATE_GATE_LOCKED)return;
+    if(document.body.classList.contains('css-fs'))return;
+    var open=false;
+    document.querySelectorAll('.modal-gate,.login-gate,.photo-viewer,#chatCamView,#chatPhotoViewer,#chatReadInfo').forEach(function(el){
+      if(el&&!el.hidden&&el.style.display!=='none')open=true;
+    });
+    if(!open&&(document.body.style.overflow==='hidden'||document.documentElement.style.overflow==='hidden')){
+      document.body.style.overflow='';document.documentElement.style.overflow='';
+    }
+  }catch(e){}
+},2000);
 </script>
 </body>
 </html>
