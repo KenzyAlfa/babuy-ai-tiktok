@@ -685,7 +685,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261226-coverage-store-account';
+  window.__MARS_BUILD='20261227-anti-freeze-tap-scroll';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -6048,23 +6048,74 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
 })();
 </script>
 <script>
-/* Watchdog kunci scroll (26 Des 2026, laporan Dwi Rini freeze tidak
-   bisa digeser): bila tidak ada modal/panel terbuka tetapi body/html
-   masih overflow hidden dari jalur modal mana pun, lepaskan supaya
-   dashboard selalu bisa di-scroll. Gerbang update APK tidak disentuh. */
-setInterval(function(){
-  try{
-    if(window.__UPDATE_GATE_LOCKED)return;
-    if(document.body.classList.contains('css-fs'))return;
-    var open=false;
-    document.querySelectorAll('.modal-gate,.login-gate,.photo-viewer,#chatCamView,#chatPhotoViewer,#chatReadInfo').forEach(function(el){
-      if(el&&!el.hidden&&el.style.display!=='none')open=true;
-    });
-    if(!open&&(document.body.style.overflow==='hidden'||document.documentElement.style.overflow==='hidden')){
-      document.body.style.overflow='';document.documentElement.style.overflow='';
+/* Watchdog anti-freeze tap/scroll (27 Des 2026, laporan Rizki aplikasi
+   tidak bisa digeser/diklik): watchdog lama hanya melepas overflow bila
+   semua modal berstatus hidden. Ia tidak membersihkan body.pjp-open
+   (dashboard display:none) dan overlay penuh yang tidak terlihat
+   (opacity 0 / visibility hidden) tetapi masih menangkap sentuhan.
+   Watchdog ini memeriksa tampilan nyata (computed style + ukuran),
+   menyembunyikan sisa overlay tak terlihat, memulihkan dashboard, dan
+   melepas kunci scroll/tap bila tidak ada panel yang benar-benar tampil.
+   Gerbang update APK yang benar-benar terlihat tidak disentuh. */
+(function(){
+  var OVERLAYS='.modal-gate,.login-gate,.photo-viewer,#chatCamView,#chatPhotoViewer,#chatReadInfo';
+  function visible(el){
+    if(!el||el.hidden)return false;
+    var c=getComputedStyle(el),r=el.getBoundingClientRect();
+    return c.display!=='none'&&c.visibility!=='hidden'&&parseFloat(c.opacity||'1')>0.05&&r.width>0&&r.height>0;
+  }
+  function cleanInvisible(el){
+    if(!el||el.hidden)return;
+    var c=getComputedStyle(el),r=el.getBoundingClientRect();
+    var invisible=c.display==='none'||c.visibility==='hidden'||parseFloat(c.opacity||'1')<=0.05||r.width===0||r.height===0;
+    if(invisible){
+      el.hidden=true;
+      el.style.opacity='';el.style.visibility='';el.style.pointerEvents='none';
     }
-  }catch(e){}
-},2000);
+  }
+  function sweep(){
+    try{
+      var gate=document.getElementById('updateGateBanner');
+      if(window.__UPDATE_GATE_LOCKED&&visible(gate))return;
+      document.querySelectorAll(OVERLAYS).forEach(cleanInvisible);
+      /* Sisa elemen fixed layar-penuh dinamis (mis. dialog berbagi)
+         yang tak terlihat tidak boleh menelan tap/scroll. */
+      document.querySelectorAll('body > div').forEach(function(el){
+        if(el.id==='updateGateBanner'||el.id==='marsVersionBanner')return;
+        var c=getComputedStyle(el),r=el.getBoundingClientRect();
+        if(c.position==='fixed'&&r.width>=innerWidth*0.9&&r.height>=innerHeight*0.9&&!visible(el)){
+          el.style.display='none';el.style.pointerEvents='none';
+        }
+      });
+      var banner=document.getElementById('marsVersionBanner');
+      if(banner){banner.style.pointerEvents='none';var bb=banner.querySelector('button');if(bb)bb.style.pointerEvents='auto';}
+      document.querySelectorAll('.chart-tip').forEach(function(el){el.style.pointerEvents='none';if(parseFloat(getComputedStyle(el).opacity||'1')<=0.05)el.style.visibility='hidden';else el.style.visibility='';});
+      var toast=document.getElementById('chatToast');
+      if(toast&&!toast.hidden&&!visible(toast)){toast.hidden=true;toast.style.pointerEvents='none';}
+      var pjpVisible=visible(document.getElementById('pjpInputModal'))||visible(document.getElementById('pjpReviewModal'));
+      if(document.body.classList.contains('pjp-open')&&!pjpVisible){
+        document.body.classList.remove('pjp-open');window.__MARS_PJP_OPEN=false;
+      }
+      if(document.body.classList.contains('css-fs')){
+        var wrap=document.querySelector('.wrap');
+        if(!wrap||!visible(wrap))document.body.classList.remove('css-fs');
+        else return;
+      }
+      var open=false;
+      document.querySelectorAll(OVERLAYS).forEach(function(el){if(visible(el))open=true;});
+      if(!open){
+        document.body.style.overflow='';document.documentElement.style.overflow='';
+        document.body.style.touchAction='';document.documentElement.style.touchAction='';
+        document.body.style.pointerEvents='';document.documentElement.style.pointerEvents='';
+      }
+    }catch(e){}
+  }
+  window.__marsAntiFreezeSweep=sweep;
+  sweep();
+  setInterval(sweep,1000);
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(sweep,50);});
+  window.addEventListener('pageshow',function(){setTimeout(sweep,50);});
+})();
 </script>
 </body>
 </html>
