@@ -685,7 +685,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261227-anti-freeze-tap-scroll';
+  window.__MARS_BUILD='20261227-anti-freeze-permanen';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -6058,6 +6058,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
    melepas kunci scroll/tap bila tidak ada panel yang benar-benar tampil.
    Gerbang update APK yang benar-benar terlihat tidak disentuh. */
 (function(){
+  if(window.__marsAntiFreezeWatchdog)return;window.__marsAntiFreezeWatchdog=true;
   var OVERLAYS='.modal-gate,.login-gate,.photo-viewer,#chatCamView,#chatPhotoViewer,#chatReadInfo';
   function visible(el){
     if(!el||el.hidden)return false;
@@ -6091,7 +6092,27 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       if(banner){banner.style.pointerEvents='none';var bb=banner.querySelector('button');if(bb)bb.style.pointerEvents='auto';}
       document.querySelectorAll('.chart-tip').forEach(function(el){el.style.pointerEvents='none';if(parseFloat(getComputedStyle(el).opacity||'1')<=0.05)el.style.visibility='hidden';else el.style.visibility='';});
       var toast=document.getElementById('chatToast');
-      if(toast&&!toast.hidden&&!visible(toast)){toast.hidden=true;toast.style.pointerEvents='none';}
+      if(toast){toast.style.pointerEvents='none';if(!toast.hidden&&!visible(toast))toast.hidden=true;}
+      document.querySelectorAll('.ms-panel').forEach(function(el){if(!el.hidden&&!visible(el))el.hidden=true;});
+      /* Overlay terlihat tetapi kosong / tidak menerima tap adalah sisa
+         error render: jangan biarkan mengunci dashboard. Login gate dan
+         gerbang update APK yang sah tidak disentuh. */
+      document.querySelectorAll(OVERLAYS).forEach(function(el){
+        if(el.id==='loginGate'||!visible(el))return;
+        var c=getComputedStyle(el);
+        var interactive=el.querySelector('button,input,select,textarea,a,[tabindex]');
+        var hasText=(el.textContent||'').trim().length>0;
+        if(!interactive&&!hasText){
+          el.hidden=true;el.style.pointerEvents='';
+        }else if(c.pointerEvents==='none'){
+          el.style.pointerEvents='';
+        }
+      });
+      /* Login gate sisa saat dashboard/sesi sudah tampil. */
+      var loginGate=document.getElementById('loginGate'),dash=document.getElementById('dashWrap');
+      if(loginGate&&dash&&visible(loginGate)&&visible(dash)&&window.SESSION_USER){
+        loginGate.hidden=true;loginGate.style.pointerEvents='none';
+      }
       var pjpVisible=visible(document.getElementById('pjpInputModal'))||visible(document.getElementById('pjpReviewModal'));
       if(document.body.classList.contains('pjp-open')&&!pjpVisible){
         document.body.classList.remove('pjp-open');window.__MARS_PJP_OPEN=false;
@@ -6104,13 +6125,38 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       var open=false;
       document.querySelectorAll(OVERLAYS).forEach(function(el){if(visible(el))open=true;});
       if(!open){
-        document.body.style.overflow='';document.documentElement.style.overflow='';
-        document.body.style.touchAction='';document.documentElement.style.touchAction='';
-        document.body.style.pointerEvents='';document.documentElement.style.pointerEvents='';
+        if(dash&&dash.hidden&&window.SESSION_USER)dash.hidden=false;
+        ['overflow','touchAction','pointerEvents','position','top','left','right','bottom','width','height'].forEach(function(k){
+          document.body.style[k]='';document.documentElement.style[k]='';
+        });
+        document.body.classList.remove('modal-open','chat-open','scroll-lock','no-scroll');
+        document.documentElement.classList.remove('modal-open','chat-open','scroll-lock','no-scroll');
       }
     }catch(e){}
   }
   window.__marsAntiFreezeSweep=sweep;
+  /* Cleanup terpusat: tutup semua panel non-login, pulihkan dashboard
+     dan scroll. Dipakai Escape + pemulihan error, bukan untuk menutup
+     pekerjaan pengguna saat sweep rutin. */
+  window.__marsCleanupUi=function(){
+    try{
+      if(window.__UPDATE_GATE_LOCKED&&visible(document.getElementById('updateGateBanner')))return false;
+      document.querySelectorAll(OVERLAYS).forEach(function(el){
+        if(el.id!=='loginGate'){el.hidden=true;el.style.pointerEvents='';}
+      });
+      document.querySelectorAll('.ms-panel').forEach(function(el){el.hidden=true;});
+      document.body.classList.remove('pjp-open','css-fs','modal-open','chat-open','scroll-lock','no-scroll');
+      window.__MARS_PJP_OPEN=false;
+      var dash=document.getElementById('dashWrap');
+      if(dash&&window.SESSION_USER)dash.hidden=false;
+      sweep();return true;
+    }catch(e){return false}
+  };
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')window.__marsCleanupUi();
+  });
+  window.addEventListener('error',function(){setTimeout(sweep,50);});
+  window.addEventListener('unhandledrejection',function(){setTimeout(sweep,50);});
   sweep();
   setInterval(sweep,1000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(sweep,50);});
