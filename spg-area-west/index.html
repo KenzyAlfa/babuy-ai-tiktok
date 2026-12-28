@@ -2434,7 +2434,8 @@ function weeksInMonth(id){
   for(var d=1;d<=last;d++){var w=weekOf(id+"-"+(d<10?"0"+d:d)); if(!seen[w]){seen[w]=1; n++;}}
   return n||1;
 }
-/* Achievement vs Target mengikuti SEMUA filter aktif:
+/* Bug 28 Des 2026: nama store penjualan "Ranch Market Plaza Senayan" vs target ACH_STORE "RANCH MARKET PLAZA SENAYAN" — pencocokan rep/store ke target wajib case-insensitive (achFilterHas), jangan exact indexOf.
+   Achievement vs Target mengikuti SEMUA filter aktif:
    Aktual = jumlah pcs baris penjualan yang tersaring (filter Month, Representative Name,
    Product Group, Store, Periode), khusus grup yang punya target (Pringles + Kellogg).
    Target = jumlah target per-SPG dari sheet SUMMARY untuk SPG yang dicentang & bulan terpilih.
@@ -2442,6 +2443,8 @@ function weeksInMonth(id){
    (target bulanan ÷ minggu) agar sebanding dengan Aktual minggu tersebut; Periode
    "Semua Tanggal" memakai target bulanan penuh.
    "Tertinggi" = SPG ber-% achievement tertinggi di antara SPG yang masih dicentang. */
+function achNameKey(v){return String(v||"").trim().toLowerCase().replace(/\s+/g," ")}
+function achFilterHas(list,val){if(!list)return true;var k=achNameKey(val);return list.some(function(x){return achNameKey(x)===k})}
 function achCalc(){
   var f=getFilters();
   var useP=!f.products||f.products.indexOf("Pringles")>=0;
@@ -2454,8 +2457,8 @@ function achCalc(){
     var div=weekActive?weeksInMonth(id):1;
     var pm={ap:0,tp:0,ak:0,tk:0};
     (ACH_STORE[id]||[]).forEach(function(a){
-      if(f.spgs&&f.spgs.indexOf(a[0])<0) return;
-      if(f.stores&&f.stores.indexOf(a[1])<0) return;
+      if(!achFilterHas(f.spgs,a[0])) return;
+      if(!achFilterHas(f.stores,a[1])) return;
       if(useP) pm.tp+=a[2]/div;
       if(useK) pm.tk+=a[3]/div;
       if(!perSpg[a[0]]){perSpg[a[0]]={ap:0,tp:0,ak:0,tk:0}; order.push(a[0]);}
@@ -2512,8 +2515,8 @@ function topProductsByGroup(f){
     if(f.months&&f.months.indexOf(PROD_DATA.months[r[0]])<0) return;
     var prod=PROD_DATA.products[r[1]];
     if(f.products&&f.products.indexOf(prod[1])<0) return;
-    if(f.spgs&&f.spgs.indexOf(PROD_DATA.spg[r[2]])<0) return;
-    if(f.stores&&f.stores.indexOf(PROD_DATA.store[r[3]])<0) return;
+    if(!achFilterHas(f.spgs,PROD_DATA.spg[r[2]])) return;
+    if(!achFilterHas(f.stores,PROD_DATA.store[r[3]])) return;
     var pcs=r[4];
     if(factor) pcs*=factor(PROD_DATA.months[r[0]],prod[1],PROD_DATA.spg[r[2]],PROD_DATA.store[r[3]]);
     if(!(pcs>0)) return;
@@ -2564,7 +2567,7 @@ function render(){
     var ad=Object.keys(dd).length;
     var useP=!f.products||f.products.indexOf("Pringles")>=0, useK=!f.products||f.products.indexOf("Kellogg")>=0;
     var div=f.week?weeksInMonth(id):1, tp=0, tk=0;
-    (ACH_STORE[id]||[]).forEach(function(a){ if(f.spgs&&f.spgs.indexOf(a[0])<0) return; if(f.stores&&f.stores.indexOf(a[1])<0) return; if(useP)tp+=a[2]/div; if(useK)tk+=a[3]/div; });
+    (ACH_STORE[id]||[]).forEach(function(a){ if(!achFilterHas(f.spgs,a[0])) return; if(!achFilterHas(f.stores,a[1])) return; if(useP)tp+=a[2]/div; if(useK)tk+=a[3]/div; });
     var ap=rr.filter(function(r){return r[2]==="Pringles"}).reduce(function(s2,r){return s2+r[5]},0);
     var ak=rr.filter(function(r){return r[2]==="Kellogg"}).reduce(function(s2,r){return s2+r[5]},0);
     return {sales:tot,avg:ad?tot/ad:0,best:Math.max.apply(null,[0].concat(Object.values(dd))),achP:tp?ap/tp*100:null,achK:tk?ak/tk*100:null,share:tot?ap/tot*100:null};
@@ -2586,7 +2589,7 @@ function render(){
     }
     return '<div class="kpi-trend"><svg class="kpi-spark" viewBox="0 0 '+W+" "+H+'" preserveAspectRatio="none" aria-hidden="true">'+line+'<circle class="spark-end" cx="'+last[0].toFixed(1)+'" cy="'+last[1].toFixed(1)+'" r="3.4"/></svg>'+delta+"</div>";
   }
-  var covStoreSet={}; selMonths.forEach(function(id){(ACH_STORE[id]||[]).forEach(function(a){if(f.spgs&&f.spgs.indexOf(a[0])<0)return;if(f.stores&&f.stores.indexOf(a[1])<0)return;covStoreSet[a[1]]=1})});
+  var covStoreSet={}; selMonths.forEach(function(id){(ACH_STORE[id]||[]).forEach(function(a){if(!achFilterHas(f.spgs,a[0]))return;if(!achFilterHas(f.stores,a[1]))return;covStoreSet[a[1]]=1})});
   var notStarted=false;
   if(f.week&&selMonths.length){var _lm=selMonths[selMonths.length-1];var _ws=_lm+"-"+String((parseInt(f.week,10)-1)*7+1).padStart(2,"0");var _today=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);if(_ws>_today)notStarted=true}
   if(f.dateFrom&&f.dateFrom>new Date(Date.now()+7*3600e3).toISOString().slice(0,10))notStarted=true;
@@ -2791,8 +2794,8 @@ function fdCalc(){
     var agg={}, order=[], spgAgg={}, spgOrder=[];
     monthIds.forEach(function(id){
       (data[id][key]||[]).forEach(function(r){
-        if(f.spgs&&f.spgs.indexOf(r[0])<0) return;
-        if(f.stores&&f.stores.indexOf(r[1])<0) return;
+        if(!achFilterHas(f.spgs,r[0])) return;
+        if(!achFilterHas(f.stores,r[1])) return;
         var k=r[0]+"|"+r[1];
         if(!agg[k]){agg[k]={spg:r[0],store:r[1],t:0,a:0}; order.push(k);}
         agg[k].t+=r[2]; agg[k].a+=r[3];
