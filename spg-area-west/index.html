@@ -2876,9 +2876,38 @@ function normNameKey(s){return String(s||"").trim().toLowerCase().replace(/\s+/g
    30 toko se-area. Coverage terkini diambil dari toko penjualan bulan terakhir
    karyawan itu digabung toko target Free Display bulan terakhirnya (mis. Jeni
    Dira Yana = 3 Brastagi). Admin tanpa kunci tetap semua toko. */
+function isSuperAdminView(){
+  return !!(window.SESSION_USER&&SESSION_USER.role==="admin"&&(!window.VIEW_USER||VIEW_USER.role==="admin"));
+}
+/* Perintah Rizki 28 Des 2026: khusus super admin, opsi Store mengikuti
+   coveran Representative Name terpilih pada bulan terpilih. Sumber coveran:
+   ACH_STORE (target per rep/store/bulan) + baris penjualan src(), nama
+   dicocokkan case-insensitive. Karyawan terkunci & publik tidak berubah. */
+function adminScopedStoreValues(allStores){
+  if(!isSuperAdminView()||lockSpgName()) return null;
+  var roster=MS.spg.values.slice();
+  var sel=msSelected("spg");
+  if(sel.length===roster.length) return null; /* semua nama = semua store */
+  if(!sel.length) return [];
+  var selKey={}; sel.forEach(function(n){selKey[normNameKey(n)]=1});
+  var months=msIsAll("month")?null:msSelected("month");
+  var allowed={};
+  Object.keys(ACH_STORE||{}).forEach(function(m){
+    if(months&&months.indexOf(m)<0) return;
+    (ACH_STORE[m]||[]).forEach(function(a){ if(selKey[normNameKey(a[0])]) allowed[normNameKey(a[1])]=1; });
+  });
+  src().forEach(function(r){
+    if(months&&months.indexOf(r[0].slice(0,7))<0) return;
+    if(selKey[normNameKey(r[1])]) allowed[normNameKey(r[3])]=1;
+  });
+  return allStores.filter(function(st){return allowed[normNameKey(st)]});
+}
 function scopedStoreValues(allStores){
   var lock=lockSpgName();
-  if(!lock) return allStores;
+  if(!lock){
+    var adminScoped=adminScopedStoreValues(allStores);
+    return adminScoped===null?allStores:adminScoped;
+  }
   var lk=normNameKey(lock), latest="", stores={};
   src().forEach(function(r){
     if(normNameKey(r[1])!==lk) return;
@@ -2906,8 +2935,18 @@ function scopedStoreValues(allStores){
 function refreshStoreFilter(){
   if(typeof MS==="undefined"||!MS.store) return;
   var all=Array.from(new Set(src().map(function(r){return r[3]}))).sort();
+  var prevSel=Object.assign({},MS.store.sel);
+  var wasAll=MS.store.values.length>0&&MS.store.values.every(function(v){return prevSel[v]});
   msSetValues("store",scopedStoreValues(all));
-  if(MS.store.values.length&&!msSelected("store").length){
+  /* Pilihan store yang masih relevan dipertahankan; store coveran baru
+     tercentang bila sebelumnya semua store tercentang. Store di luar
+     coveran nama terpilih otomatis terbuang dari pilihan. */
+  MS.store.values.forEach(function(v){
+    if(Object.prototype.hasOwnProperty.call(prevSel,v)) MS.store.sel[v]=!!prevSel[v];
+    else if(wasAll) MS.store.sel[v]=true;
+  });
+  renderMsList("store");
+  if(MS.store.values.length&&!msSelected("store").length&&!MS.store.userCleared){
     /* Pilihan tersimpan lama di luar coverage tidak boleh membuat KPI 0. */
     MS.store.restored=null;
     MS.store.values.forEach(function(v){MS.store.sel[v]=true});
@@ -2981,6 +3020,8 @@ function resetFiltersToDefault(){
   var df=document.getElementById("fDateFrom"), dt=document.getElementById("fDateTo");
   if(df)df.value=""; if(dt)dt.value="";
   refreshSpgRoster();
+  MS.store.userCleared=false;
+  refreshStoreFilter();
   Object.keys(MS).forEach(function(k){renderMsList(k)});
   buildWeekOptions();
   closeMsPanels();
@@ -2996,8 +3037,10 @@ document.addEventListener("change",function(e){
     var key=t.getAttribute("data-ms");
     MS[key].restored=null;
     MS[key].sel[t.value]=t.checked;
+    if(key==="store") MS.store.userCleared=!msSelected("store").length;
     updateMsBtn(key);
-    if(key==="month"){buildWeekOptions();refreshSpgRoster()}
+    if(key==="month"){buildWeekOptions();refreshSpgRoster();refreshStoreFilter()}
+    else if(key==="spg"){refreshStoreFilter()}
     filterSave();
     render();
   }
@@ -3008,8 +3051,10 @@ document.addEventListener("click",function(e){
     var key=actBtn.getAttribute("data-ms"), all=actBtn.getAttribute("data-ms-act")==="all";
     MS[key].restored=null;
     MS[key].values.forEach(function(v){MS[key].sel[v]=all});
+    if(key==="store") MS.store.userCleared=!all;
     renderMsList(key);
-    if(key==="month"){buildWeekOptions();refreshSpgRoster()}
+    if(key==="month"){buildWeekOptions();refreshSpgRoster();refreshStoreFilter()}
+    else if(key==="spg"){refreshStoreFilter()}
     filterSave();
     render();
     return;
