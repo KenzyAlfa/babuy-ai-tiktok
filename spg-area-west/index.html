@@ -58,7 +58,9 @@ h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,4vw,42px);line
 .grid{display:grid;grid-template-columns:1fr 1.55fr 1.15fr;gap:12px;margin-top:12px}
 .grid>*{min-width:0}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 320px}
+html.lite *{animation:none!important;transition:none!important;backdrop-filter:none!important}
+html.lite .wrap,html.lite .card,html.lite .ms-panel{box-shadow:none!important}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:800}
 .card h2 span{color:var(--muted);font-weight:600}
 .stack{display:flex;flex-direction:column;gap:12px}
@@ -689,7 +691,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261230-sellout-28-29des';
+  window.__MARS_BUILD='20261230-anti-freeze-permanen';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2643,10 +2645,13 @@ function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBoun
   var mNote=[];
   for(var i=1;i<mt.length;i++){ if(mt[i-1][1]>0){var c=(mt[i][1]-mt[i-1][1])/mt[i-1][1]*100; mNote.push(monthName(mt[i][0])+" "+(c>=0?"naik ":"turun ")+signedPct(c).replace("+","")+" dari "+monthName(mt[i-1][0]));}}
   document.getElementById("monthlyNote").textContent= mNote.length?("Pertumbuhan month-on-month: "+mNote.join("; ")+"."):"";
-  renderTrend(f,dayAgg);
-  renderAch(f);
-  renderFd(f);
-  renderMap(rows);
+  /* 30 Des anti-freeze: chart/tabel/peta bawah layar digambar bertahap
+     sesudah KPI tampil, supaya tap/scroll tidak menunggu render sinkron
+     penuh di WebView lemah. Token membatalkan antrean render lama. */
+  var _rt=(window.__marsRenderToken=(window.__marsRenderToken||0)+1);
+  var _steps=[function(){renderTrend(f,dayAgg)},function(){renderAch(f)},function(){renderFd(f)},function(){renderMap(rows)}];
+  var _run=function(){if(_rt!==window.__marsRenderToken)return;var st=_steps.shift();if(!st)return;try{st()}catch(e){}if(_steps.length)setTimeout(_run,30)};
+  if(window.requestIdleCallback)requestIdleCallback(_run,{timeout:400});else setTimeout(_run,30);
 }
 function renderTrend(f,dayAgg){
   var title=document.getElementById("trendTitle"), note=document.getElementById("dailyNote"), chart=document.getElementById("dailyChart");
@@ -4213,7 +4218,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(!window.SESSION_USER||!isAdmin()||!wrap||wrap.hidden||window.__MARS_PJP_OPEN) return;
     var key=SESSION_USER.id+'|'+jakartaNow().year+'-'+jakartaNow().month+'-'+jakartaNow().day;
     if(livePjpLoadedFor!==key){livePjpLoadedFor=key;loadLivePjp()}
-  },1000);
+  },15000);
   setInterval(function(){
     var wrap=document.getElementById('dashWrap');
     if(window.SESSION_USER&&isAdmin()&&wrap&&!wrap.hidden&&!window.__MARS_PJP_OPEN)loadLivePjp();
@@ -5104,7 +5109,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       paintNet();paintStatus();flush();loadList();startWatch(u);
     }
     if(!u&&shownFor){shownFor='';stopWatch()}
-  },1000);
+  },5000);
   setInterval(flush,60000);
   setInterval(function(){if(gpsModal&&!gpsModal.hidden)loadList()},10000);
   paintNet();
@@ -5206,7 +5211,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     },true);
   });
   applyGate();
-  setInterval(function(){if(!document.hidden)applyGate()},3000);
+  setInterval(function(){if(!document.hidden)applyGate()},10000);
 })();
 </script>
 
@@ -5989,7 +5994,14 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   /* Daftarkan service worker agar notifikasi sistem bisa tampil
      di status bar Android saat aplikasi minimize. */
   if('serviceWorker' in navigator){
-    try{navigator.serviceWorker.register('sw.js').catch(function(){})}catch(e){}
+    try{navigator.serviceWorker.register('sw.js').then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});
+    /* Versi baru aktif = muat ulang sekali otomatis, karyawan tidak perlu uninstall/install (30 Des 2026). */
+    var _swHadController=!!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange',function(){
+      if(!_swHadController)return;
+      try{if(sessionStorage.getItem('mars-sw-reloaded'))return;sessionStorage.setItem('mars-sw-reloaded','1')}catch(e){}
+      if(!window.__MARS_PJP_OPEN)location.reload();
+    });}catch(e){}
     try{navigator.serviceWorker.addEventListener('message',function(ev){
       var d=ev.data||{};if(d.type!=='chat-open'||!me())return;
       saveDraft();
@@ -6102,7 +6114,7 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     if(inp){inp.addEventListener('change',sync);inp.addEventListener('input',sync);}
   });
   sync();
-  setInterval(sync,2000);
+  setInterval(sync,30000);
 })();
 </script>
 <script>
@@ -6219,8 +6231,8 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   window.addEventListener('unhandledrejection',function(){setTimeout(sweep,50);});
   sweep();
   /* 3 detik, bukan 1: sweep memaksa layout; tiap detik di WebView lemah membuat tap/scroll terasa freeze (29 Des 2026). Sentuhan pertama tetap memicu sweep. */
-  setInterval(function(){if(!document.hidden)sweep()},3000);
-  var lastTouchSweep=0;document.addEventListener('touchstart',function(){var n=Date.now();if(n-lastTouchSweep>1500){lastTouchSweep=n;setTimeout(sweep,0)}},{passive:true,capture:true});
+  setInterval(function(){if(!document.hidden&&!window.__MARS_PJP_OPEN)sweep()},15000); /* 30 Des: sweep memaksa layout, 3 dtk bikin freeze HP lemah */
+  var lastTouchSweep=0;document.addEventListener('touchstart',function(){var n=Date.now();if(n-lastTouchSweep>6000){lastTouchSweep=n;setTimeout(sweep,0)}},{passive:true,capture:true});
   document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(sweep,50);});
   window.addEventListener('pageshow',function(){setTimeout(sweep,50);});
 })();
