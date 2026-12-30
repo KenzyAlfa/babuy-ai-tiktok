@@ -4,15 +4,17 @@
       supaya versi baru tetap masuk. version.json selalu jaringan.
    2) Notifikasi sistem mention/DM chat saat aplikasi terbuka.
    Push saat tertutup total butuh FCM di APK. */
-var CACHE='mars-shell-v28-20261230-anti-freeze-permanen';
+var CACHE='mars-shell-v29-20261230-patch-github-anti-freeze';
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
     return c.addAll(['./','./index.html','./manifest.webmanifest']).catch(function(){});
   }).then(function(){return self.skipWaiting()}));
 });
 self.addEventListener('activate',function(e){
+  /* Eviksi cache atomik: hapus SEMUA cache lama dulu, baru claim klien,
+     supaya tidak ada campuran shell lama/baru yang bikin freeze. */
   e.waitUntil(caches.keys().then(function(keys){
-    return Promise.all(keys.map(function(k){return k===CACHE?null:caches.delete(k)}));
+    return Promise.all(keys.filter(function(k){return k!==CACHE}).map(function(k){return caches.delete(k)}));
   }).then(function(){return self.clients.claim()}));
 });
 self.addEventListener('fetch',function(e){

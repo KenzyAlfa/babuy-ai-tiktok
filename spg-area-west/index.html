@@ -58,7 +58,7 @@ h1{font-family:"Barlow Condensed",sans-serif;font-size:clamp(28px,4vw,42px);line
 .grid{display:grid;grid-template-columns:1fr 1.55fr 1.15fr;gap:12px;margin-top:12px}
 .grid>*{min-width:0}
 .stack{display:flex;flex-direction:column;gap:12px;min-width:0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0;content-visibility:auto;contain-intrinsic-size:auto 320px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;min-width:0;contain:layout style}
 html.lite *{animation:none!important;transition:none!important;backdrop-filter:none!important}
 html.lite .wrap,html.lite .card,html.lite .ms-panel{box-shadow:none!important}
 .card h2{font-size:15px;margin:0 0 12px;font-weight:800}
@@ -691,7 +691,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261230-anti-freeze-permanen';
+  window.__MARS_BUILD='20261230-patch-github-anti-freeze';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -5999,8 +5999,9 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
     var _swHadController=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange',function(){
       if(!_swHadController)return;
-      try{if(sessionStorage.getItem('mars-sw-reloaded'))return;sessionStorage.setItem('mars-sw-reloaded','1')}catch(e){}
-      if(!window.__MARS_PJP_OPEN)location.reload();
+      if(window.__MARS_PJP_OPEN)return; /* jangan bakar lock saat panel terbuka */
+      try{var _lk=sessionStorage.getItem('mars-sw-reload-lock');if(_lk)return;sessionStorage.setItem('mars-sw-reload-lock',String(Date.now()))}catch(e){}
+      location.reload();
     });}catch(e){}
     try{navigator.serviceWorker.addEventListener('message',function(ev){
       var d=ev.data||{};if(d.type!=='chat-open'||!me())return;
@@ -6144,67 +6145,99 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
       el.style.opacity='';el.style.visibility='';el.style.pointerEvents='none';
     }
   }
+  var _sweepQueued=false;
+  function snap(el){
+    if(!el)return null;
+    var c=getComputedStyle(el),r=el.getBoundingClientRect();
+    return {el:el,hidden:!!el.hidden,display:c.display,visibility:c.visibility,
+      opacity:parseFloat(c.opacity||'1'),position:c.position,pointerEvents:c.pointerEvents,
+      w:r.width,h:r.height,
+      vis:!el.hidden&&c.display!=='none'&&c.visibility!=='hidden'&&parseFloat(c.opacity||'1')>0.05&&r.width>0&&r.height>0};
+  }
+  /* Patch layout-thrashing (pola GitHub artsy/palette PR #1432, MOTION-007):
+     semua baca geometri/computed-style dibatch dulu, lalu semua tulis style
+     dalam satu requestAnimationFrame. Baca-tulis bergantian memaksa reflow
+     berulang dan membuat tap/scroll freeze di WebView lemah. */
   function sweep(){
-    try{
-      var gate=document.getElementById('updateGateBanner');
-      if(window.__UPDATE_GATE_LOCKED&&visible(gate))return;
-      document.querySelectorAll(OVERLAYS).forEach(cleanInvisible);
-      /* Sisa elemen fixed layar-penuh dinamis (mis. dialog berbagi)
-         yang tak terlihat tidak boleh menelan tap/scroll. */
-      document.querySelectorAll('body > div').forEach(function(el){
-        if(el.id==='updateGateBanner'||el.id==='marsVersionBanner')return;
-        var c=getComputedStyle(el),r=el.getBoundingClientRect();
-        if(c.position==='fixed'&&r.width>=innerWidth*0.9&&r.height>=innerHeight*0.9&&!visible(el)){
-          el.style.display='none';el.style.pointerEvents='none';
-        }
-      });
-      var banner=document.getElementById('marsVersionBanner');
-      if(banner&&banner.style.pointerEvents!=='none'){banner.style.pointerEvents='none';var bb=banner.querySelector('button');if(bb)bb.style.pointerEvents='auto';}
-      document.querySelectorAll('.chart-tip').forEach(function(el){if(el.style.pointerEvents!=='none')el.style.pointerEvents='none';var vis=parseFloat(getComputedStyle(el).opacity||'1')>0.05;var want=vis?'':'hidden';if(el.style.visibility!==want)el.style.visibility=want;});
-      var toast=document.getElementById('chatToast');
-      if(toast&&toast.hidden&&toast.style.pointerEvents!=='none')toast.style.pointerEvents='none';
-      if(toast&&!toast.hidden&&!visible(toast))toast.hidden=true;
-      document.querySelectorAll('.ms-panel').forEach(function(el){if(!el.hidden&&!visible(el))el.hidden=true;});
-      /* Overlay terlihat tetapi kosong / tidak menerima tap adalah sisa
-         error render: jangan biarkan mengunci dashboard. Login gate dan
-         gerbang update APK yang sah tidak disentuh. */
-      document.querySelectorAll(OVERLAYS).forEach(function(el){
-        if(el.id==='loginGate'||!visible(el))return;
-        var c=getComputedStyle(el);
-        var interactive=el.querySelector('button,input,select,textarea,a,[tabindex]');
-        var hasText=(el.textContent||'').trim().length>0;
-        if(!interactive&&!hasText){
-          el.hidden=true;el.style.pointerEvents='';
-        }else if(c.pointerEvents==='none'){
-          el.style.pointerEvents='';
-        }
-      });
-      /* Login gate sisa saat dashboard/sesi sudah tampil. */
-      var loginGate=document.getElementById('loginGate'),dash=document.getElementById('dashWrap');
-      if(loginGate&&dash&&visible(loginGate)&&visible(dash)&&window.SESSION_USER){
-        loginGate.hidden=true;loginGate.style.pointerEvents='none';
-      }
-      var pjpVisible=visible(document.getElementById('pjpInputModal'))||visible(document.getElementById('pjpReviewModal'));
-      if(document.body.classList.contains('pjp-open')&&!pjpVisible){
-        document.body.classList.remove('pjp-open');window.__MARS_PJP_OPEN=false;
-      }
-      if(document.body.classList.contains('css-fs')){
-        var wrap=document.querySelector('.wrap');
-        if(!wrap||!visible(wrap))document.body.classList.remove('css-fs');
-        else return;
-      }
-      var open=false;
-      document.querySelectorAll(OVERLAYS).forEach(function(el){if(visible(el))open=true;});
-      if(!open){
-        if(dash&&dash.hidden&&window.SESSION_USER)dash.hidden=false;
-        ['overflow','touchAction','pointerEvents','position','top','left','right','bottom','width','height'].forEach(function(k){
-          if(document.body.style[k])document.body.style[k]='';
-          if(document.documentElement.style[k])document.documentElement.style[k]='';
+    if(_sweepQueued)return;_sweepQueued=true;
+    requestAnimationFrame(function(){
+      _sweepQueued=false;
+      try{
+        /* ---- FASE BACA (tanpa tulis style sama sekali) ---- */
+        var gate=snap(document.getElementById('updateGateBanner'));
+        if(window.__UPDATE_GATE_LOCKED&&gate&&gate.vis)return;
+        var overlays=[].map.call(document.querySelectorAll(OVERLAYS),function(el){
+          var sn=snap(el);
+          sn.interactive=!!el.querySelector('button,input,select,textarea,a,[tabindex]');
+          sn.hasText=(el.textContent||'').trim().length>0;
+          return sn;
         });
-        document.body.classList.remove('modal-open','chat-open','scroll-lock','no-scroll');
-        document.documentElement.classList.remove('modal-open','chat-open','scroll-lock','no-scroll');
-      }
-    }catch(e){}
+        var bodyDivs=[].map.call(document.querySelectorAll('body > div'),snap);
+        var banner=document.getElementById('marsVersionBanner');
+        var bannerBtn=banner?banner.querySelector('button'):null;
+        var bannerPE=banner?banner.style.pointerEvents:null;
+        var tips=[].map.call(document.querySelectorAll('.chart-tip'),snap);
+        var toast=snap(document.getElementById('chatToast'));
+        var panels=[].map.call(document.querySelectorAll('.ms-panel'),snap);
+        var loginGate=snap(document.getElementById('loginGate'));
+        var dash=snap(document.getElementById('dashWrap'));
+        var pjpVis=(snap(document.getElementById('pjpInputModal'))||{}).vis||(snap(document.getElementById('pjpReviewModal'))||{}).vis;
+        var wrap=snap(document.querySelector('.wrap'));
+        var bodyCls=document.body.classList;
+        var pjpOpen=bodyCls.contains('pjp-open'),cssFs=bodyCls.contains('css-fs');
+        var session=!!window.SESSION_USER;
+        /* ---- FASE TULIS ---- */
+        var hiddenNow={};
+        overlays.forEach(function(sn){
+          if(sn.hidden)return;
+          if(sn.display==='none'||sn.visibility==='hidden'||sn.opacity<=0.05||sn.w===0||sn.h===0){
+            sn.el.hidden=true;sn.el.style.opacity='';sn.el.style.visibility='';sn.el.style.pointerEvents='none';
+            hiddenNow[sn.el.id||sn.el.className]=true;
+          }
+        });
+        bodyDivs.forEach(function(sn){
+          if(!sn||sn.el.id==='updateGateBanner'||sn.el.id==='marsVersionBanner')return;
+          if(sn.position==='fixed'&&sn.w>=innerWidth*0.9&&sn.h>=innerHeight*0.9&&!sn.vis){
+            sn.el.style.display='none';sn.el.style.pointerEvents='none';
+          }
+        });
+        if(banner&&bannerPE!=='none'){banner.style.pointerEvents='none';if(bannerBtn)bannerBtn.style.pointerEvents='auto';}
+        tips.forEach(function(sn){
+          if(sn.el.style.pointerEvents!=='none')sn.el.style.pointerEvents='none';
+          var want=sn.opacity>0.05?'':'hidden';
+          if(sn.el.style.visibility!==want)sn.el.style.visibility=want;
+        });
+        if(toast){
+          if(toast.hidden&&toast.el.style.pointerEvents!=='none')toast.el.style.pointerEvents='none';
+          if(!toast.hidden&&!toast.vis)toast.el.hidden=true;
+        }
+        panels.forEach(function(sn){if(!sn.hidden&&!sn.vis)sn.el.hidden=true;});
+        var open=false;
+        overlays.forEach(function(sn){
+          if(sn.el.id==='loginGate'||!sn.vis||hiddenNow[sn.el.id||sn.el.className])return;
+          if(!sn.interactive&&!sn.hasText){sn.el.hidden=true;sn.el.style.pointerEvents='';return;}
+          if(sn.pointerEvents==='none')sn.el.style.pointerEvents='';
+          open=true;
+        });
+        if(loginGate&&dash&&loginGate.vis&&dash.vis&&session){
+          loginGate.el.hidden=true;loginGate.el.style.pointerEvents='none';
+        }
+        if(pjpOpen&&!pjpVis){bodyCls.remove('pjp-open');window.__MARS_PJP_OPEN=false;}
+        if(cssFs){
+          if(!wrap||!wrap.vis)bodyCls.remove('css-fs');
+          else return;
+        }
+        if(!open){
+          if(dash&&dash.hidden&&session)dash.el.hidden=false;
+          ['overflow','touchAction','pointerEvents','position','top','left','right','bottom','width','height'].forEach(function(k){
+            if(document.body.style[k])document.body.style[k]='';
+            if(document.documentElement.style[k])document.documentElement.style[k]='';
+          });
+          bodyCls.remove('modal-open','chat-open','scroll-lock','no-scroll');
+          document.documentElement.classList.remove('modal-open','chat-open','scroll-lock','no-scroll');
+        }
+      }catch(e){}
+    });
   }
   window.__marsAntiFreezeSweep=sweep;
   /* Cleanup terpusat: tutup semua panel non-login, pulihkan dashboard
