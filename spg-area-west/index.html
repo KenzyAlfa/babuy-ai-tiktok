@@ -631,7 +631,9 @@ html.lite .hbar.olive .fill{background:#7f9a55}
 .kpi small{padding-right:0;min-height:40px}
 }
 </style>
-<script>
+<script>/* ANR fix 1 Jan 2027 Risa: stagger interval non-kritis, yield */
+(function(){var _si=window.setInterval;window.setInterval=function(fn,ms){var a=[].slice.call(arguments,2);if(ms>=8000){var d=3000+Math.random()*12000;var id=null;var t=setTimeout(function(){id=_si.apply(window,[fn,ms].concat(a))},d);return t}return _si.apply(window,arguments)};window.__marsYield=function(){return new Promise(function(r){if(window.scheduler&&scheduler.yield)scheduler.yield().then(r);else setTimeout(r,0)})};})();
+</script><style>@media(pointer:coarse){*{animation:none!important;transition:none!important}section,.card{content-visibility:auto;contain-intrinsic-size:auto 300px}}</style><script>
 /* Deteksi device lemah sebelum dashboard digambar: RAM <=2GB,
    CPU <=4 core, WebView/Chrome <100, atau pernah crash panel PJP.
    Super-admin di browser desktop tidak kena; karyawan APK lemah kena. */
@@ -700,7 +702,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20270101-anti-freeze-risa';
+  window.__MARS_BUILD='20270101-anti-anr-risa';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){

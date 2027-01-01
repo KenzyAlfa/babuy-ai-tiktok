@@ -4,7 +4,7 @@
       supaya versi baru tetap masuk. version.json selalu jaringan.
    2) Notifikasi sistem mention/DM chat saat aplikasi terbuka.
    Push saat tertutup total butuh FCM di APK. */
-var CACHE='mars-shell-v31-20270101-anti-freeze-risa';
+var CACHE='mars-shell-v32-20270101-anti-anr-risa';
 self.addEventListener('install',function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){
     return c.addAll(['./','./index.html','./manifest.webmanifest']).catch(function(){});
