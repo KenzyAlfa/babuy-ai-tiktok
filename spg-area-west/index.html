@@ -479,6 +479,15 @@ button.chat-name{cursor:pointer;text-decoration:underline dotted}
 .kpi em,.kpi .ach-scope{overflow-wrap:anywhere;word-break:break-word;white-space:normal}
 .kpi small{min-height:0}
 @media(max-width:680px){.kpi{padding:12px 10px}.kpi b{font-size:22px}}
+
+/* Anti-freeze Risa 1 Jan 2027 (pola web.dev INP + Workbox): HP/WebView lemah
+   tanpa backdrop-blur & animasi berat, tap tanpa delay, kartu bawah layar
+   dilewati render sampai dekat viewport (content-visibility). */
+button,a,input,select,textarea,label{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){
+  *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .card,section{content-visibility:auto;contain-intrinsic-size:auto 320px}
+}
 </style>
 
 <style>
@@ -691,7 +700,7 @@ html.lite .hbar.olive .fill{background:#7f9a55}
   },true);
   /* Penanda versi: HP yang masih memegang halaman lama dari cache
      diberi tahu ada versi baru, tanpa menutupi tombol utama. */
-  window.__MARS_BUILD='20261230-patch-github-anti-freeze';
+  window.__MARS_BUILD='20270101-anti-freeze-risa';
   function marsCheckVersion(){
     try{
       fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
@@ -2650,7 +2659,7 @@ function bindChartTips(el){if(!el||el.dataset.tipBound)return;el.dataset.tipBoun
      penuh di WebView lemah. Token membatalkan antrean render lama. */
   var _rt=(window.__marsRenderToken=(window.__marsRenderToken||0)+1);
   var _steps=[function(){renderTrend(f,dayAgg)},function(){renderAch(f)},function(){renderFd(f)},function(){renderMap(rows)}];
-  var _run=function(){if(_rt!==window.__marsRenderToken)return;var st=_steps.shift();if(!st)return;try{st()}catch(e){}if(_steps.length)setTimeout(_run,30)};
+  var _run=function(){if(_rt!==window.__marsRenderToken)return;var st=_steps.shift();if(!st)return;try{st()}catch(e){}if(_steps.length){if(window.scheduler&&scheduler.yield)scheduler.yield().then(function(){setTimeout(_run,50)});else setTimeout(_run,50)}};
   if(window.requestIdleCallback)requestIdleCallback(_run,{timeout:400});else setTimeout(_run,30);
 }
 function renderTrend(f,dayAgg){
@@ -6265,8 +6274,21 @@ function lockedHtml(data){var c=summaryCounts(data);return 'Hasil input: <b clas
   window.addEventListener('unhandledrejection',function(){setTimeout(sweep,50);});
   sweep();
   /* 3 detik, bukan 1: sweep memaksa layout; tiap detik di WebView lemah membuat tap/scroll terasa freeze (29 Des 2026). Sentuhan pertama tetap memicu sweep. */
-  setInterval(function(){if(!document.hidden&&!window.__MARS_PJP_OPEN)sweep()},15000); /* 30 Des: sweep memaksa layout, 3 dtk bikin freeze HP lemah */
-  var lastTouchSweep=0;document.addEventListener('touchstart',function(){var n=Date.now();if(n-lastTouchSweep>6000){lastTouchSweep=n;setTimeout(sweep,0)}},{passive:true,capture:true});
+  /* 1 Jan 2027: sweep TIDAK lagi dipicu touchstart. Sweep membaca
+     getComputedStyle+getBoundingClientRect semua overlay/body>div
+     (forced layout) tepat saat tap, sehingga click karyawan tertahan
+     di WebView lemah (laporan Risa: tidak bisa diklik). Pola
+     scheduler.yield/requestIdleCallback (web.dev Optimize Long Tasks):
+     watchdog hanya jalan saat main thread idle, tidak pernah di jalur tap. */
+  var _lastTouch=0;
+  document.addEventListener('touchstart',function(){_lastTouch=Date.now()},{passive:true,capture:true});
+  setInterval(function(){
+    if(document.hidden||window.__MARS_PJP_OPEN)return;
+    if(Date.now()-_lastTouch<4000)return;
+    if(window.requestIdleCallback)requestIdleCallback(function(){sweep()},{timeout:5000});
+    else if(window.scheduler&&scheduler.yield)scheduler.yield().then(sweep);
+    else setTimeout(sweep,0);
+  },20000);
   document.addEventListener('visibilitychange',function(){if(!document.hidden)setTimeout(sweep,50);});
   window.addEventListener('pageshow',function(){setTimeout(sweep,50);});
 })();
